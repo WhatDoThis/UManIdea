@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>겹 벗기기 → 다시 칠하기 (방향 대안 A 샘플)</title>
+<!-- m07 방향 대안 A 실행 샘플. 외부 요청 0 (CDN·폰트·이미지 없음). 규칙 출처: 덧칠 순서(1팀 3장) 십자 확산·덮어쓰기·색당 1방울 -->
+<style>
+  :root {
+    --ink: #1d1b18; --paper: #f4efe4; --blank: #e9e1cf; --line: #cfc6b2; --soft: #5e574b;
+    --warn: #b3261e; --ok: #1f6f43; --gold: #e0a419;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--paper); color: var(--ink); overflow-x: hidden; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  #app { width: 100%; max-width: 460px; margin: 0 auto; padding: 10px 12px 24px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  h1 { font-size: 17px; margin: 0; letter-spacing: -0.3px; }
+  #stage-dots { display: flex; gap: 4px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--ink); }
+  .dot.done { background: var(--ink); } .dot.now { background: var(--gold); }
+  #mode { margin: 8px 0 2px; font-size: 13px; font-weight: 700; color: var(--soft); }
+  #goal { font-size: 16px; font-weight: 800; min-height: 22px; }
+  #status { display: flex; justify-content: space-between; align-items: center; margin: 6px 0; font-size: 14px; min-height: 24px; }
+  #life { font-size: 18px; letter-spacing: 2px; }
+  #status { gap: 10px; } #count { white-space: nowrap; }
+  #meter { flex: 1 1 60px; min-width: 50px; height: 10px; border: 2px solid var(--ink); border-radius: 6px; overflow: hidden; max-width: 140px; display: none; }
+  #meter > i { display: block; height: 100%; width: 0; background: var(--ok); transition: width .25s; }
+  #target-wrap { display: none; align-items: center; gap: 10px; margin: 4px 0 8px; }
+  #target-wrap .lab { font-size: 13px; color: var(--soft); line-height: 1.4; }
+  .board { display: grid; gap: 3px; background: var(--line); padding: 3px; border-radius: 10px; border: 2px solid var(--ink); }
+  #board { width: 100%; touch-action: none; user-select: none; position: relative; }
+  #target { width: 132px; flex: none; gap: 2px; padding: 2px; border-radius: 7px; }
+  .cell { position: relative; aspect-ratio: 1; background: var(--blank); border-radius: 5px; display: flex; align-items: center; justify-content: center;
+    transition: background-color .18s; }
+  .cell svg { width: 46%; height: 46%; pointer-events: none; }
+  #target .cell { border-radius: 3px; } #target .cell svg { width: 56%; height: 56%; }
+  .cell.lift { animation: lift .3s ease-in forwards; }
+  @keyframes lift { 0% { transform: scale(1); } 40% { transform: scale(1.12) translateY(-4px); } 100% { transform: scale(.9) translateY(-10px); opacity: .2; } }
+  .cell.splash { animation: splash .38s ease-out; }
+  @keyframes splash { 0% { transform: scale(.4); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+  .cell.blame { box-shadow: inset 0 0 0 4px var(--ink), inset 0 0 0 7px #ffd84a; }
+  .cell.diff::after { content: "×"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 30px; font-weight: 900; color: var(--warn); text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
+  .cell .center { position: absolute; width: 30%; height: 30%; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px var(--ink); pointer-events: none; }
+  .cell.armed .center { border-color: #ffd84a; transform: scale(1.25); }
+  .shake { animation: shake .36s; }
+  @keyframes shake { 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+  #chips { display: none; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+  .chip { width: 52px; height: 52px; border-radius: 50%; border: 3px solid var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .chip svg { width: 24px; height: 24px; }
+  .chip.sel { box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px var(--ink); transform: translateY(-3px); }
+  .chip.used { opacity: .18; cursor: default; }
+  #msg { min-height: 46px; margin-top: 8px; padding: 8px 10px; border: 2px solid var(--ink); border-radius: 10px; background: #fff; font-size: 14px; line-height: 1.45; }
+  #msg b.good { color: var(--ok); } #msg b.bad { color: var(--warn); }
+  .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  button { font: inherit; font-weight: 800; font-size: 15px; min-height: 48px; padding: 0 16px; border-radius: 10px; border: 2px solid var(--ink);
+    background: #fff; color: var(--ink); cursor: pointer; }
+  button.primary { background: var(--ink); color: #fff; }
+  #over { position: fixed; inset: 0; background: rgba(29,27,24,.55); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 5; }
+  #over .card { background: var(--paper); border: 3px solid var(--ink); border-radius: 14px; padding: 18px 16px; width: 100%; max-width: 360px; text-align: center; }
+  #over h2 { margin: 0 0 4px; font-size: 22px; }
+  #stars { font-size: 34px; color: var(--gold); letter-spacing: 4px; min-height: 42px; text-shadow: 0 1px 0 var(--ink); }
+  #stars span { display: inline-block; transform: scale(0); transition: transform .3s cubic-bezier(.3,1.8,.5,1); }
+  #stars span.on { transform: scale(1); }
+  #over p { margin: 6px 0; font-size: 14px; }
+  #share-box { width: 100%; font: inherit; font-size: 13px; min-height: 60px; margin-top: 6px; display: none; }
+  .spark { position: fixed; width: 10px; height: 10px; border-radius: 50%; pointer-events: none; z-index: 6; transition: transform .7s cubic-bezier(.2,.8,.3,1), opacity .7s; }
+  footer { margin-top: 14px; font-size: 12px; color: var(--soft); line-height: 1.5; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header><h1>겹 벗기기 → 다시 칠하기</h1><div id="stage-dots"></div></header>
+  <div id="mode"></div>
+  <div id="goal"></div>
+  <div id="status"><span id="life"></span><span id="meter"><i></i></span><span id="count"></span></div>
+  <div id="target-wrap"><div id="target" class="board"></div><div class="lab"><b>목표 무늬</b><br>같은 무늬가 되게<br>방울을 떨어뜨리세요</div></div>
+  <div id="board" class="board"></div>
+  <div id="chips"></div>
+  <div id="msg"></div>
+  <div class="row"><button id="btn-retry">처음부터</button><button id="btn-sound">소리 켬</button></div>
+  <footer>방향 대안 A 샘플 · 6판 (벗기기 3 + 칠하기 3) · 규칙: 방울은 십자(가운데+상하좌우)로 번지고, 나중 방울이 먼저 방울을 덮음 · 색마다 방울 1개</footer>
+</div>
+<div id="over"><div class="card">
+  <h2 id="ov-title"></h2><div id="stars"></div><p id="ov-sub"></p>
+  <div class="row" style="justify-content:center"><button id="btn-share">결과 복사</button><button id="btn-next" class="primary">다음 판</button></div>
+  <textarea id="share-box" readonly></textarea>
+</div></div>
+<script>
+(function () {
+  'use strict';
+  // 색·기호: docs/80_gameplay/prototypes/engine/symbols.js 사본 (원본 수정 없음)
+  var COL = {
+    R: { name: '빨강', hex: '#d6453a', d: 'M12 3L21 12L12 21L3 12Z', f: 1 },
+    B: { name: '파랑', hex: '#2c6bd6', d: 'M3 9c3-4 6-4 9 0s6 4 9 0M3 17c3-4 6-4 9 0s6 4 9 0', s: 3 },
+    Y: { name: '노랑', hex: '#e9b720', d: 'M9 3h6v18h-6Z', f: 1 },
+    G: { name: '초록', hex: '#2a9a63', d: 'M3 7h18a9 9 0 0 1-18 0Z', f: 1 },
+    P: { name: '보라', hex: '#8552c4', d: 'M3.8 7a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0ZM13.8 7a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0ZM3.8 17a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0ZM13.8 17a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0Z', f: 1 },
+    O: { name: '주황', hex: '#ee8427', d: 'M4 6h14v14', s: 4 }
+  };
+  function symColor(k) { return (k === 'Y' || k === 'O') ? '#1B1E28' : '#FFFFFF'; }
+  function svg(k) {
+    var m = COL[k], c = symColor(k);
+    var p = m.f ? 'fill="' + c + '"' : 'fill="none" stroke="' + c + '" stroke-width="' + m.s + '" stroke-linecap="round" stroke-linejoin="round"';
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + m.d + '" ' + p + '/></svg>';
+  }
+  // 판 데이터: 순서 = 떨어진 순서. 칠하기 판 유일해는 overpaint-engine.js solveAll 로 확인(문서 5장)
+  var STAGES = [
+    { mode: 'peel', n: 4, drops: [['R', 1, 1], ['B', 2, 2]],
+      goal: '맨 위 방울부터 눌러 벗겨 내세요', tip: '온전한 십자(+)로 보이는 색이 맨 위입니다' },
+    { mode: 'peel', n: 5, drops: [['Y', 1, 1], ['R', 2, 2], ['B', 3, 3]],
+      goal: '세 겹. 맨 위부터 하나씩', tip: '벗길 때마다 아래 색이 드러납니다' },
+    { mode: 'peel', n: 5, drops: [['G', 2, 2], ['O', 1, 3], ['B', 1, 1], ['Y', 4, 2]],
+      goal: '네 겹. 잘린 십자에 속지 마세요', tip: '판 가장자리에서는 십자가 잘려 보여도 맨 위일 수 있습니다' },
+    // 검수 2회차 Q8 (3회차 수정): 4판 = 2판 무늬(방울 3개, 순서 후보 3! = 6, 유효 1) + 일치 막대 비표시 → 위치를 맞힌 뒤 순서 찍기 성공 1/6
+    { mode: 'paint', n: 5, spare: 3, meter: false, drops: [['Y', 1, 1], ['R', 2, 2], ['B', 3, 3]],
+      goal: '이 무늬를 직접 칠하기', tip: '2판에서 본 무늬입니다. 2판에서 파랑 → 빨강 → 노랑 순서로 벗겼죠. 벗긴 순서의 거꾸로 = 칠할 순서' },
+    { mode: 'paint', n: 5, spare: 3, drops: [['R', 2, 2], ['B', 2, 3], ['Y', 2, 1]],
+      goal: '빨강의 가운데는 어디에?', tip: '빨강 두 칸 사이, 가려진 가운데 칸이 중심입니다. 가려졌다 = 먼저 떨어졌다' },
+    { mode: 'paint', n: 5, spare: 3, drops: [['P', 3, 3], ['R', 2, 2], ['G', 1, 3], ['B', 3, 1]],
+      goal: '한 칸만 보이는 색이 있다', tip: '한 칸만 보이는 빨강 = 그 칸이 중심, 나머지는 전부 덮임' }
+  ];
+  var DIRS = [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]];
+  function cross(n, r, c) {
+    var o = [];
+    DIRS.forEach(function (d) { var rr = r + d[0], cc = c + d[1]; if (rr >= 0 && rr < n && cc >= 0 && cc < n) o.push(rr * n + cc); });
+    return o;
+  }
+  function paint(n, drops) {
+    var g = new Array(n * n).fill(null);
+    drops.forEach(function (d) { cross(n, d[1], d[2]).forEach(function (i) { g[i] = d[0]; }); });
+    return g;
+  }
+  function overlap(n, a, b) { var A = cross(n, a[1], a[2]); return cross(n, b[1], b[2]).some(function (i) { return A.indexOf(i) >= 0; }); }
+
+  // ---------- 소리 (WebAudio, 파일 없음) ----------
+  var ac = null, soundOn = true;
+  function audio() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ac = null; } } return ac; }
+  function tone(freq, dur, type, vol, delay) {
+    if (!soundOn) return; var a = audio(); if (!a) return;
+    var t = a.currentTime + (delay || 0), o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'triangle'; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.18, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + 0.05);
+  }
+  var SCALE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66];
+  function step(i) { tone(SCALE[Math.min(i, SCALE.length - 1)], 0.22, 'triangle', 0.2); }
+  function bad() { tone(196, 0.18, 'square', 0.08); tone(147, 0.25, 'square', 0.07, 0.09); }
+  function fanfare() { [0, 2, 4].forEach(function (k, j) { tone(SCALE[k], 0.5, 'triangle', 0.16, j * 0.09); }); tone(SCALE[5], 0.9, 'sine', 0.2, 0.3); }
+  function plop(i) { tone(330 + i * 70, 0.12, 'sine', 0.16); }
+
+  // ---------- 상태 ----------
+  var $ = function (id) { return document.getElementById(id); };
+  var si = 0, results = [], st = null;
+  var boardEl = $('board'), targetEl = $('target');
+
+  function buildGrid(el, n) {
+    el.innerHTML = ''; el.style.gridTemplateColumns = 'repeat(' + n + ', 1fr)';
+    for (var i = 0; i < n * n; i++) { var c = document.createElement('div'); c.className = 'cell'; c.dataset.i = i; el.appendChild(c); }
+  }
+  function drawGrid(el, g) {
+    var cells = el.children;
+    for (var i = 0; i < g.length; i++) {
+      var k = g[i], c = cells[i];
+      c.style.backgroundColor = k ? COL[k].hex : '';
+      var want = k || '';
+      if (c.dataset.k !== want) { c.dataset.k = want; c.innerHTML = k ? svg(k) : ''; }
+    }
+  }
+  function dots() {
+    var h = '';
+    STAGES.forEach(function (s, i) { h += '<span class="dot ' + (i < si ? 'done' : (i === si ? 'now' : '')) + '"></span>'; });
+    $('stage-dots').innerHTML = h;
+  }
+  function msg(html) { $('msg').innerHTML = html; }
+
+  function startStage() {
+    var S = STAGES[si];
+    st = { S: S, n: S.n, mistakes: 0, busy: false };
+    dots();
+    $('mode').textContent = (si + 1) + '판 · ' + (S.mode === 'peel' ? '벗기기' : '칠하기');
+    $('goal').textContent = S.goal;
+    buildGrid(boardEl, S.n);
+    if (S.mode === 'peel') {
+      st.rest = S.drops.slice(); st.life = 3; st.lifted = 0;
+      $('target-wrap').style.display = 'none'; $('chips').style.display = 'none'; $('meter').style.display = 'none';
+      drawGrid(boardEl, paint(S.n, st.rest));
+      msg('색을 눌러 그 방울을 벗깁니다. <b>위에 아무것도 없는 방울</b>만 벗겨집니다.');
+    } else {
+      st.target = paint(S.n, S.drops); st.placed = []; st.spare = S.spare; st.used = 0; st.sel = null; st.armed = -1;
+      $('target-wrap').style.display = 'flex'; $('chips').style.display = 'flex'; $('meter').style.display = S.meter === false ? 'none' : 'block';
+      buildGrid(targetEl, S.n); drawGrid(targetEl, st.target);
+      buildChips(); refreshPaint();
+      msg('칩을 고르고 칸을 누르면 방울이 떨어집니다. 놓인 방울의 <b>가운데 표식</b>을 두 번 누르면 그 방울부터 되감기 (여분 잉크 1).' +
+        ''); // 검수 1회차 Q11: 4판 힌트는 시작 문구에서 제거, 첫 실패(판정 불일치) 뒤 도움말로만 노출
+    }
+    status();
+  }
+  function status() {
+    if (st.S.mode === 'peel') {
+      $('life').textContent = '♥'.repeat(st.life) + '♡'.repeat(3 - st.life);
+      $('count').textContent = '남은 방울 ' + st.rest.length;
+    } else {
+      $('life').textContent = '여분 ' + '●'.repeat(st.spare) + '○'.repeat(st.S.spare - st.spare);
+      $('count').textContent = '놓은 방울 ' + st.placed.length + '/' + st.S.drops.length;
+    }
+  }
+
+  // ---------- 벗기기 ----------
+  function peelTap(i) {
+    var g = paint(st.n, st.rest), k = g[i];
+    if (!k) { plop(0); return; }
+    var idx = -1;
+    st.rest.forEach(function (d, j) { if (d[0] === k) idx = j; });
+    var d = st.rest[idx];
+    var above = st.rest.slice(idx + 1).filter(function (e) { return overlap(st.n, d, e); });
+    if (above.length === 0) {
+      st.busy = true; st.lifted++;
+      var cells = cross(st.n, d[1], d[2]);
+      cells.forEach(function (ci) { if (g[ci] === k) boardEl.children[ci].classList.add('lift'); });
+      step(st.lifted - 1);
+      setTimeout(function () {
+        cells.forEach(function (ci) { boardEl.children[ci].classList.remove('lift'); });
+        st.rest.splice(idx, 1); drawGrid(boardEl, paint(st.n, st.rest)); st.busy = false; status();
+        if (st.rest.length === 0) { peelClear(); return; }
+        msg('<b class="good">벗김!</b> ' + COL[k].name + ' 아래가 드러났습니다. ' + (st.lifted === 1 ? st.S.tip : ''));
+      }, 300);
+    } else {
+      st.life--; st.mistakes++; bad();
+      boardEl.classList.remove('shake'); void boardEl.offsetWidth; boardEl.classList.add('shake');
+      var blame = [];
+      above.forEach(function (e) { cross(st.n, e[1], e[2]).forEach(function (ci) { if (cross(st.n, d[1], d[2]).indexOf(ci) >= 0) blame.push(ci); }); });
+      blame.forEach(function (ci) { boardEl.children[ci].classList.add('blame'); });
+      setTimeout(function () { blame.forEach(function (ci) { boardEl.children[ci].classList.remove('blame'); }); }, 1000);
+      msg('<b class="bad">아직 못 벗겨요.</b> ' + COL[k].name + '은(는) ' + above.map(function (e) { return COL[e[0]].name; }).join('·') +
+        ' 아래에 깔려 있습니다 (노란 테두리 칸). ' + st.S.tip);
+      status();
+      if (st.life <= 0) setTimeout(fail, 700);
+    }
+  }
+  function peelClear() {
+    st.busy = true; msg('<b class="good">전부 벗겼습니다.</b> 떨어진 순서대로 다시 번지는 모습을 보세요.');
+    var drops = st.S.drops, shown = [];
+    drops.forEach(function (d, j) {
+      setTimeout(function () {
+        shown.push(d); drawGrid(boardEl, paint(st.n, shown));
+        cross(st.n, d[1], d[2]).forEach(function (ci) { var c = boardEl.children[ci]; c.classList.remove('splash'); void c.offsetWidth; c.classList.add('splash'); });
+        step(j);
+        if (j === drops.length - 1) setTimeout(function () { win(3 - st.mistakes, st.mistakes === 0 ? '실수 없이 벗김' : '실수 ' + st.mistakes + '회'); }, 500);
+      }, 300 + j * 420);
+    });
+  }
+
+  // ---------- 칠하기 ----------
+  function buildChips() {
+    var h = '';
+    st.S.drops.map(function (d) { return d[0]; }).sort().forEach(function (k) {
+      h += '<div class="chip" data-k="' + k + '" style="background:' + COL[k].hex + '" role="button" aria-label="' + COL[k].name + '">' + svg(k) + '</div>';
+    });
+    $('chips').innerHTML = h;
+    Array.prototype.forEach.call($('chips').children, function (c) {
+      c.addEventListener('pointerdown', function (e) { e.preventDefault(); audio(); if (st.busy) return;
+        if (c.classList.contains('used')) return; st.sel = c.dataset.k; st.armed = -1; refreshPaint(); plop(1); });
+    });
+  }
+  function nextFree() {
+    var used = st.placed.map(function (d) { return d[0]; });
+    var free = st.S.drops.map(function (d) { return d[0]; }).sort().filter(function (k) { return used.indexOf(k) < 0; });
+    return free[0] || null;
+  }
+  function refreshPaint() {
+    var used = st.placed.map(function (d) { return d[0]; });
+    if (!st.sel || used.indexOf(st.sel) >= 0) st.sel = nextFree();
+    Array.prototype.forEach.call($('chips').children, function (c) {
+      c.classList.toggle('used', used.indexOf(c.dataset.k) >= 0);
+      c.classList.toggle('sel', c.dataset.k === st.sel);
+    });
+    var g = paint(st.n, st.placed); drawGrid(boardEl, g);
+    Array.prototype.forEach.call(boardEl.children, function (c) { c.classList.remove('diff', 'armed'); var m = c.querySelector('.center'); if (m) m.remove(); });
+    st.placed.forEach(function (d, j) {
+      var c = boardEl.children[d[1] * st.n + d[2]]; var m = document.createElement('span'); m.className = 'center'; c.appendChild(m);
+      if (st.armed === j) c.classList.add('armed');
+    });
+    // 일치 막대: 목표에서 색이 있는 칸 중 같은 색인 칸 비율 (빈칸 일치는 세지 않음)
+    var same = 0, tot = 0; for (var i = 0; i < g.length; i++) if (st.target[i]) { tot++; if (g[i] === st.target[i]) same++; }
+    $('meter').firstElementChild.style.width = Math.round(100 * same / tot) + '%';
+    status();
+  }
+  function paintTap(i) {
+    var n = st.n, r = Math.floor(i / n), c = i % n;
+    var at = -1; st.placed.forEach(function (d, j) { if (d[1] === r && d[2] === c) at = j; });
+    if (at >= 0) {
+      if (st.spare <= 0) { msg('<b class="bad">여분 잉크가 없습니다.</b> 처음부터 다시 해 보세요.'); bad(); return; }
+      if (st.armed !== at) { st.armed = at; refreshPaint(); msg(COL[st.placed[at][0]].name + ' 방울부터 되감을까요? 한 번 더 누르면 확정 (여분 1).'); plop(2); return; }
+      var back = st.placed.splice(at); st.spare--; st.used++; st.armed = -1; st.sel = back[0][0];
+      tone(440, 0.15, 'sine', 0.15); tone(330, 0.2, 'sine', 0.13, 0.08);
+      refreshPaint(); msg(back.map(function (d) { return COL[d[0]].name; }).join('·') + ' 칩이 돌아왔습니다.');
+      return;
+    }
+    st.armed = -1;
+    if (!st.sel) return;
+    st.placed.push([st.sel, r, c]);
+    var j = st.placed.length - 1;
+    refreshPaint();
+    cross(n, r, c).forEach(function (ci) { var el = boardEl.children[ci]; el.classList.remove('splash'); void el.offsetWidth; el.classList.add('splash'); });
+    step(j);
+    if (st.placed.length === st.S.drops.length) { st.busy = true; setTimeout(judge, 420); }
+    else msg('다음 칩: <b>' + COL[st.sel].name + '</b>');
+  }
+  function judge() {
+    st.busy = false;
+    var g = paint(st.n, st.placed), diff = [];
+    for (var i = 0; i < g.length; i++) if (g[i] !== st.target[i]) diff.push(i);
+    if (diff.length === 0) { paintClear(); return; }
+    st.mistakes++;
+    diff.forEach(function (ci) { boardEl.children[ci].classList.add('diff'); });
+    bad();
+    var near = diff.length <= 2 ? '<b class="bad">아깝다! ' + diff.length + '칸만 다릅니다.</b> ' : '<b class="bad">' + diff.length + '칸이 다릅니다.</b> ';
+    if (st.spare <= 0) { msg(near + '여분 잉크가 없어 이번 판은 실패.'); setTimeout(fail, 900); return; }
+    msg(near + '틀린 방울의 가운데 표식을 두 번 눌러 되감으세요.<br>도움말: ' + st.S.tip);
+  }
+  function paintClear() {
+    st.busy = true;
+    var order = st.placed;
+    order.forEach(function (d, j) {
+      setTimeout(function () {
+        cross(st.n, d[1], d[2]).forEach(function (ci) { var el = boardEl.children[ci]; el.classList.remove('splash'); void el.offsetWidth; el.classList.add('splash'); });
+        step(j + 2);
+      }, j * 160);
+    });
+    setTimeout(function () { win(st.used === 0 ? 3 : (st.used === 1 ? 2 : 1), st.used === 0 ? '되감기 없이 완성' : '되감기 ' + st.used + '회'); }, order.length * 160 + 300);
+  }
+
+  // ---------- 결과 ----------
+  function sparks() {
+    var rect = boardEl.getBoundingClientRect(), keys = Object.keys(COL);
+    for (var i = 0; i < 26; i++) {
+      var s = document.createElement('div'); s.className = 'spark';
+      s.style.background = COL[keys[i % keys.length]].hex;
+      var x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
+      s.style.left = x + 'px'; s.style.top = y + 'px'; document.body.appendChild(s);
+      (function (s, a, dist) {
+        requestAnimationFrame(function () { requestAnimationFrame(function () {
+          s.style.transform = 'translate(' + Math.cos(a) * dist + 'px,' + Math.sin(a) * dist + 'px) scale(.6)'; s.style.opacity = '0'; }); });
+        setTimeout(function () { s.remove(); }, 800);
+      })(s, i / 26 * Math.PI * 2, 90 + Math.random() * 90);
+    }
+  }
+  function win(stars, sub) {
+    stars = Math.max(1, stars);
+    results[si] = stars; fanfare(); sparks();
+    $('ov-title').textContent = (si + 1) + '판 완성!';
+    $('stars').innerHTML = '<span>★</span><span>★</span><span>★</span>';
+    var sp = $('stars').children;
+    for (var k = 0; k < 3; k++) (function (k) {
+      if (k < stars) setTimeout(function () { sp[k].classList.add('on'); tone(SCALE[k + 3], 0.25, 'triangle', 0.15); }, 250 + k * 220);
+      else { sp[k].textContent = '☆'; setTimeout(function () { sp[k].classList.add('on'); }, 250 + k * 220); }
+    })(k);
+    $('ov-sub').textContent = sub + (si === 2 ? ' · 다음부터는 직접 칠합니다' : '');
+    $('btn-next').textContent = si === STAGES.length - 1 ? '처음 판으로' : '다음 판';
+    $('btn-next').style.display = ''; $('share-box').style.display = 'none';
+    $('over').style.display = 'flex';
+  }
+  function fail() {
+    results[si] = 0;
+    $('ov-title').textContent = '다시 해 볼까요?';
+    $('stars').innerHTML = '';
+    $('ov-sub').textContent = '도움말: ' + st.S.tip;
+    $('btn-next').textContent = '다시 하기'; $('share-box').style.display = 'none';
+    $('over').style.display = 'flex'; st.failed = true;
+  }
+  $('btn-next').addEventListener('click', function () {
+    $('over').style.display = 'none';
+    if (st.failed) { startStage(); return; }
+    si = (si + 1) % STAGES.length; startStage();
+  });
+  $('btn-share').addEventListener('click', function () {
+    var line = STAGES.map(function (s, i) { var v = results[i]; return v === undefined ? '□' : (v === 3 ? '■' : (v === 0 ? '×' : '▣')); }).join('');
+    var text = '겹 벗기기 → 다시 칠하기 ' + line + ' (' + results.filter(function (v) { return v === 3; }).length + '/' + STAGES.length + ' 완벽)';
+    var box = $('share-box'); box.value = text; box.style.display = 'block'; box.select();
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(function () {});
+  });
+  $('btn-retry').addEventListener('click', function () { startStage(); });
+  $('btn-sound').addEventListener('click', function () { soundOn = !soundOn; this.textContent = soundOn ? '소리 켬' : '소리 끔'; });
+  boardEl.addEventListener('pointerdown', function (e) {
+    var c = e.target.closest('.cell'); if (!c || st.busy) return; e.preventDefault(); audio();
+    var i = +c.dataset.i;
+    if (st.S.mode === 'peel') peelTap(i); else paintTap(i);
+  });
+  window.__sample = { stages: STAGES, paint: paint, state: function () { return st; }, go: function (k) { si = k; startStage(); } };
+  startStage();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+# 재실행 diff 기록 (9팀, 검수 3회차 Q6 반영: 3회차 0바이트 파일 대체)
+실행 일시: 2026-12-07 21:24:04 (KST) / Python: Python 3.12.10 / 실행 옵션: -I -B (2팀 폴더 바이트코드 미기록)
+
+## 1. 2팀 revenue_model.py
+- 대상: docs/20_business/tools/revenue_model.py (수정 시각 2026-12-07 21:19:40, sha256 앞 16자 23d66a89fe318ec6) = 2팀 4회차 수정 진행 중
+- 명령: cd docs/20_business/tools && python -I -B revenue_model.py > <임시>/r1.txt (2회 반복 → r2.txt)
+- r1 ↔ r2 (결정성): 0 줄
+- r1 ↔ 2팀 저장 출력 revenue_model_output.txt: 0 줄
+- r1 ↔ 9팀 3회차 저장본 members/tools/revenue_model_rerun_2026-12-07.txt: 792 줄 (2팀 개정 → 차이 정상, 9팀 문서 값 갱신 = 02 5장)
+
+## 2. 9팀 스크립트 (재실행 출력 ↔ 저장 출력)
+- goal_ev: 0 줄
+- gate_schedule: 0 줄
+- path_matrix: 0 줄
+- opportunity_cost_recalc: 0 줄
+- 명령: cd docs/85_strategy/tools && python -I <스크립트>.py > <스크립트>_output.txt / members/tools: python -I -B opportunity_cost_recalc.py (인자 생략 가능)
+
+# 검수 4회차 반영 재실행 (9팀 팀장)
+실행 일시: 2026-12-08 00:57:46 ~ 00:59:39 (KST) / Python 3.12.10 / 옵션: -I -B
+
+## 3. 2팀 파일 (실행 시점)
+- revenue_model.py 수정 2026-12-08 00:52:01, sha256 앞 16자 d7301303f91ceaba (3회차 기록 21:19:40 23d66a89fe318ec6 이후 2팀 재수정)
+- portal_model.py 수정 2026-12-08 00:55:18, sha256 앞 16자 0918ff81b193af1a
+- revenue_model r1 ↔ r2: 0 줄 / r1 ↔ 2팀 저장 출력: 0 줄 / portal_model 실행 ↔ 2팀 저장 출력: 0 줄
+- 9팀 goal_ev 판정 값: 21:19:40·00:52:01 판본 모두 같음 (차이 = 출력 1~3행 해시·시각만) [확인: diff]
+
+## 4. 9팀 스크립트 (재실행 출력 ↔ 저장 출력)
+- goal_ev (4회차 개정 후 저장): 0 줄
+- gate_schedule: 0 줄
+- path_matrix: 0 줄
+- opportunity_cost_recalc: 0 줄
+- goal_ev 2팀 import 실패 시험 (경로 이탈 사본 실행): 종료 코드 2
+- goal_ev --pg1 값 누락: 종료 코드 3
+

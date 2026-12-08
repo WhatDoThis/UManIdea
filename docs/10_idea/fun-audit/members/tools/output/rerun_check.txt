@@ -1,0 +1,3 @@
+# 실행: PYTHONIOENCODING=utf-8 python docs/10_idea/fun-audit/members/tools/rerun_check.py > docs/10_idea/fun-audit/members/tools/output/rerun_check.txt (인자 없음)
+5x5·4 | 20261401 | 무작위 100000 | 전 색 노출 96881 | 위치 유일 86002 | need 0 85182 | need≥1 820 | 유일 중 need 0 비율 99.05% | 4.2초
+5x5·6 | 20261401 | 무작위 150000 | 전 색 노출 121915 | 위치 유일 58440 | need 0 53888 | need≥1 4552 | 유일 중 need 0 비율 92.21% | 6.7초

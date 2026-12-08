@@ -1,0 +1,30 @@
+# canvas-sketch  node v24.11.1
+판 D2027-01-01 paint(answer)=target: true | 360x640 칸 크기 66px (>=44: true) | fillRect 26회 | 그리기 호출 총 102회
+히트 테스트 (2.5칸, 3.5칸) → r3 c2
+365판 drawBoard 5회 중앙값 11.6 ms (판당 0.0319 ms, 대역 ctx)
+렌더러 스케치 원본 1862 B / gzip 967 B / [단순 제거] gzip 713 B
+[단순 제거] 엔진+기호+렌더러 한 파일 gzip 8320 B
+위 + daily_2027 + campaign_v1 한 파일 원본 154198 B / gzip 29372 B (UI·상태 기계·i18n·오디오·포털 어댑터 미포함)
+
+# --- 검수 2회차 재실행 (2026-12-08, 작업 폴더 /tmp 에서 실행 = __dirname 기준 경로 확인) ---
+# 명령: node C:/Project/UmanIdea/docs/60_engineering/lead-1/spike/canvas-sketch.cjs
+# canvas-sketch  node v24.11.1
+판 D2027-01-01 paint(answer)=target: true | 360x640 칸 크기 66px (>=44: true) | fillRect 26회 | 그리기 호출 총 102회
+히트 테스트 (2.5칸, 3.5칸) → r3 c2
+365판 drawBoard 5회 중앙값 10.5 ms (판당 0.0287 ms, 대역 ctx)
+렌더러 스케치 원본 1862 B / gzip 967 B / [단순 제거] gzip 713 B
+[단순 제거] 엔진+기호+렌더러 한 파일 gzip 8320 B
+위 + daily_2027 + campaign_v1 한 파일 원본 154198 B / gzip 29372 B (UI·상태 기계·i18n·오디오·포털 어댑터 미포함)
+# 판정: 바이트 값 전부 위 원문과 일치, drawBoard 시간만 변동 (11.6 → 10.5 ms, 판당 0.0287 ms)
+# 검수 3회차 정정 (2026-12-08): 구 판정 줄 "10.9 ms" = 14행 출력 10.5 ms 와 불일치한 오기 → 10.5 ms 로 정정
+
+# --- 검수 3회차 재실행 (2026-12-08, 작업 폴더 lead-1/spike) ---
+# 명령: node canvas-sketch.cjs (exit 0)
+# canvas-sketch  node v24.11.1
+판 D2027-01-01 paint(answer)=target: true | 360x640 칸 크기 66px (>=44: true) | fillRect 26회 | 그리기 호출 총 102회
+히트 테스트 (2.5칸, 3.5칸) → r3 c2
+365판 drawBoard 5회 중앙값 12.1 ms (판당 0.0331 ms, 대역 ctx)
+렌더러 스케치 원본 1862 B / gzip 967 B / [단순 제거] gzip 713 B
+[단순 제거] 엔진+기호+렌더러 한 파일 gzip 8320 B
+위 + daily_2027 + campaign_v1 한 파일 원본 154198 B / gzip 29372 B (UI·상태 기계·i18n·오디오·포털 어댑터 미포함)
+# 판정: 바이트 값 전부 2·12행 블록과 일치 (fillRect 26·호출 102·r3 c2·1862/967/713·8320·154198/29372 B), drawBoard 시간만 변동 (10.5 → 12.1 ms, 판당 0.0331 ms, 26행)

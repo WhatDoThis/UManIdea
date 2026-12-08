@@ -1,0 +1,7 @@
+warn plate 12.17 warn blank 10.39
+R outer 3.36 inner 5.03 outer-vs-plate 16.9
+B outer 3.36 inner 5.03 outer-vs-plate 16.9
+Y outer 1.16 inner 14.58 outer-vs-plate 16.9
+G outer 1.82 inner 9.3 outer-vs-plate 16.9
+P outer 1.82 inner 9.3 outer-vs-plate 16.9
+O outer 2.25 inner 7.53 outer-vs-plate 16.9

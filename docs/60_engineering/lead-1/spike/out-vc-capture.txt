@@ -1,0 +1,8 @@
+node v24.11.1 / harness = lead-1/spike/vc-harness.html (iframe 360x800 -> 80_gameplay/prototypes/overpaint-order.html)
+run 1: msedge --headless=new --disable-gpu --no-first-run --user-data-dir=<scratch>\vc-prof1 --window-size=600,800 --screenshot=<scratch>\vc-run1.png file:///C:/Project/UmanIdea/docs/60_engineering/lead-1/spike/vc-harness.html
+  wait_ms=1662
+  png bytes=25714 size=600x800 sha256=2db5011243804ce8754d0bbe2f615df13c13012b03b26c998ab6032a1c1a019e
+run 2: msedge --headless=new --disable-gpu --no-first-run --user-data-dir=<scratch>\vc-prof2 --window-size=600,800 --screenshot=<scratch>\vc-run2.png file:///C:/Project/UmanIdea/docs/60_engineering/lead-1/spike/vc-harness.html
+  wait_ms=1645
+  png bytes=25714 size=600x800 sha256=2db5011243804ce8754d0bbe2f615df13c13012b03b26c998ab6032a1c1a019e
+same_sha256=true

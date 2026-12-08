@@ -1,0 +1,6 @@
+P1a  lines= 255 sha256=052d00f6f0d8 ops=Write@19:52:05,Edit@19:52:08
+P1r  lines= 306 sha256=69ac32af4470 ops=Write@20:07:41
+P2   lines= 229 sha256=2b7ac9242c93 ops=Write@19:58:24,Edit@19:58:29
+P3   lines= 277 sha256=619c512c2158 ops=Write@19:59:07,Edit@19:59:10
+P4   lines= 275 sha256=15263d13ac88 ops=Write@19:55:51
+V5   lines= 311 sha256=4b402c4743d2 ops=Write@20:03:13

@@ -1,0 +1,13 @@
+# 견본 용량 (바이트) 2026-12-08T03:24:35.686Z
+파일	바이트	KiB
+adopted/samples/_index.md	5599	5.5
+adopted/samples/character-options.svg	9900	9.7
+adopted/samples/stage-clear.html	55408	54.1
+lead-1/samples/board-drop-bloom.html	43727	42.7
+lead-1/samples/chain-bloom-tokens.html	19325	18.9
+lead-1/samples/icons.html	26385	25.8
+lead-1/samples/paper-ink-bg.html	21046	20.6
+lead-1/samples/stage-clear.html	45314	44.3
+lead-1/samples/tokens.html	28944	28.3
+lead-1/samples/wordmark-placeholder.html	10022	9.8
+합계	265670	259.4

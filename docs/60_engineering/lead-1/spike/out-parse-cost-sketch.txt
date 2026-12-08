@@ -1,0 +1,4 @@
+node v24.11.1 / cpu 11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz / runs 7 (median)
+js_bytes=34623 json_bytes=127277
+compile_ms=0.59 top_level_run_ms=0.35 json_parse_ms=0.49
+sum_ms=1.43

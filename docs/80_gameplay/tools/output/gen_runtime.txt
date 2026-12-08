@@ -1,0 +1,13 @@
+python docs/80_gameplay/tools/gen_construct.py : 381.0 초
+python docs/80_gameplay/tools/gen_metrics.py : 237.9 초
+python docs/80_gameplay/tools/gen_fog.py : 6.7 초
+python docs/80_gameplay/tools/gen_shapes.py : 19.0 초
+python docs/80_gameplay/tools/gen_boards.py : 136 초 (재실행)
+python docs/80_gameplay/tools/gen_test.py : 9 초
+python docs/80_gameplay/tools/gen_yield.py : 113.2 초 (스크립트 자체 측정)
+python docs/80_gameplay/tools/gen_e2.py : 141.6 초 (1팀 survey 3회 포함, gen_exhaustive 와 동시 실행)
+python docs/80_gameplay/tools/gen_depth2.py : 92.0 초
+python docs/80_gameplay/tools/gen_exhaustive.py : 65.7 초 (스크립트 자체 측정)
+python docs/80_gameplay/tools/gen_fixed26.py : 1 초 미만
+기기: 11th Gen Intel Core i7-1165G7 @ 2.80GHz, 논리 8, Windows 10 (10.0.19045), Python 3.12.10, 단일 프로세스
+python docs/80_gameplay/tools/gen_quiet.py : 0.8 초

@@ -1,0 +1,18 @@
+# 엔진 fail 호출 전수 (2026-12-08)
+$ grep -n "fail(" docs/80_gameplay/prototypes/engine/overpaint-engine.js
+184:  function fail(error) { return { ok: false, error: error }; }
+188:    if (ph !== PHASE.PROGRESS && ph !== PHASE.NOSPARE) return fail('지금은 방울을 놓을 수 없음 (' + ph + ')');
+189:    if (board.colors.indexOf(color) < 0) return fail('이 판에 없는 색');
+190:    if (!(r >= 0 && r < board.n && c >= 0 && c < board.n)) return fail('판 밖');
+192:      if (st.drops[i].color === color) return fail('색당 방울 1개');
+193:      if (st.drops[i].r === r && st.drops[i].c === c) return fail('방울이 있는 칸');
+210:    if (ph !== PHASE.PROGRESS && ph !== PHASE.MISMATCH) return fail('지금은 되감을 수 없음 (' + ph + ')');
+212:    if (back.length === 0) return fail('놓지 않은 방울');
+221:    if (isTerminal(board, st)) return fail('이미 끝난 판');
+228:    if (phase(board, st) !== PHASE.FAIL) return fail('실패한 판만 재도전');
+238:    if (phase(board, st) !== PHASE.FAIL) return fail('정답 보기는 실패 뒤에만');
+563:    if (ph !== PHASE.PROGRESS && ph !== PHASE.NOSPARE) return fail('힌트는 진행 중에만');
+564:    if (st.hintsLeft < 1) return fail('이번 시도의 힌트를 이미 씀');
+566:    if (!h) return fail('풀이기가 다음 단계를 내지 못함');
+$ grep -c "return fail('" (정의 184행 제외 호출 수)
+13

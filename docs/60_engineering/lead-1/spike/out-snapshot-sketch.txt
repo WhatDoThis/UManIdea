@@ -1,0 +1,20 @@
+node v24.11.1 / 2026-12-08
+== 1회차: node --test --test-reporter=tap --test-update-snapshots docs/60_engineering/lead-1/spike/snapshot-sketch.test.cjs
+ok 1 - V-a 스냅샷: 프로토 판 b2 360x640
+# tests 1
+# pass 1
+# fail 0
+== 2회차: node --test --test-reporter=tap docs/60_engineering/lead-1/spike/snapshot-sketch.test.cjs
+ok 1 - V-a 스냅샷: 프로토 판 b2 360x640
+# tests 1
+# pass 1
+# fail 0
+== 스냅샷 파일 (sha256 앞 16자)
+063ddafaa9fd0514
+명령 수 op = 54
+== 변조 시험: 스냅샷 glyph G→X 후 재실행 (기대 fail 1)
+# pass 0
+# fail 1
+== 복원 후
+# pass 1
+# fail 0

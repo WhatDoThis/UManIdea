@@ -1,0 +1,11 @@
+{
+  "name": "game-company-marketplace",
+  "owner": { "name": "UmanIdea Project" },
+  "plugins": [
+    {
+      "name": "game-company-harness",
+      "source": "./plugins/game-company-harness",
+      "description": "게임 기획 회사 공통 하네스: 문서작성 표준, 팀장 운영, 검수 합의, 무료 자산 제작, 로컬 선필터"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+# spike-size (b)(c) 크기
+node v24.11.1 | zlib 1.3.1-470d3a2 | brotli 1.1.0
+
+## (b) 엔진 로직 파일
+overpaint-engine.js 원본: 원본 30310 B | gzip-9 9249 B | brotli-11 8061 B
+overpaint-engine.js 최소화 근사: 원본 20484 B | gzip-9 6751 B | brotli-11 5930 B
+symbols.js 원본: 원본 2445 B | gzip-9 1359 B | brotli-11 1148 B
+symbols.js 최소화 근사: 원본 1406 B | gzip-9 794 B | brotli-11 679 B
+합계 원본: 원본 32757 B | gzip-9 10336 B | brotli-11 9022 B
+합계 최소화 근사: 원본 21892 B | gzip-9 7366 B | brotli-11 6495 B
+최소화 근사 동작 대조 (LEVELS 13판 verifyBoard + ahaOf): 일치
+
+## (c) 판 묶음
+daily_2027.json: 원본 110036 B | gzip-9 17382 B | brotli-11 13817 B
+daily_2027.json 재직렬화(공백 0): 원본 110036 B | gzip-9 17382 B | brotli-11 13817 B
+daily_2027.json 화면 필드만(date·n·S·target): 원본 18300 B | gzip-9 5509 B | brotli-11 4387 B
+판 수 365 | 1판 평균 gzip 47.6 B
+daily_2028.json: 원본 110347 B | gzip-9 17459 B | brotli-11 13892 B
+campaign_v1.json: 원본 17241 B | gzip-9 3219 B | brotli-11 2522 B

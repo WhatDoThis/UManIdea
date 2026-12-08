@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-labelledby="ttl dsc">
+<!--
+  [부서장 병합 2026-12-08] 원본 = docs/40_design/lead-2/samples/character-options.svg (팀장 2 m1). 색만 채택안(팀장 1 안B 먹판 형광)으로 1:1 치환, 기호색 = 먹 단일. 형태·구성 불변
+  [검수 1회차 반영 2026-12-08] Q8: 안 1 움직임 = 채택 방향(addendum 3장 dur-land 토큰 "반동 없음, 판 눌림 3px")과 일치하도록 수정
+    (원본 "반동 10px 1회" 4번째 상태 → "정지", 착지 상태 판 눌림 3px 표시). 그 외 형태·구성 불변
+  목적: 덧칠 순서+ 캐릭터 방침 견본 (팀장 2 촉감 장난감 방향, 담당 m1)
+  변형 수: 3안 + 기각 예 1 (안 1 무캐릭터 = 권장 / 안 2 방울 최소 의인화 / 안 3 도구 사물 / 기각 = 유아풍 얼굴)
+  사용 토큰: c-page #f4efe4, c-surface #fffdf8, c-tray #1d1b18, c-blank #2b2824, c-ink #1d1b18, c-soft #5e574b,
+             잉크 R #ff3d6e B #4a86ff Y #fff04a G #2fd6b0 P #e9a6ff O #ff8f1f, stroke-cell 2px, stroke-key 4px
+  기호 경로 출처 = 동결본 712770cedb8e SYMBOLS (24px 격자) [검수 3회차: 출처 표기 1개로 통일, 주석만 변경·렌더 불변]
+  외부 요청 0, 자체 제작
+  [검수 2회차 반영 2026-12-08] 출처 = lead-2/samples/character-options.svg sha256 앞 12자 d295426e3c4d (원본 불변)
+    치환 = 색 hex 1:1 (안B), 기호색 먹 단일, 안 1 반동 → 정지·판 눌림 3px / 기호 경로 출처 = 동결본 712770cedb8e SYMBOLS
+    외부 요청 0 = 외부 href 0 (href 전부 내부 #s*), http 문자열 = xmlns 1건 [확인: grep], 브라우저 측정 adopted/tools/all_output.json
+    텍스트 13px = 360px 표시(배율 0.375)에서 약 5 CSS px → 판독은 1280px·패널 확대 캡처로
+-->
+<title id="ttl">캐릭터 방침 3안과 기각 예</title>
+<desc id="dsc">안 1 무캐릭터: 기호가 새겨진 평면 방울이 대기, 낙하, 착지 눌림(판 3px 눌림), 정지하는 4상태. 반동 없음. 안 2: 방울에 세로 막대 눈 두 개만, 클리어 때만 표시. 안 3: 방울을 떨어뜨리는 점적기 사물. 기각 예: 큰 눈, 입, 볼 표시가 있는 유아풍 얼굴.</desc>
+<defs>
+  <path id="sR" d="M12 3L21 12L12 21L3 12Z"/>
+  <path id="sB" d="M3 9c3-4 6-4 9 0s6 4 9 0M3 17c3-4 6-4 9 0s6 4 9 0" fill="none" stroke-width="3" stroke-linecap="round"/>
+  <path id="sY" d="M9 3h6v18h-6Z"/>
+  <path id="sG" d="M3 7h18a9 9 0 0 1-18 0Z"/>
+  <path id="sP" d="M3.8 7a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0ZM13.8 7a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0ZM3.8 17a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0ZM13.8 17a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0Z"/>
+  <path id="sO" d="M4 6h14v14" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</defs>
+<style>
+  text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; fill: #1d1b18; }
+  .h { font-size: 20px; font-weight: 700; }
+  .s { font-size: 13px; fill: #5e574b; }
+  .tag { font-size: 13px; font-weight: 700; }
+  .panel { fill: #fffdf8; stroke: #1d1b18; stroke-width: 2; }
+  .drop { stroke: #1d1b18; stroke-width: 2; }
+</style>
+<rect width="960" height="600" fill="#f4efe4"/>
+<text x="24" y="38" class="h">캐릭터 방침 견본: 안 1 권장 (무캐릭터)</text>
+<text x="24" y="60" class="s">모든 방울 = 굵은 평면 원 + 잉크 외곽선 2px + 색별 기호. 질감·광택·흐림 그림자 없음</text>
+
+<!-- 안 1 무캐릭터 (권장) -->
+<g transform="translate(24 80)">
+  <rect class="panel" width="440" height="230" rx="20"/>
+  <rect x="300" y="14" width="124" height="26" rx="13" fill="#1d1b18"/>
+  <text x="362" y="32" class="tag" text-anchor="middle" style="fill:#fffdf8">권장</text>
+  <text x="20" y="34" class="h">안 1 무캐릭터</text>
+  <text x="20" y="56" class="s">방울 자체가 주인공. 얼굴 없음, 움직임으로만 성격 표현</text>
+  <text x="20" y="76" class="s">낙하 세로 1.2배 → 착지 눌림 1.18 × 0.82 + 판 눌림 3px → 반동 없음</text>
+  <!-- 4상태: 대기, 낙하(세로 늘어남), 착지 눌림(판 3px), 정지 (반동 없음) -->
+  <path d="M20 187H226V190H314V187H420" fill="none" stroke="#1d1b18" stroke-width="2"/>
+  <g transform="translate(70 140)"><circle r="30" fill="#ff3d6e" class="drop"/><use href="#sR" x="-12" y="-12" fill="#1d1b18"/></g>
+  <g transform="translate(170 126)"><ellipse rx="24" ry="30" fill="#4a86ff" class="drop"/><use href="#sB" x="-12" y="-12" stroke="#1d1b18"/></g>
+  <g transform="translate(270 165)"><ellipse rx="36" ry="24" fill="#fff04a" class="drop"/><use href="#sY" x="-12" y="-12" fill="#1d1b18"/></g>
+  <g transform="translate(370 156)"><circle r="30" fill="#2fd6b0" class="drop"/><use href="#sG" x="-12" y="-12" fill="#1d1b18"/></g>
+  <text x="70" y="212" class="s" text-anchor="middle">대기</text>
+  <text x="170" y="212" class="s" text-anchor="middle">낙하</text>
+  <text x="270" y="212" class="s" text-anchor="middle">착지·판 3px</text>
+  <text x="370" y="212" class="s" text-anchor="middle">정지·무반동</text>
+</g>
+
+<!-- 안 2 방울 최소 의인화 -->
+<g transform="translate(496 80)">
+  <rect class="panel" width="440" height="230" rx="20"/>
+  <text x="20" y="34" class="h">안 2 방울 최소 의인화</text>
+  <text x="20" y="56" class="s">세로 막대 눈 2개만, 클리어 순간에만 표시. 입·볼·속눈썹 없음</text>
+  <rect x="20" y="186" width="400" height="2" fill="#1d1b18"/>
+  <!-- 평소: 기호만 -->
+  <g transform="translate(90 146)"><circle r="34" fill="#e9a6ff" class="drop"/><use href="#sP" x="-12" y="-12" fill="#1d1b18"/></g>
+  <text x="90" y="212" class="s" text-anchor="middle">평소 (안 1과 같음)</text>
+  <!-- 클리어: 기호 위로 눈 -->
+  <g transform="translate(220 146)"><circle r="34" fill="#e9a6ff" class="drop"/><rect x="-11" y="-20" width="6" height="14" rx="3" fill="#1d1b18"/><rect x="5" y="-20" width="6" height="14" rx="3" fill="#1d1b18"/><g transform="translate(-8 0) scale(.67)"><use href="#sP" fill="#1d1b18"/></g></g>
+  <text x="220" y="212" class="s" text-anchor="middle">클리어: 눈 표시</text>
+  <!-- 클리어 + 열쇠 방울 -->
+  <g transform="translate(350 140)"><circle r="40" fill="none" stroke="#1d1b18" stroke-width="4"/><circle r="34" fill="#ff8f1f" class="drop"/><rect x="-11" y="-20" width="6" height="14" rx="3" fill="#1d1b18"/><rect x="5" y="-20" width="6" height="14" rx="3" fill="#1d1b18"/><g transform="translate(-8 0) scale(.67)"><use href="#sO" stroke="#1d1b18"/></g></g>
+  <text x="350" y="212" class="s" text-anchor="middle">열쇠 방울 (고리 4px)</text>
+</g>
+
+<!-- 안 3 도구 사물 (점적기) -->
+<g transform="translate(24 334)">
+  <rect class="panel" width="440" height="242" rx="20"/>
+  <text x="20" y="34" class="h">안 3 도구 사물 (점적기)</text>
+  <text x="20" y="56" class="s">얼굴 대신 방울을 떨어뜨리는 손잡이 사물. 선택 색 = 고무 뚜껑 색</text>
+  <g transform="translate(110 68) scale(.85)">
+    <rect x="-22" y="0" width="44" height="40" rx="14" fill="#4a86ff" class="drop"/>
+    <g transform="translate(-9 11) scale(.75)"><use href="#sB" stroke="#1d1b18"/></g>
+    <rect x="-12" y="38" width="24" height="64" rx="4" fill="#2b2824" class="drop"/>
+    <rect x="-12" y="70" width="24" height="32" rx="4" fill="#4a86ff" opacity="1" class="drop"/>
+    <path d="M-6 102 L0 120 L6 102 Z" fill="#2b2824" class="drop"/>
+    <circle cx="0" cy="134" r="10" fill="#4a86ff" class="drop"/>
+  </g>
+  <g transform="translate(320 132) scale(.8)">
+    <rect x="-90" y="-60" width="180" height="120" rx="12" fill="#1d1b18"/>
+    <g fill="#2b2824" stroke="#1d1b18" stroke-width="0">
+      <rect x="-80" y="-50" width="50" height="50" rx="8"/><rect x="-25" y="-50" width="50" height="50" rx="8"/><rect x="30" y="-50" width="50" height="50" rx="8"/>
+      <rect x="-80" y="5" width="50" height="50" rx="8"/><rect x="30" y="5" width="50" height="50" rx="8"/>
+    </g>
+    <rect x="-25" y="5" width="50" height="50" rx="8" fill="#4a86ff" stroke="#1d1b18" stroke-width="2"/>
+    <use href="#sB" x="-12" y="18" stroke="#1d1b18"/>
+  </g>
+  <text x="20" y="206" class="s">점검: 얼굴 없음 → 아동 지향 위험 낮음</text>
+  <text x="20" y="226" class="s">한계: 판 위 공간 차지 → 360px에서 판 축소 위험</text>
+</g>
+
+<!-- 기각 예 -->
+<g transform="translate(496 334)">
+  <rect class="panel" width="440" height="242" rx="20" stroke-dasharray="8 6"/>
+  <text x="20" y="34" class="h">기각 예: 유아풍 얼굴</text>
+  <text x="20" y="56" class="s">아래 요소 = 회피 기준 위반 (대상 = 일반 이용자, 법률 결정 7)</text>
+  <g transform="translate(120 150)">
+    <circle r="52" fill="#fff04a" class="drop"/>
+    <circle cx="-18" cy="-8" r="13" fill="#1d1b18"/><circle cx="18" cy="-8" r="13" fill="#1d1b18"/>
+    <circle cx="-14" cy="-13" r="4" fill="#fffdf8"/><circle cx="22" cy="-13" r="4" fill="#fffdf8"/>
+    <path d="M-12 16 Q0 28 12 16" fill="none" stroke="#1d1b18" stroke-width="3" stroke-linecap="round"/>
+    <ellipse cx="-34" cy="12" rx="8" ry="5" fill="#e9a6ff"/><ellipse cx="34" cy="12" rx="8" ry="5" fill="#e9a6ff"/>
+    <path d="M-60 -60 L60 60 M60 -60 L-60 60" stroke="#b3261e" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(206 92)">
+    <text x="0" y="0" class="s">× 큰 눈 + 눈 반사광</text>
+    <text x="0" y="24" class="s">× 웃는 입</text>
+    <text x="0" y="48" class="s">× 볼 표시 (홍조)</text>
+    <text x="0" y="72" class="s">× 기호 사라짐 → 색각 변별 단서 손실</text>
+    <text x="0" y="96" class="s">× 눈 달린 방울 = 장르 관행상 흔한</text>
+    <text x="0" y="114" class="s">   외형 → 기존 캐릭터 유사 위험</text>
+  </g>
+</g>
+</svg>

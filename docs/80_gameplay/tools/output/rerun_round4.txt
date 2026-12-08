@@ -1,0 +1,18 @@
+# 검수 4회차 반영 재실행 기록 · 2026-12-07 · 8팀 팀장
+# 환경: Windows 10 Home, Python (표준 라이브러리만), Node v24.11.1, 단독 실행 (다른 생성기 동시 실행 없음)
+
+[1] python docs/80_gameplay/tools/gen_boards.py --out <스크래치>/gen_boards_r4.txt   (보존 출력 덮어쓰기 없음)
+  - 1행(시간): 캠페인 60판: 37.0초 | 2027 데일리 365판: 52.6초 | 2028 데일리 366판: 50.9초 | 합계 140.5초
+  - 외부 측정 경과: 140.7초
+  - 보존 tools/output/gen_boards.txt 와 2행 이후 diff: 0
+  - boards/*.json 6개 + boards/criterion_e/*.json 4개 sha256 실행 전후 동일
+  - 해석: 140.5초 < 보존 범위 166~276초 → 시간 = 참고 크기, 기기·부하 따라 범위 밖 값 가능 (검수 실측 163.2초도 범위 밖)
+
+[2] node --test docs/80_gameplay/prototypes/tests/*.test.js
+  - tests 157, pass 157, fail 0 (약 20.6초)
+  - 변경: overpaint-clear.test.js 이름 접두어 C → CM, CM5 열쇠 방울 gain 단언, CM10 움직임 줄이기 소리 유지 단언
+  - CM5 단언 검증: 기대값(0.2/0.1)을 뒤바꾼 사본 실행 → fail 1, 원복 → fail 0
+
+[3] sha256sum (HTML·엔진 이 회차 수정 없음)
+  712770cedb8ef938adb2eab904603c63728b48b5d72ad575fdea0300b905f414 *overpaint-order.html
+  7c48bee648be98a76d8f2f36a79f7bcdd03370799b4185a1723cc563d338b0e9 *engine/overpaint-engine.js

@@ -1,0 +1,22 @@
+# 검수 2회차 재실행 기록 (8팀 팀장, 2026-12-06). 작업 폴더 C:\Project\UmanIdea, Python 3.12.10, Node v24.11.1, i7-1165G7 / Windows 10
+# 방법: 실행 전 출력 파일 복사 → 같은 명령 재실행 → diff. '차이 줄' = diff 가 보고한 변경 줄 수(양쪽 합), 시간 줄만 다르면 '값 차이 0'
+# 시간 = 참고 크기 (다른 명령과 일부 겹쳐 실행됨)
+
+| 명령 | 소요(초) | 차이 줄 | 판정 |
+|---|---:|---:|---|
+| python docs/80_gameplay/tools/sim_solve_stats.py | 0.2 | 0 | 동일 |
+| python docs/80_gameplay/tools/gen_fixed26.py | 0.1 | 0 | 동일 |
+| python docs/80_gameplay/tools/sim_power.py | 0.1 | 0 | 동일 |
+| python docs/80_gameplay/tools/gen_fog.py | 6.6 | 2 | 값 차이 0 ('전체 소요' 줄만), boards/fog_e7b.json 바이트 동일 |
+| python docs/80_gameplay/tools/gen_shapes.py | 19.1 | 4 | 값 차이 0 (block3 2행 마지막 열 '초'만) |
+| node docs/80_gameplay/tools/v7_stats.js | 0.1 | 0 | 동일 |
+| python docs/80_gameplay/tools/sim_fog.py 200 | 5.8 | 2 | 값 차이 0 ('실행 시간' 줄만) |
+| python docs/80_gameplay/tools/sim_diverge.py 200 | 32.0 | 0 | 동일 |
+| python docs/80_gameplay/tools/gen_exhaustive.py | 50.9 | 18 | 값 차이 0 (칸별 소요 8줄 + 전체 소요 1줄) |
+| python docs/80_gameplay/tools/gen_depth2.py | 66.9 | 4 | 값 차이 0 ('소요' 2줄만) |
+| python docs/80_gameplay/tools/sim_bots_weekend.py | 64.3 | - | 신규. 고정+생성 합계(토 나 31.0%/라 33.9%, 일 10.8%/13.3%) = sim_bots.txt 3장 값과 같음 |
+| node --test docs/80_gameplay/prototypes/tests/dye-sim.test.js | 19.9 | 0 | [SIM-1]~[SIM-4] 58줄 = dye_sim.txt 4행 이후와 동일 |
+| node --test docs/80_gameplay/prototypes/tests/*.test.js | 21.3 | - | tests 145, pass 145, fail 0 |
+| python docs/80_gameplay/tools/gen_boards.py (3회) | 166.0~276.1 | 1 | 1행(시간)만 다름, JSON 4개 바이트 동일. 상세 gen_boards_timing.txt |
+| python docs/80_gameplay/tools/sim_sheets.py | 0.9 | 0 (stdout) | sim_sheets.txt 동일. answer-key.md 에 C2 예외 1줄 + M1 목표판 격자 추가 (스크립트 수정, 검수 2회차 Q10), 그 밖 산출물 동일 |
+| python docs/80_gameplay/tools/gen_retest.py | 0.8 | 1 | gen_retest.txt '소요' 줄만, retest_v1.json·print-kit.html 동일. answer-key-retest.md 에 R1~R5·Q1·Q2·X1 목표판 격자 추가 (Q10) |

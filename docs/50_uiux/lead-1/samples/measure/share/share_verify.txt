@@ -1,0 +1,18 @@
+share_line 인자: ['lang', 'no', 'splits', 'K', 'u', 'stars', 'attempt', 'hint', 'answer', 'streak']
+ko #128 덧칠 순서 #128 ★★★ / ◆◆◆◆◆ / 되감기 0 · 연속 5일 -> OK
+ko #129 덧칠 순서 #129 ★★☆ / ◆◆◇◇◇◇ / ◆◆◆◆◆◆ / 되감기 1 · 연속 6일 -> OK
+ko #130 덧칠 순서 #130 2번째 시도 / ◆◆◇◇◇◇ / ◆◆◆◆◆◆ / 되감기 1 · 연속 7일 -> OK
+ko #131 덧칠 순서 #131 ★★★ 근거 1 / ◆◆◆◆◆◆ / 되감기 0 · 연속 8일 -> OK
+ko #132 덧칠 순서 #132 정답 봄 / ◆◆◇◇◇◇ / ◆◆◆◇◇◇ / 연속 0일 -> OK
+en #128 Tint Order #128 ★★★ / ◆◆◆◆◆ / 0 rewinds · 5-day streak -> OK
+en #129 Tint Order #129 ★★☆ / ◆◆◇◇◇◇ / ◆◆◆◆◆◆ / 1 rewind · 6-day streak -> OK
+en #130 Tint Order #130 try 2 / ◆◆◇◇◇◇ / ◆◆◆◆◆◆ / 1 rewind · 7-day streak -> OK
+en #131 Tint Order #131 ★★★ clue 1 / ◆◆◆◆◆◆ / 0 rewinds · 8-day streak -> OK
+en #132 Tint Order #132 answer seen / ◆◆◇◇◇◇ / ◆◆◆◇◇◇ / 0-day streak -> OK
+문서 예시 1~5 vs 생성 일치: 10/10
+반례 '덧칠 순서 #128 3/6' -> ['R2 허용 외 문자', 'R5 법률 피할 형식']
+반례 '덧칠 순서 #128 빨강 먼저' -> ['R3 색·기호 이름 빨강']
+반례 '🟩🟨⬜🟩🟩' -> ['R2 허용 외 문자', 'R3 색 사각형 문자']
+반례 'Tint Order #1 (2,3)' -> ['R2 허용 외 문자', 'R3 좌표 패턴']
+반례 'Paintdle #3' -> ['R5 법률 피할 형식']
+반례 '덧칠 순서 #9 2행 3열' -> ['R3 좌표 패턴']

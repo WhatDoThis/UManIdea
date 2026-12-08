@@ -1,0 +1,42 @@
+## A. base / leave-one-out / contaminated
+| case | individual | avg | majority | worst | S2-S1 | purpose | J3b | J1 diff |
+|---|---|:---:|:---:|:---:|---:|:---:|---:|---:|
+| base | P1#2 P2#4 P3#4 P4#2 | #5 | #5 | #2 | 0.50 | tie | 4.00 (n=4) | 1.75 |
+| drop P1 | P2#4 P3#4 P4#2 | #4 | #4 | #2 | 0.33* | ga | 4.33* (n=3) | 1.67* |
+| drop P2 | P1#2 P3#4 P4#2 | #5 | #2 | #2 | 0.67* | na | 3.67* (n=3) | 2.00 |
+| drop P3 | P1#2 P2#4 P4#2 | #5 | #2 | #2 | 0.67* | na | 4.00 (n=3) | 1.67* |
+| drop P4 | P1#2 P2#4 P3#4 | #4 | #4 | #2 | 0.33* | ga | 4.00 (n=3) | 1.67* |
+| contaminated-excluded (1,2,3,6) | P1#2 P2#5 P3#5 P4#2 | #5 | #5 | #2 | 0.50 | tie | 4.00 (n=1) | 1.00 |
+
+## B. single-value variants SV1~SV21 (03 4.3 / 4.4)
+| case | individual | avg | majority | worst | S2-S1 | purpose | J3b | J1 diff |
+|---|---|:---:|:---:|:---:|---:|:---:|---:|---:|
+| SV1 P4 f1 raw J2f,J3f=4,4 [unconfirmed: back-calc] | P1#2 P2#4 P3#4 P4#2 | #5 | #5 | #2 | 0.50 | tie | 4.00 (n=4) | 1.75 |
+| SV2 P2 J3b 5->4 | P1#2 P2#4 P3#4 P4#2 | #5 | #5 | #2 | 0.50 | tie | 3.75 (n=4) | 1.75 |
+| SV3 P4 F2C 4->3 (script-free) | P1#2 P2#4 P3#4 P4#5 | #5 | #5 | #2 | 0.25 | tie | 4.00 (n=4) | 1.75 |
+| SV4 P2 a2 J1 3->4 (tool error free) | P1#2 P2#5 P3#4 P4#2 | #5 | #5 | #2 | 0.50 | tie | 4.00 (n=4) | 1.50 |
+| SV5 P3 purpose ga->na (demand char.) | P1#2 P2#4 P3#5 P4#2 | #5 | #5 | #2 | 0.50 | na | 4.00 (n=4) | 1.75 |
+| SV6 aware: P1,P4 F2C -1 | P1#5 P2#4 P3#4 P4#5 | #5 | #5 | #4 | 0.00 | tie | 4.00 (n=4) | 1.75 |
+| SV7 aware: P2 J1 diff -1 (a2 3->4) = same input as SV4 | P1#2 P2#5 P3#4 P4#2 | #5 | #5 | #2 | 0.50 | tie | 4.00 (n=4) | 1.50 |
+| SV8 aware: P3,P4 J3b 4->3 | P1#2 P2#4 P3#5 P4#2 | #5 | #5 | #2 | 0.50 | tie | 3.50 (n=4) | 1.75 |
+| SV9 aware: SV6+SV7+SV8 all | P1#5 P2#5 P3#5 P4#5 | #5 | #5 | #5 | 0.00 | tie | 3.50 (n=4) | 1.50 |
+| SV10 P1 B F2 3->2 | P1#2 P2#4 P3#4 P4#2 | #5 | #5 | #2 | 0.75 | tie | 4.00 (n=4) | 1.75 |
+| SV11 P1 B F2 3->4 | P1#5 P2#4 P3#4 P4#2 | #5 | #5 | #2 | 0.25 | tie | 4.00 (n=4) | 1.75 |
+| SV12 P1 B J1 4->3 | P1#2 P2#4 P3#4 P4#2 | #5 | #5 | #2 | 0.75 | tie | 4.00 (n=4) | 1.50 |
+| SV13 P1 B J1 4->5 | P1#5 P2#4 P3#4 P4#2 | #5 | #5 | #2 | 0.25 | tie | 4.00 (n=4) | 2.00 |
+| SV14 P1 C F2 4->3 | P1#5 P2#4 P3#4 P4#2 | #5 | #5 | #2 | 0.25 | tie | 4.00 (n=4) | 1.75 |
+| SV15 P1 C F2 4->5 | P1#2 P2#4 P3#4 P4#2 | #5 | #5 | #2 | 0.75 | tie | 4.00 (n=4) | 1.75 |
+| SV16 P1 C J1 4->3 | P1#5 P2#4 P3#4 P4#2 | #5 | #5 | #2 | 0.25 | tie | 4.00 (n=4) | 1.75 |
+| SV17 P1 C J1 4->5 | P1#2 P2#4 P3#4 P4#2 | #5 | #5 | #2 | 0.75 | tie | 4.00 (n=4) | 1.75 |
+| SV18 P2 B F2 3->2 | P1#2 P2#4 P3#4 P4#2 | #5 | #5 | #2 | 0.75 | tie | 4.00 (n=4) | 1.75 |
+| SV19 P2 B F2 3->4 | P1#2 P2#4 P3#4 P4#2 | #5 | #5 | #2 | 0.25 | tie | 4.00 (n=4) | 1.75 |
+| SV20 P2 B J1 4->3 | P1#2 P2#5 P3#4 P4#2 | #5 | #5 | #2 | 0.75 | tie | 4.00 (n=4) | 1.50 |
+| SV21 P2 B J1 4->5 | P1#2 P2#4 P3#4 P4#2 | #5 | #5 | #2 | 0.25 | tie | 4.00 (n=4) | 2.00 |
+
+## C. tie-break (average method)
+purpose tie -> ga: avg #4
+purpose tie -> na: avg #5
+contaminated-excluded, purpose tie -> ga: avg #4
+contaminated-excluded, purpose tie -> na: avg #5
+
+note: '*' = value not exact at 2 decimals (display rounded, comparison uses exact fraction)

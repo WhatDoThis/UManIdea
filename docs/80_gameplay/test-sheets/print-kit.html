@@ -1,0 +1,152 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>인쇄 도안 (격자·십자·카드·스티커·재시험 판)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@page { size: A4; margin: 1cm; }
+body { font-family: sans-serif; color: #000; margin: 0; }
+h1 { font-size: 16pt; } h2 { font-size: 13pt; page-break-before: always; } h2.first { page-break-before: auto; }
+.note { font-size: 10pt; }
+table.g2 { border-collapse: collapse; } table.g2 td { width: 2cm; height: 2cm; border: 1px solid #000; padding: 0; }
+.sheet { display: inline-block; margin: 0 .6cm .6cm 0; vertical-align: top; } .t { font-size: 10pt; margin: 2px 0; }
+.cross { display: inline-block; margin: 0 .3cm .3cm 0; text-align: center; } .cap { font-size: 9pt; }
+.board { display: inline-block; margin: 0 .5cm .5cm 0; vertical-align: top; }
+.board table { border-collapse: collapse; } .board td { width: 1.6cm; height: 1.6cm; border: 1px solid #000; text-align: center;
+  font-size: 11pt; font-weight: 700; color: #fff; text-shadow: 0 0 2px #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.board td.fog { background: #bbb; color: #000; text-shadow: none; font-size: 18pt; }
+.card { border: 2px solid #000; padding: .3cm; display: inline-block; } .card span { display: inline-block; margin: 0 .4cm .2cm 0; font-size: 12pt; }
+.card svg { vertical-align: middle; }
+.stk { display: grid; grid-template-columns: repeat(10, 1.6cm); gap: .2cm; } .stk div { width: 1.6cm; height: 1.6cm; border: 1px dashed #000;
+  display: flex; align-items: center; justify-content: center; font-size: 30pt; font-weight: 700; }
+</style>
+</head><body>
+<h1>사람 실험 인쇄 도안 (8팀, gen_retest.py 생성)</h1>
+<p class="note">A4 · 배율 100%(맞춤 끔)로 인쇄. 인쇄 뒤 격자 한 칸을 자로 재어 2cm ± 1mm 확인. 색 판은 색 인쇄, 판 W·카드는 흑백 가능</p>
+<h2 class="first">1. 내 판 격자 용지 (칸 한 변 2cm)</h2>
+<div class="sheet"><div class="t">내 판 3×3 (칸 2cm)</div><table class="g2"><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr></table></div>
+<div class="sheet"><div class="t">내 판 4×4 (칸 2cm)</div><table class="g2"><tr><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td></tr></table></div>
+<h2>1. 내 판 격자 용지 5×5</h2>
+<div class="sheet"><div class="t">내 판 5×5 (칸 2cm)</div><table class="g2"><tr><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td></tr></table></div>
+<h2>1. 내 판 격자 용지 6×6</h2>
+<div class="sheet"><div class="t">내 판 6×6 (칸 2cm)</div><table class="g2"><tr><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td></tr></table></div>
+<h2>2. 색종이 십자 도안 (6cm, 팔 폭 2cm) · 6색 + 빨·파 추가 = 8장</h2>
+<p class="note">색 인쇄 후 검은 테두리를 따라 자름. 가운데 기호 = 게임 화면·판 W 와 같은 원본(engine/symbols.js)</p>
+<div class="cross"><svg width="6cm" height="6cm" viewBox="0 0 30 30"><path d="M10 0h10v10h10v10h-10v10h-10v-10h-10v-10h10z" fill="#d7263d" stroke="#000" stroke-width=".3"/><g transform="translate(11 11) scale(.333)"><path d="M12 3L21 12L12 21L3 12Z" fill="#fff"/></g></svg><div class="cap">빨 (R) · 자르는 선 = 검은 테두리</div></div>
+<div class="cross"><svg width="6cm" height="6cm" viewBox="0 0 30 30"><path d="M10 0h10v10h10v10h-10v10h-10v-10h-10v-10h10z" fill="#1b6ca8" stroke="#000" stroke-width=".3"/><g transform="translate(11 11) scale(.333)"><path d="M3 9c3-4 6-4 9 0s6 4 9 0M3 17c3-4 6-4 9 0s6 4 9 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g></svg><div class="cap">파 (B) · 자르는 선 = 검은 테두리</div></div>
+<div class="cross"><svg width="6cm" height="6cm" viewBox="0 0 30 30"><path d="M10 0h10v10h10v10h-10v10h-10v-10h-10v-10h10z" fill="#f2c14e" stroke="#000" stroke-width=".3"/><g transform="translate(11 11) scale(.333)"><path d="M9 3h6v18h-6Z" fill="#fff"/></g></svg><div class="cap">노 (Y) · 자르는 선 = 검은 테두리</div></div>
+<div class="cross"><svg width="6cm" height="6cm" viewBox="0 0 30 30"><path d="M10 0h10v10h10v10h-10v10h-10v-10h-10v-10h10z" fill="#2e933c" stroke="#000" stroke-width=".3"/><g transform="translate(11 11) scale(.333)"><path d="M3 7h18a9 9 0 0 1-18 0Z" fill="#fff"/></g></svg><div class="cap">초 (G) · 자르는 선 = 검은 테두리</div></div>
+<div class="cross"><svg width="6cm" height="6cm" viewBox="0 0 30 30"><path d="M10 0h10v10h10v10h-10v10h-10v-10h-10v-10h10z" fill="#7b2d8e" stroke="#000" stroke-width=".3"/><g transform="translate(11 11) scale(.333)"><path d="M3.8 7a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0ZM13.8 7a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0ZM3.8 17a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0ZM13.8 17a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0Z" fill="#fff"/></g></svg><div class="cap">보 (P) · 자르는 선 = 검은 테두리</div></div>
+<div class="cross"><svg width="6cm" height="6cm" viewBox="0 0 30 30"><path d="M10 0h10v10h10v10h-10v10h-10v-10h-10v-10h10z" fill="#f26419" stroke="#000" stroke-width=".3"/><g transform="translate(11 11) scale(.333)"><path d="M4 6h14v14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g></svg><div class="cap">주 (O) · 자르는 선 = 검은 테두리</div></div>
+<div class="cross"><svg width="6cm" height="6cm" viewBox="0 0 30 30"><path d="M10 0h10v10h10v10h-10v10h-10v-10h-10v-10h10z" fill="#d7263d" stroke="#000" stroke-width=".3"/><g transform="translate(11 11) scale(.333)"><path d="M12 3L21 12L12 21L3 12Z" fill="#fff"/></g></svg><div class="cap">빨 (R) · 자르는 선 = 검은 테두리</div></div>
+<div class="cross"><svg width="6cm" height="6cm" viewBox="0 0 30 30"><path d="M10 0h10v10h10v10h-10v10h-10v-10h-10v-10h10z" fill="#1b6ca8" stroke="#000" stroke-width=".3"/><g transform="translate(11 11) scale(.333)"><path d="M3 9c3-4 6-4 9 0s6 4 9 0M3 17c3-4 6-4 9 0s6 4 9 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g></svg><div class="cap">파 (B) · 자르는 선 = 검은 테두리</div></div>
+<h2>3. 기호 안내 카드 (0부부터 탁자에 둠, E11 용)</h2>
+<div class="card">
+<span><svg width="34" height="34" viewBox="0 0 24 24" aria-label="마름모"><path d="M12 3L21 12L12 21L3 12Z" fill="#000"/></svg> = 빨</span>
+<span><svg width="34" height="34" viewBox="0 0 24 24" aria-label="물결 두 줄"><path d="M3 9c3-4 6-4 9 0s6 4 9 0M3 17c3-4 6-4 9 0s6 4 9 0" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg> = 파</span>
+<span><svg width="34" height="34" viewBox="0 0 24 24" aria-label="세로 막대"><path d="M9 3h6v18h-6Z" fill="#000"/></svg> = 노</span>
+<span><svg width="34" height="34" viewBox="0 0 24 24" aria-label="아래 반원"><path d="M3 7h18a9 9 0 0 1-18 0Z" fill="#000"/></svg> = 초</span>
+<span><svg width="34" height="34" viewBox="0 0 24 24" aria-label="점 네 개"><path d="M3.8 7a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0ZM13.8 7a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0ZM3.8 17a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0ZM13.8 17a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0Z" fill="#000"/></svg> = 보</span>
+<span><svg width="34" height="34" viewBox="0 0 24 24" aria-label="꺾쇠"><path d="M4 6h14v14" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg> = 주</span>
+</div>
+<p class="note">기호 이름: 마름모 = 빨 · 물결 두 줄 = 파 · 세로 막대 = 노 · 아래 반원 = 초 · 점 네 개 = 보 · 꺾쇠 = 주 (잠정안, E11 전 [미검증])</p>
+<h2>4. 불일치 기호 스티커 (×·○·△ 각 30, 잘라서 재사용 점착 메모지에 붙임)</h2>
+<div class="stk">
+<div>×</div>
+<div>×</div>
+<div>×</div>
+<div>×</div>
+<div>×</div>
+<div>×</div>
+<div>×</div>
+<div>×</div>
+<div>×</div>
+<div>×</div>
+<div>×</div>
+<div>×</div>
+<div>×</div>
+<div>×</div>
+<div>×</div>
+<div>×</div>
+<div>×</div>
+<div>×</div>
+<div>×</div>
+<div>×</div>
+<div>×</div>
+<div>×</div>
+<div>×</div>
+<div>×</div>
+<div>×</div>
+<div>×</div>
+<div>×</div>
+<div>×</div>
+<div>×</div>
+<div>×</div>
+<div>○</div>
+<div>○</div>
+<div>○</div>
+<div>○</div>
+<div>○</div>
+<div>○</div>
+<div>○</div>
+<div>○</div>
+<div>○</div>
+<div>○</div>
+<div>○</div>
+<div>○</div>
+<div>○</div>
+<div>○</div>
+<div>○</div>
+<div>○</div>
+<div>○</div>
+<div>○</div>
+<div>○</div>
+<div>○</div>
+<div>○</div>
+<div>○</div>
+<div>○</div>
+<div>○</div>
+<div>○</div>
+<div>○</div>
+<div>○</div>
+<div>○</div>
+<div>○</div>
+<div>○</div>
+<div>△</div>
+<div>△</div>
+<div>△</div>
+<div>△</div>
+<div>△</div>
+<div>△</div>
+<div>△</div>
+<div>△</div>
+<div>△</div>
+<div>△</div>
+<div>△</div>
+<div>△</div>
+<div>△</div>
+<div>△</div>
+<div>△</div>
+<div>△</div>
+<div>△</div>
+<div>△</div>
+<div>△</div>
+<div>△</div>
+<div>△</div>
+<div>△</div>
+<div>△</div>
+<div>△</div>
+<div>△</div>
+<div>△</div>
+<div>△</div>
+<div>△</div>
+<div>△</div>
+<div>△</div>
+</div>
+<h2>5. 재시험·연습 목표판 (판 기호만, 정답·사양 없음)</h2>
+<div class="board"><div class="t">R1</div><table><tr><td style="background:#2e933c">G<br><small>초</small></td><td style="background:#2e933c">G<br><small>초</small></td><td></td><td></td><td style="background:#d7263d">R<br><small>빨</small></td></tr><tr><td style="background:#2e933c">G<br><small>초</small></td><td></td><td></td><td style="background:#d7263d">R<br><small>빨</small></td><td style="background:#d7263d">R<br><small>빨</small></td></tr><tr><td style="background:#7b2d8e">P<br><small>보</small></td><td style="background:#f26419">O<br><small>주</small></td><td style="background:#f2c14e">Y<br><small>노</small></td><td></td><td style="background:#d7263d">R<br><small>빨</small></td></tr><tr><td style="background:#f26419">O<br><small>주</small></td><td style="background:#f2c14e">Y<br><small>노</small></td><td style="background:#f2c14e">Y<br><small>노</small></td><td style="background:#f2c14e">Y<br><small>노</small></td><td></td></tr><tr><td style="background:#7b2d8e">P<br><small>보</small></td><td style="background:#1b6ca8">B<br><small>파</small></td><td style="background:#f2c14e">Y<br><small>노</small></td><td style="background:#1b6ca8">B<br><small>파</small></td><td></td></tr></table></div>
+<div class="board"><div class="t">R2</div><table><tr><td></td><td style="background:#1b6ca8">B<br><small>파</small></td><td style="background:#1b6ca8">B<br><small>파</small></td><td style="background:#f26419">O<br><small>주</small></td><td style="background:#d7263d">R<br><small>빨</small></td></tr><tr><td></td><td></td><td style="background:#1b6ca8">B<br><small>파</small></td><td style="background:#d7263d">R<br><small>빨</small></td><td style="background:#d7263d">R<br><small>빨</small></td></tr><tr><td></td><td></td><td style="background:#2e933c">G<br><small>초</small></td><td style="background:#2e933c">G<br><small>초</small></td><td style="background:#d7263d">R<br><small>빨</small></td></tr><tr><td></td><td style="background:#7b2d8e">P<br><small>보</small></td><td style="background:#7b2d8e">P<br><small>보</small></td><td style="background:#2e933c">G<br><small>초</small></td><td style="background:#f2c14e">Y<br><small>노</small></td></tr><tr><td></td><td></td><td style="background:#7b2d8e">P<br><small>보</small></td><td style="background:#f2c14e">Y<br><small>노</small></td><td></td></tr></table></div>
+<div class="board"><div class="t">R3</div><table><tr><td></td><td style="background:#7b2d8e">P<br><small>보</small></td><td style="background:#7b2d8e">P<br><small>보</small></td><td style="background:#7b2d8e">P<br><small>보</small></td><td style="background:#1b6ca8">B<br><small>파</small></td></tr><tr><td></td><td></td><td style="background:#7b2d8e">P<br><small>보</small></td><td style="background:#1b6ca8">B<br><small>파</small></td><td style="background:#1b6ca8">B<br><small>파</small></td></tr><tr><td></td><td></td><td style="background:#d7263d">R<br><small>빨</small></td><td style="background:#f2c14e">Y<br><small>노</small></td><td style="background:#1b6ca8">B<br><small>파</small></td></tr><tr><td></td><td></td><td style="background:#2e933c">G<br><small>초</small></td><td style="background:#d7263d">R<br><small>빨</small></td><td style="background:#f26419">O<br><small>주</small></td></tr><tr><td></td><td></td><td></td><td style="background:#2e933c">G<br><small>초</small></td><td style="background:#f26419">O<br><small>주</small></td></tr></table></div>
+<div class="board"><div class="t">R4</div><table><tr><td></td><td style="background:#7b2d8e">P<br><small>보</small></td><td style="background:#7b2d8e">P<br><small>보</small></td><td style="background:#7b2d8e">P<br><small>보</small></td><td></td></tr><tr><td></td><td style="background:#d7263d">R<br><small>빨</small></td><td style="background:#f2c14e">Y<br><small>노</small></td><td></td><td style="background:#1b6ca8">B<br><small>파</small></td></tr><tr><td style="background:#d7263d">R<br><small>빨</small></td><td style="background:#f2c14e">Y<br><small>노</small></td><td style="background:#f2c14e">Y<br><small>노</small></td><td style="background:#f2c14e">Y<br><small>노</small></td><td style="background:#1b6ca8">B<br><small>파</small></td></tr><tr><td style="background:#2e933c">G<br><small>초</small></td><td style="background:#d7263d">R<br><small>빨</small></td><td style="background:#f2c14e">Y<br><small>노</small></td><td></td><td style="background:#1b6ca8">B<br><small>파</small></td></tr><tr><td style="background:#f26419">O<br><small>주</small></td><td style="background:#2e933c">G<br><small>초</small></td><td style="background:#f26419">O<br><small>주</small></td><td></td><td></td></tr></table></div>
+<div class="board"><div class="t">R5</div><table><tr><td></td><td style="background:#d7263d">R<br><small>빨</small></td><td style="background:#f26419">O<br><small>주</small></td><td style="background:#f2c14e">Y<br><small>노</small></td><td style="background:#f2c14e">Y<br><small>노</small></td></tr><tr><td style="background:#d7263d">R<br><small>빨</small></td><td style="background:#1b6ca8">B<br><small>파</small></td><td style="background:#2e933c">G<br><small>초</small></td><td style="background:#f26419">O<br><small>주</small></td><td style="background:#f2c14e">Y<br><small>노</small></td></tr><tr><td style="background:#1b6ca8">B<br><small>파</small></td><td style="background:#1b6ca8">B<br><small>파</small></td><td style="background:#1b6ca8">B<br><small>파</small></td><td></td><td></td></tr><tr><td></td><td style="background:#1b6ca8">B<br><small>파</small></td><td style="background:#7b2d8e">P<br><small>보</small></td><td></td><td></td></tr><tr><td></td><td style="background:#7b2d8e">P<br><small>보</small></td><td style="background:#7b2d8e">P<br><small>보</small></td><td style="background:#7b2d8e">P<br><small>보</small></td><td></td></tr></table></div>
+<div class="board"><div class="t">Q1</div><table><tr><td style="background:#d7263d">R<br><small>빨</small></td><td style="background:#d7263d">R<br><small>빨</small></td><td></td><td style="background:#f26419">O<br><small>주</small></td><td style="background:#f26419">O<br><small>주</small></td></tr><tr><td style="background:#2e933c">G<br><small>초</small></td><td style="background:#1b6ca8">B<br><small>파</small></td><td></td><td></td><td style="background:#f26419">O<br><small>주</small></td></tr><tr><td style="background:#1b6ca8">B<br><small>파</small></td><td style="background:#1b6ca8">B<br><small>파</small></td><td style="background:#1b6ca8">B<br><small>파</small></td><td style="background:#f2c14e">Y<br><small>노</small></td><td></td></tr><tr><td style="background:#7b2d8e">P<br><small>보</small></td><td style="background:#1b6ca8">B<br><small>파</small></td><td style="background:#7b2d8e">P<br><small>보</small></td><td style="background:#f2c14e">Y<br><small>노</small></td><td style="background:#f2c14e">Y<br><small>노</small></td></tr><tr><td></td><td style="background:#7b2d8e">P<br><small>보</small></td><td></td><td style="background:#f2c14e">Y<br><small>노</small></td><td></td></tr></table></div>
+<div class="board"><div class="t">Q2</div><table><tr><td style="background:#7b2d8e">P<br><small>보</small></td><td></td><td></td><td></td><td></td></tr><tr><td style="background:#7b2d8e">P<br><small>보</small></td><td style="background:#7b2d8e">P<br><small>보</small></td><td></td><td style="background:#d7263d">R<br><small>빨</small></td><td style="background:#1b6ca8">B<br><small>파</small></td></tr><tr><td style="background:#7b2d8e">P<br><small>보</small></td><td style="background:#2e933c">G<br><small>초</small></td><td style="background:#d7263d">R<br><small>빨</small></td><td style="background:#d7263d">R<br><small>빨</small></td><td style="background:#d7263d">R<br><small>빨</small></td></tr><tr><td style="background:#2e933c">G<br><small>초</small></td><td style="background:#2e933c">G<br><small>초</small></td><td style="background:#2e933c">G<br><small>초</small></td><td style="background:#d7263d">R<br><small>빨</small></td><td style="background:#1b6ca8">B<br><small>파</small></td></tr><tr><td></td><td style="background:#2e933c">G<br><small>초</small></td><td style="background:#f26419">O<br><small>주</small></td><td style="background:#f2c14e">Y<br><small>노</small></td><td style="background:#f26419">O<br><small>주</small></td></tr></table></div>
+<div class="board"><div class="t">X1 (E7b 연습, ? = 안개)</div><table><tr><td></td><td style="background:#d7263d">R<br><small>빨</small></td><td style="background:#d7263d">R<br><small>빨</small></td><td class="fog">?</td><td></td></tr><tr><td class="fog">?</td><td></td><td style="background:#1b6ca8">B<br><small>파</small></td><td style="background:#1b6ca8">B<br><small>파</small></td><td style="background:#1b6ca8">B<br><small>파</small></td></tr><tr><td></td><td style="background:#2e933c">G<br><small>초</small></td><td class="fog">?</td><td style="background:#1b6ca8">B<br><small>파</small></td><td style="background:#f26419">O<br><small>주</small></td></tr><tr><td></td><td style="background:#7b2d8e">P<br><small>보</small></td><td style="background:#2e933c">G<br><small>초</small></td><td style="background:#f26419">O<br><small>주</small></td><td style="background:#f26419">O<br><small>주</small></td></tr><tr><td style="background:#7b2d8e">P<br><small>보</small></td><td style="background:#7b2d8e">P<br><small>보</small></td><td style="background:#f2c14e">Y<br><small>노</small></td><td style="background:#f2c14e">Y<br><small>노</small></td><td style="background:#f26419">O<br><small>주</small></td></tr></table></div>
+</body></html>

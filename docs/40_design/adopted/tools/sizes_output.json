@@ -1,0 +1,54 @@
+{
+ "date": "2026-12-08T02:02:50.465Z",
+ "cond": "폭 < 768 = 배율 2 mobile, 그 외 배율 1, 높이 900",
+ "rows": [
+  {
+   "w": 320,
+   "targetCell": 18,
+   "targetSym": 12,
+   "plateCell": 39.2,
+   "plateSym": 20.4,
+   "sw": 320
+  },
+  {
+   "w": 360,
+   "targetCell": 18,
+   "targetSym": 12,
+   "plateCell": 45.8,
+   "plateSym": 23.8,
+   "sw": 360
+  },
+  {
+   "w": 375,
+   "targetCell": 18,
+   "targetSym": 12,
+   "plateCell": 45.8,
+   "plateSym": 23.8,
+   "sw": 375
+  },
+  {
+   "w": 412,
+   "targetCell": 18,
+   "targetSym": 12,
+   "plateCell": 45.8,
+   "plateSym": 23.8,
+   "sw": 412
+  },
+  {
+   "w": 768,
+   "targetCell": 18,
+   "targetSym": 12,
+   "plateCell": 45.8,
+   "plateSym": 23.8,
+   "sw": 768
+  },
+  {
+   "w": 1280,
+   "targetCell": 18,
+   "targetSym": 12,
+   "plateCell": 45.8,
+   "plateSym": 23.8,
+   "sw": 1280
+  }
+ ]
+}

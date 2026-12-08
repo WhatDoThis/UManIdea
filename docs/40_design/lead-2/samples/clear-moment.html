@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>클리어 순간 시안 (디자인 부서 팀장 2 · m3)</title>
+<!--
+  목적: STAGE-CLEAR 순간 보상감 보강 시안 (메인 결정 D5, 10팀 지적 "클리어 화면에 보상감이 없다")
+  방향: 촉감 장난감 (굵은 평면 도형, 부드러운 낙하, 통통 튀는 반동, 질감 최소)
+  변형 수: 3 (현행 = 동결본 재현 / A 통통 재번짐 + 별 튀어나옴 = 권장 / B 판 한 번 출렁 + 별 순차 착지)
+          x 되감기 3 (0/1/2+ -> 별 3/2/1) x 열쇠 방울 2 (4번째 보라 / 3번째 노랑) x 움직임 2 (보통 / 줄이기)
+  사용 토큰 (잠정): 동결 프로토타입 overpaint-order-e00-712770.html 의 6색 hex + 종이·빈칸·잉크 -> 아래 :root CSS 변수
+                   팀장 취합 때 m1 design-tokens 로 교체 (교체 지점 = :root 1곳)
+  기준값: 01_core-rules-spec.md 3.2·3.5 (단계 220ms, 첫 단계 120ms, 삼각파 C5 523.25Hz 5음 음계, 음 180ms, 음량 0.2/0.1)
+  변경: 소리 시각을 착지 시각에 정렬 (현행 = 소리가 약 100ms 앞섬) -> 보고서 members/m3-clear-moment.md
+  외부 요청 0, 단일 파일, 시스템 글꼴, 소리 = Web Audio 합성만
+  열쇠 방울 지정 = 시연용 (풀이기 ahaOf 미실행)
+-->
+<style>
+  :root {
+    /* 잠정 색 (동결 프로토타입 값) */
+    --c-R: #b8322a; --c-B: #2450b8; --c-Y: #f7cf2a; --c-G: #11866a; --c-P: #d06fd0; --c-O: #e86a1c;
+    --ink: #1a1c24; --paper: #e8ecf1; --blank: #f8f9fb; --line: #d5dce5; --soft: #4a5263; --white: #ffffff;
+    /* 모양·움직임 */
+    --r-tile: 8px; --r-btn: 12px; --bw: 2px; --bw-strong: 3px;
+    --font: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Noto Sans CJK KR", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.5; }
+  body { overflow-x: hidden; }
+  #app { max-width: 760px; margin: 0 auto; padding: 12px 16px 24px; }
+  h1 { font-size: 18px; margin: 0 0 2px; line-height: 1.3; }
+  .note { font-size: 13px; color: var(--soft); margin: 0 0 8px; }
+
+  /* 조작판 */
+  .ctl { display: grid; gap: 8px; margin-top: 10px; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .row > .lab { font-size: 13px; color: var(--soft); min-width: 64px; }
+  .seg { display: flex; flex: 1 1 auto; border: var(--bw-strong) solid var(--ink); border-radius: var(--r-btn); overflow: hidden; background: var(--white); }
+  .seg button { flex: 1 1 0; min-height: 44px; border: 0; border-left: var(--bw) solid var(--ink); background: transparent; font: inherit; font-size: 14px; font-weight: 700; color: var(--ink); padding: 4px 6px; cursor: pointer; line-height: 1.2; }
+  .seg button:first-child { border-left: 0; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .seg button small { display: block; font-size: 11px; font-weight: 600; }
+  button:focus-visible { outline: 3px solid var(--c-B); outline-offset: 2px; }
+  .play { margin-bottom: 10px; width: 100%; min-height: 52px; border: var(--bw-strong) solid var(--ink); border-radius: var(--r-btn); background: var(--white); font: inherit; font-size: 17px; font-weight: 800; color: var(--ink); cursor: pointer; box-shadow: 0 4px 0 var(--ink); }
+  .play:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+
+  /* 무대 */
+  .stage { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; align-items: start; }
+  .tgtwrap .cap, .mywrap .cap { font-size: 13px; color: var(--soft); margin-bottom: 2px; }
+  .board { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); }
+  .board .cell { position: relative; aspect-ratio: 1 / 1; padding: 2px; }
+  .board .tile { position: absolute; inset: 2px; border-radius: var(--r-tile); background: var(--blank); border: 1.5px solid var(--line); display: grid; place-items: center; transform-origin: 50% 60%; }
+  .board .tile.on { border: var(--bw) solid var(--ink); }
+  .board .tile svg { width: 46%; height: 46%; }
+  #tgt { width: 132px; }
+  #tgt .tile { border-radius: 4px; }
+  #tgt .tile svg { width: 62%; height: 62%; }
+  #tgt .tile.aha { box-shadow: inset 0 0 0 3px var(--white), inset 0 0 0 5px var(--ink); }
+  #tgt .tile.aha-old { box-shadow: inset 0 0 0 3px #ffd54a; }
+  .mywrap { grid-column: 1 / -1; }
+  #my { width: 100%; max-width: 320px; margin: 0 auto; }
+  .mk { position: absolute; width: calc(100% / 6); height: calc(100% / 6); display: grid; place-items: center; pointer-events: none; will-change: transform; }
+  .mk .body { position: relative; width: 74%; height: 74%; border-radius: 50%; border: var(--bw-strong) solid var(--ink); display: grid; place-items: center; box-shadow: inset 0 0 0 2px var(--white), 0 3px 0 var(--ink); }
+  .mk .body svg { width: 56%; height: 56%; }
+  .mk .ring { position: absolute; width: 100%; height: 100%; border-radius: 50%; box-shadow: 0 0 0 3px var(--white), 0 0 0 6px var(--ink); opacity: 0; }
+  .mk .badge { position: absolute; right: -9%; top: -9%; width: 44%; height: 44%; border-radius: 50%; background: var(--ink); border: 2px solid var(--white); display: none; place-items: center; }
+  .mk .badge svg { width: 62%; height: 62%; }
+  .mk .num { position: absolute; left: -6%; bottom: -6%; min-width: 34%; height: 34%; border-radius: 6px; background: var(--white); border: 2px solid var(--ink); font-size: 11px; font-weight: 800; line-height: 1; display: none; place-items: center; padding: 0 2px; }
+  .mk.key .badge { display: grid; }
+  .mk.done .num { display: grid; }
+  .mk.oldkey .body { outline: 3px solid var(--ink); outline-offset: 1px; box-shadow: 0 0 0 6px #ffd54a; }
+
+  /* 결과 카드 */
+  .card { border: var(--bw-strong) solid var(--ink); border-radius: var(--r-btn); background: var(--white); padding: 8px 10px; min-height: 132px; }
+  .card .head { font-size: 18px; font-weight: 800; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-height: 34px; }
+  .stars { display: inline-flex; gap: 2px; }
+  .stars svg { width: 28px; height: 28px; transform-origin: 50% 70%; }
+  .card .line { font-size: 14px; margin-top: 2px; }
+  .card .sub { font-size: 13px; color: var(--soft); }
+  .hide { visibility: hidden; }
+
+  /* 다음 판 버튼: 360px 화면 안 고정 (명세 3.5 #5 유지) */
+  #btn-next { display: block; width: 100%; margin-top: 12px; min-height: 52px; border: var(--bw-strong) solid var(--ink); border-radius: var(--r-btn); background: var(--ink); color: var(--paper); font: inherit; font-size: 17px; font-weight: 800; cursor: pointer; }
+  #btn-next:active { transform: translateY(2px); }
+  @media (max-width: 759px) {
+    #btn-next { position: fixed; left: 12px; right: 12px; bottom: 12px; width: auto; margin: 0; z-index: 30; box-shadow: 0 0 0 3px var(--paper); }
+    #app { padding-bottom: 84px; }
+  }
+
+  details.log { margin-top: 12px; font-size: 13px; }
+  details.log summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; }
+  details.log pre { white-space: pre-wrap; word-break: break-all; background: var(--white); border: var(--bw) solid var(--ink); border-radius: var(--r-tile); padding: 8px; max-height: 220px; overflow: auto; margin: 0; font-size: 12px; }
+  details.log label { display: flex; gap: 8px; align-items: center; min-height: 44px; }
+  .rec { font-size: 12px; color: var(--soft); margin-top: 6px; }
+
+  @media (min-width: 760px) {
+    .stage { grid-template-columns: 160px 1fr 1fr; }
+    #tgt { width: 156px; }
+    .mywrap { grid-column: 2 / 3; grid-row: 1 / 3; }
+    .card { grid-column: 3 / 4; }
+  }
+  /* 실제 기기 설정 = 기본값으로만 사용 (토글로 덮어쓰기 가능). CSS 애니메이션 없음: 움직임은 전부 JS 시간표 */
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>클리어 순간 시안</h1>
+  <p class="note">6×6 예시 판, 방울 6개. 판 아래에서 안·별·열쇠·움직임을 바꿈</p>
+
+  <button class="play" id="btn-play">클리어 재생</button>
+  <div class="stage">
+    <div class="tgtwrap"><div class="cap">목표판</div><div class="board" id="tgt" aria-label="목표판"></div></div>
+    <div class="card" id="card" aria-live="polite">
+      <div class="head"><span id="head">대기</span><span class="stars" id="stars" aria-label=""></span></div>
+      <div class="line" id="l-rw"></div>
+      <div class="line" id="l-key"></div>
+      <div class="sub" id="l-keyrule"></div>
+    </div>
+    <div class="mywrap"><div class="cap">내 판</div><div class="board" id="my" aria-label="내 판"></div></div>
+  </div>
+
+  <div class="ctl" role="group" aria-label="시연 조작">
+    <div class="row"><span class="lab">연출안</span>
+      <div class="seg" id="seg-variant">
+        <button data-v="old" aria-pressed="false">현행<small>동결본</small></button>
+        <button data-v="A" aria-pressed="true">A 통통<small>권장</small></button>
+        <button data-v="B" aria-pressed="false">B 출렁<small>대안</small></button>
+      </div>
+    </div>
+    <div class="row"><span class="lab">되감기</span>
+      <div class="seg" id="seg-rw">
+        <button data-u="0" aria-pressed="true">0번</button>
+        <button data-u="1" aria-pressed="false">1번</button>
+        <button data-u="2" aria-pressed="false">2번+</button>
+      </div>
+    </div>
+    <div class="row"><span class="lab">열쇠 방울</span>
+      <div class="seg" id="seg-key">
+        <button data-k="3" aria-pressed="true">4번째 보라</button>
+        <button data-k="2" aria-pressed="false">3번째 노랑</button>
+      </div>
+    </div>
+    <div class="row"><span class="lab">움직임</span>
+      <div class="seg" id="seg-rm">
+        <button data-rm="0" aria-pressed="true">보통</button>
+        <button data-rm="1" aria-pressed="false">줄이기</button>
+      </div>
+    </div>
+  </div>
+
+  <button id="btn-next">다음 판</button>
+
+  <details class="log">
+    <summary>검증 로그 (소리 상태·노드 수·시간표)</summary>
+    <label><input type="checkbox" id="chk-noac"> 소리 없는 환경 모의 (AudioContext 없음)</label>
+    <pre id="log"></pre>
+  </details>
+  <p class="rec">권장안 = A (판 물결 없음). 열쇠 방울 = 시연용 지정, 풀이기 결과 아님.</p>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  // ---------- 자료 ----------
+  var COLOR = {
+    R: { name: '빨강', v: '--c-R' }, B: { name: '파랑', v: '--c-B' }, Y: { name: '노랑', v: '--c-Y' },
+    G: { name: '초록', v: '--c-G' }, P: { name: '보라', v: '--c-P' }, O: { name: '주황', v: '--c-O' }
+  };
+  // 기호 경로 = 01_core-rules-spec.md 4.2 단일안 (24 격자)
+  var SYM = {
+    R: { d: 'M12 3L21 12L12 21L3 12Z', f: 1 },
+    B: { d: 'M3 9c3-4 6-4 9 0s6 4 9 0M3 17c3-4 6-4 9 0s6 4 9 0', s: 3 },
+    Y: { d: 'M9 3h6v18h-6Z', f: 1 },
+    G: { d: 'M3 7h18a9 9 0 0 1-18 0Z', f: 1 },
+    P: { d: 'M3.8 7a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0ZM13.8 7a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0ZM3.8 17a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0ZM13.8 17a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0Z', f: 1 },
+    O: { d: 'M4 6h14v14', s: 4 }
+  };
+  var INK_ON = { R: '#ffffff', B: '#ffffff', Y: '#1a1c24', G: '#ffffff', P: '#1a1c24', O: '#1a1c24' };
+  var N = 6;
+  // 예시 판: 낙하 순서 (0부터 행·열)
+  var DROPS = [
+    { c: 'O', r: 1, q: 1 }, { c: 'R', r: 2, q: 2 }, { c: 'Y', r: 1, q: 4 },
+    { c: 'P', r: 3, q: 3 }, { c: 'B', r: 4, q: 1 }, { c: 'G', r: 4, q: 4 }
+  ];
+  var KEY_RULE = '순서로 자리가 정해진 방울';
+  // ---------- 시간표 (ms, 재생 버튼 누른 시각 = 0) ----------
+  var T = {
+    STEP: 220, FIRST: 120, FALL: 100, ARM: 30, POP: 180, TONE: 180,
+    OLD_TONE_LEAD: 100,         // 현행: 소리가 착지보다 100ms 앞섬 (playTones t0 = +20ms)
+    A_STAR0: 1460, A_STAR_GAP: 130, A_STAR_POP: 280,
+    B_WAVE_GAP: 45, B_WAVE_DUR: 240, B_STAR0: 1700, B_STAR_GAP: 160, B_STAR_FALL: 240
+  };
+  function land(i) { return T.FIRST + T.STEP * i; }           // i번째 방울 착지 (= 다시 번짐) 시각
+  var LAST = land(DROPS.length - 1);                          // 1220
+  var BLOOM_END = LAST + 200;                                 // 1420: 열쇠 칸 강조 + 문구
+  function tones(k) {                                         // 5음 음계 C5 부터 (clearMoment 와 같은 식)
+    var P5 = [0, 2, 4, 7, 9], out = [];
+    for (var i = 0; i < k; i++) out.push(Math.round(523.25 * Math.pow(2, (P5[i % 5] + 12 * Math.floor(i / 5)) / 12) * 100) / 100);
+    return out;
+  }
+
+  // ---------- 상태 ----------
+  var opt = { v: 'A', u: 0, key: 3, rm: false, noac: false };
+  var mq = null;
+  try { mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null; } catch (e) { mq = null; }
+  if (mq && mq.matches) opt.rm = true;
+  var run = null;         // { t0, raf, oscs[] }
+  var ac = null, nodeCount = 0, logLines = [];
+  var $ = function (id) { return document.getElementById(id); };
+
+  function log(s) { logLines.push(s); if (logLines.length > 60) logLines.shift(); $('log').textContent = logLines.join('\n'); }
+  window.__clearLog = function () { return { lines: logLines.slice(), nodes: nodeCount, acState: ac ? ac.state : 'none', opt: JSON.parse(JSON.stringify(opt)) }; };
+
+  // ---------- 그림 조각 ----------
+  function symSvg(c, color) {
+    var m = SYM[c];
+    var paint = m.f ? 'fill="' + color + '"' : 'fill="none" stroke="' + color + '" stroke-width="' + m.s + '" stroke-linecap="round" stroke-linejoin="round"';
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + m.d + '" ' + paint + '/></svg>';
+  }
+  // 열쇠 표지: 열쇠 구멍 (6기호와 겹치지 않는 형태)
+  var KEYHOLE = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4.5" fill="#fff"/><path d="M9.6 11.5h4.8l1.6 9h-8Z" fill="#fff"/></svg>';
+  function starSvg(on) {
+    var d = 'M12 2.2l2.9 6.1 6.6.8-4.9 4.5 1.3 6.6L12 16.9l-5.9 3.3 1.3-6.6-4.9-4.5 6.6-.8Z';
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '" fill="' + (on ? 'var(--ink)' : 'var(--white)') + '" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"' + (on ? '' : ' stroke-dasharray="2.5 2"') + '/></svg>';
+  }
+
+  // ---------- 판 계산 ----------
+  function cross(d) {
+    var out = [[d.r, d.q, 0]];
+    [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(function (o) {
+      var r = d.r + o[0], q = d.q + o[1];
+      if (r >= 0 && r < N && q >= 0 && q < N) out.push([r, q, 1]);
+    });
+    return out;
+  }
+  // 칸마다 칠 사건 목록 [{t, c}] (보통 시간표). 열 = arm 여부
+  function paintEvents(variant) {
+    var ev = []; for (var i = 0; i < N * N; i++) ev.push([]);
+    DROPS.forEach(function (d, i) {
+      cross(d).forEach(function (x) {
+        var t = land(i) + (variant === 'A' && x[2] ? T.ARM : 0);
+        ev[x[0] * N + x[1]].push({ t: t, c: d.c });
+      });
+    });
+    return ev;
+  }
+  function finalBoard() {
+    var b = []; for (var i = 0; i < N * N; i++) b.push(null);
+    DROPS.forEach(function (d) { cross(d).forEach(function (x) { b[x[0] * N + x[1]] = d.c; }); });
+    return b;
+  }
+  var FINAL = finalBoard();
+
+  // ---------- 판 DOM ----------
+  var tgtTiles = [], myTiles = [], marks = [];
+  function buildBoards() {
+    var tg = $('tgt'), my = $('my'), h1 = '', h2 = '';
+    for (var i = 0; i < N * N; i++) {
+      var c = FINAL[i], lab = (Math.floor(i / N) + 1) + '행 ' + (i % N + 1) + '열 ' + (c ? COLOR[c].name : '빈칸');
+      h1 += '<div class="cell"><div class="tile" aria-label="' + lab + '"></div></div>';
+      h2 += '<div class="cell"><div class="tile"></div></div>';
+    }
+    tg.innerHTML = h1; my.innerHTML = h2;
+    DROPS.forEach(function (d, i) {
+      var m = document.createElement('div');
+      m.className = 'mk';
+      m.style.left = (d.q * 100 / N) + '%'; m.style.top = (d.r * 100 / N) + '%';
+      m.innerHTML = '<div class="ring"></div><div class="body" style="background:var(' + COLOR[d.c].v + ')">' + symSvg(d.c, INK_ON[d.c]) +
+        '<div class="badge">' + KEYHOLE + '</div><div class="num">' + (i + 1) + '</div></div>';
+      my.appendChild(m);
+      marks.push(m);
+    });
+    tgtTiles = [].slice.call(tg.querySelectorAll('.tile'));
+    myTiles = [].slice.call(my.querySelectorAll('.tile'));
+    tgtTiles.forEach(function (el, i) { setTile(el, FINAL[i]); });
+  }
+  var tileState = new WeakMap();
+  function setTile(el, c) {
+    if (tileState.get(el) === c) return;
+    tileState.set(el, c);
+    if (c) { el.classList.add('on'); el.style.background = 'var(' + COLOR[c].v + ')'; el.innerHTML = symSvg(c, INK_ON[c]); }
+    else { el.classList.remove('on'); el.style.background = ''; el.innerHTML = ''; }
+  }
+
+  // ---------- 움직임 곡선 ----------
+  function clamp01(x) { return x < 0 ? 0 : (x > 1 ? 1 : x); }
+  function backOut(x, s) { s = s || 1.7; x = clamp01(x) - 1; return 1 + (s + 1) * x * x * x + s * x * x; }
+  function spring(d, amp, tau, per) { return d < 0 ? 0 : amp * Math.exp(-d / tau) * Math.cos(2 * Math.PI * d / per); }
+
+  // ---------- 한 프레임 그리기 ----------
+  var EV = { A: paintEvents('A'), B: paintEvents('B'), old: paintEvents('old') };
+  function keyIdx() { return opt.key; }
+  function starsN() { return opt.u <= 0 ? 3 : (opt.u === 1 ? 2 : 1); }
+  function manhattan(i, d) { return Math.abs(Math.floor(i / N) - d.r) + Math.abs(i % N - d.q); }
+
+  function frame(t, reduced) {
+    var v = opt.v, ev = EV[v], k = keyIdx(), kd = DROPS[k];
+    var cellPx = $('my').getBoundingClientRect().width / N;
+    if (reduced) t = 1e9;   // 움직임 줄이기 = 결과 즉시
+    // 칸
+    for (var i = 0; i < N * N; i++) {
+      var last = null;
+      for (var j = 0; j < ev[i].length; j++) if (ev[i][j].t <= t) last = ev[i][j];
+      var el = myTiles[i];
+      setTile(el, last ? last.c : null);
+      var tf = '';
+      if (last && v !== 'old') {
+        var x = (t - last.t) / T.POP;
+        if (x < 1) tf = 'scale(' + (0.55 + 0.45 * backOut(x, 2.2)).toFixed(3) + ')';
+      }
+      if (v === 'B' && t >= BLOOM_END) {    // 판 한 번 출렁 (열쇠 칸에서 퍼짐)
+        var dw = t - BLOOM_END - manhattan(i, kd) * T.B_WAVE_GAP;
+        if (dw > 0 && dw < T.B_WAVE_DUR) tf = 'translateY(' + (-0.14 * cellPx * Math.sin(Math.PI * dw / T.B_WAVE_DUR)).toFixed(1) + 'px)';
+      }
+      el.style.transform = tf;
+    }
+    // 방울 표식
+    DROPS.forEach(function (d, i) {
+      var m = marks[i], L = land(i), isKey = i === k, d0 = t - L;
+      var tf = '', vis = true, ring = 0;
+      if (v === 'A') {
+        if (d0 < -T.FALL) vis = false;
+        else if (d0 < 0) { var p = 1 + d0 / T.FALL; tf = 'translateY(' + (-(1 - p * p) * cellPx * 2.2).toFixed(1) + 'px)'; }
+        else {
+          var sq = spring(d0, isKey ? 0.34 : 0.24, 70, 150);
+          var hop = isKey && d0 < 260 ? Math.sin(Math.PI * d0 / 260) : 0;
+          tf = 'translateY(' + (-hop * cellPx * 0.4).toFixed(1) + 'px) scale(' + (1 + sq * 0.8 + hop * 0.3).toFixed(3) + ',' + (1 - sq + hop * 0.3).toFixed(3) + ')';
+          if (isKey) ring = backOut(d0 / 260, 2.4);
+        }
+      } else if (v === 'B') {
+        if (d0 < 0) vis = false;
+        else { var s = backOut(d0 / 200, isKey ? 3.2 : 1.8); tf = 'scale(' + s.toFixed(3) + ')'; if (isKey) ring = backOut(d0 / 260, 2.4); }
+      } else { // 현행 재현: 그대로 나타남, 열쇠 = 노란 테두리 + 1.6배에서 줄어듦 (keypop .5s)
+        if (d0 < 0) vis = false;
+        else if (isKey && d0 < 500) { var e = 1 - Math.pow(1 - d0 / 500, 2); tf = 'scale(' + (1.6 - 0.6 * e).toFixed(3) + ')'; }
+      }
+      m.style.visibility = vis ? 'visible' : 'hidden';
+      m.style.transform = tf;
+      m.classList.toggle('key', v !== 'old' && isKey && d0 >= 0);
+      m.classList.toggle('oldkey', v === 'old' && isKey && d0 >= 0);
+      m.classList.toggle('done', v !== 'old' && t >= BLOOM_END);
+      var r = m.firstChild;
+      r.style.opacity = v !== 'old' && isKey && d0 >= 0 ? '1' : '0';
+      r.style.transform = 'scale(' + (ring ? (0.6 + 0.4 * ring) : 1).toFixed(3) + ')';
+    });
+    // 목표판 열쇠 칸
+    tgtTiles.forEach(function (el, i) {
+      var on = FINAL[i] === kd.c && t >= BLOOM_END;
+      el.classList.toggle('aha', on && v !== 'old');
+      el.classList.toggle('aha-old', on && v === 'old');
+      var tf = '';
+      if (on && v !== 'old') { var x = (t - BLOOM_END) / 300; if (x < 1) tf = 'scale(' + (0.7 + 0.3 * backOut(x, 2.6)).toFixed(3) + ')'; }
+      el.style.transform = tf;
+    });
+    // 카드
+    var n = starsN(), stars = $('stars');
+    $('head').textContent = '성공';
+    var showText = t >= BLOOM_END || v === 'old';
+    $('l-rw').textContent = showText ? '되감기 ' + (opt.u >= 2 ? '2' : opt.u) + '번 → 별 ' + n + '개' : '';
+    $('l-key').textContent = showText ? '열쇠 방울: ' + (k + 1) + '번째 ' + COLOR[kd.c].name : '';
+    $('l-keyrule').textContent = showText ? KEY_RULE : '';
+    stars.setAttribute('aria-label', '별 3개 중 ' + n + '개');
+    var svgs = stars.children;
+    for (var s2 = 0; s2 < 3; s2++) {
+      var on2 = s2 < n, el2 = svgs[s2], tf2 = '', vis2 = true;
+      if (v === 'A') {
+        var st = T.A_STAR0 + s2 * T.A_STAR_GAP, ds = t - st;
+        if (ds < 0) vis2 = false;
+        else if (on2 && ds < T.A_STAR_POP) tf2 = 'scale(' + backOut(ds / T.A_STAR_POP, 3).toFixed(3) + ')';
+      } else if (v === 'B') {
+        var st2 = T.B_STAR0 + s2 * T.B_STAR_GAP, db = t - st2;
+        if (db < 0) vis2 = false;
+        else if (db < T.B_STAR_FALL) { var p2 = db / T.B_STAR_FALL; tf2 = 'translateY(' + (-(1 - p2 * p2) * 28).toFixed(1) + 'px)'; }
+        else { var sq2 = spring(db - T.B_STAR_FALL, on2 ? 0.25 : 0.12, 60, 140); tf2 = 'scale(' + (1 + sq2 * 0.8).toFixed(3) + ',' + (1 - sq2).toFixed(3) + ')'; }
+      }
+      el2.style.visibility = vis2 ? 'visible' : 'hidden';
+      el2.style.transform = tf2;
+    }
+  }
+  function endTime() { return opt.v === 'B' ? T.B_STAR0 + 2 * T.B_STAR_GAP + T.B_STAR_FALL + 400 : (opt.v === 'A' ? T.A_STAR0 + 2 * T.A_STAR_GAP + T.A_STAR_POP + 100 : BLOOM_END + 500); }
+
+  function renderStars() {
+    var n = starsN(), h = '';
+    for (var i = 0; i < 3; i++) h += starSvg(i < n);
+    $('stars').innerHTML = h;
+  }
+  function idle() {
+    renderStars();
+    frame(1e9, true);
+    $('head').textContent = '성공 화면 (재생 전)';
+  }
+
+  // ---------- 소리 ----------
+  function getAC() {
+    if (opt.noac) return null;
+    var C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return null;
+    if (!ac) { ac = new C(); log('AudioContext 생성: state=' + ac.state + ', sampleRate=' + ac.sampleRate + ', baseLatency=' + (ac.baseLatency === undefined ? '-' : ac.baseLatency) + ', outputLatency=' + (ac.outputLatency === undefined ? '-' : ac.outputLatency)); }
+    return ac;
+  }
+  function scheduleTones(a, oscs) {
+    var fs = tones(DROPS.length), k = keyIdx();
+    var lat = (typeof a.outputLatency === 'number' && a.outputLatency > 0 && a.outputLatency < 0.2) ? a.outputLatency : 0;
+    var base = a.currentTime;
+    fs.forEach(function (f, i) {
+      var ms = opt.v === 'old' ? land(i) - T.OLD_TONE_LEAD : land(i);   // 현행 = 착지보다 100ms 앞섬 / A·B = 착지와 정렬
+      var t = Math.max(a.currentTime + 0.005, base + ms / 1000 - lat), end = t + T.TONE / 1000;
+      var o = a.createOscillator(), g = a.createGain();
+      nodeCount += 2;
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(i === k ? 0.2 : 0.1, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, end);
+      o.connect(g); g.connect(a.destination);
+      o.start(t); o.stop(end + 0.02);
+      oscs.push(o);
+      log('음 ' + (i + 1) + ': ' + f + 'Hz, 시작 +' + ms + 'ms(보정 ' + Math.round(lat * 1000) + 'ms), 길이 ' + T.TONE + 'ms, 음량 ' + (i === k ? 0.2 : 0.1));
+    });
+    log('노드 누계 ' + nodeCount + ' (이번 ' + fs.length * 2 + ')');
+  }
+
+  // ---------- 재생·끊김 ----------
+  function stop(reason) {
+    if (!run) return 0;
+    var n = 0;
+    if (run.raf) { cancelAnimationFrame(run.raf); n++; }
+    run.oscs.forEach(function (o) { try { o.stop(0); } catch (e) { /* 이미 끝남 */ } });
+    log('끊김(' + reason + '): 프레임 ' + n + '개 정리, 소리 노드 ' + run.oscs.length + '개 정지');
+    run = null;
+    return n;
+  }
+  function play() {
+    stop('다시 재생');
+    renderStars();
+    var reduced = opt.rm;
+    var a = null, oscs = [];
+    try { a = getAC(); } catch (e) { a = null; log('AudioContext 생성 실패: ' + e.name); }
+    if (!a) log('소리 없음: 화면 연출만');
+    var begin = function () {
+      if (a) { try { scheduleTones(a, oscs); } catch (e) { log('소리 예약 실패: ' + e.name); } }
+      run = { t0: performance.now(), raf: 0, oscs: oscs };
+      log('재생 시작: 안=' + opt.v + ', 움직임 줄이기=' + reduced + ', 별=' + starsN() + ', 열쇠=' + (keyIdx() + 1) + '번째 ' + COLOR[DROPS[keyIdx()].c].name + ', ac=' + (a ? a.state : 'none'));
+      if (reduced) { frame(0, true); return; }
+      frame(0, false);
+      var tick = function () {
+        if (!run) return;
+        var t = performance.now() - run.t0;
+        frame(t, false);
+        if (t < endTime()) run.raf = requestAnimationFrame(tick);
+        else { run.raf = 0; frame(1e9, true); log('재생 끝: ' + Math.round(t) + 'ms'); }
+      };
+      run.raf = requestAnimationFrame(tick);
+    };
+    if (a && a.state !== 'running' && a.resume) {
+      var done = false, go = function () { if (!done) { done = true; begin(); } };
+      a.resume().then(go, go); setTimeout(go, 150);
+    } else begin();
+  }
+
+  // ---------- 조작 ----------
+  function segBind(id, key, parse) {
+    $(id).addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      [].forEach.call(this.querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      opt[key] = parse(b);
+      stop('설정 변경'); idle();
+    });
+  }
+  segBind('seg-variant', 'v', function (b) { return b.dataset.v; });
+  segBind('seg-rw', 'u', function (b) { return +b.dataset.u; });
+  segBind('seg-key', 'key', function (b) { return +b.dataset.k; });
+  segBind('seg-rm', 'rm', function (b) { return b.dataset.rm === '1'; });
+  function syncRm() { [].forEach.call($('seg-rm').querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', (x.dataset.rm === '1') === opt.rm ? 'true' : 'false'); }); }
+  if (mq) { var onMq = function () { opt.rm = mq.matches; syncRm(); }; if (mq.addEventListener) mq.addEventListener('change', onMq); else if (mq.addListener) mq.addListener(onMq); }
+  $('chk-noac').addEventListener('change', function () { opt.noac = this.checked; log('소리 없는 환경 모의: ' + opt.noac); });
+  $('btn-play').addEventListener('click', play);
+  $('btn-next').addEventListener('click', function () { stop('다음 판'); idle(); $('head').textContent = '다음 판 (시안: 재생 정지)'; });
+
+  buildBoards(); syncRm(); idle();
+  log('준비: 판 6×6, 방울 ' + DROPS.length + '개, 마지막 착지 ' + LAST + 'ms, 움직임 줄이기 기본값=' + opt.rm);
+})();
+</script>
+</body>
+</html>

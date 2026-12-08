@@ -1,0 +1,65 @@
+# InkGrid core-domain 줄 수 재측정 (2026-12-08, Git Bash, 작업 폴더 C:/Project/InkGrid/core-domain/src, 읽기만)
+$ find main -path '*/engine/*' -name '*.kt' -print0 | xargs -0 wc -l
+   64 main/kotlin/com/inkgrid/domain/engine/CellVisual.kt
+   86 main/kotlin/com/inkgrid/domain/engine/ColorMixer.kt
+   68 main/kotlin/com/inkgrid/domain/engine/DiffusionEngine.kt
+   31 main/kotlin/com/inkgrid/domain/engine/SolutionVerifier.kt
+  249 total
+$ find main -path '*/model/*' -name '*.kt' -print0 | xargs -0 wc -l
+   42 main/kotlin/com/inkgrid/domain/model/Campaign.kt
+   35 main/kotlin/com/inkgrid/domain/model/ColorToken.kt
+   40 main/kotlin/com/inkgrid/domain/model/DailyChallenge.kt
+   38 main/kotlin/com/inkgrid/domain/model/Geometry.kt
+   50 main/kotlin/com/inkgrid/domain/model/Progress.kt
+   29 main/kotlin/com/inkgrid/domain/model/Puzzle.kt
+   90 main/kotlin/com/inkgrid/domain/model/RewardCatalog.kt
+  324 total
+$ find main -path '*/usecase/*' -name '*.kt' -print0 | xargs -0 wc -l
+   70 main/kotlin/com/inkgrid/domain/usecase/BuildCampaignUseCase.kt
+   27 main/kotlin/com/inkgrid/domain/usecase/CheckChapterRewardUseCase.kt
+   50 main/kotlin/com/inkgrid/domain/usecase/DailyDateUseCase.kt
+   33 main/kotlin/com/inkgrid/domain/usecase/DailyRulesUseCase.kt
+   37 main/kotlin/com/inkgrid/domain/usecase/InterstitialPolicyUseCase.kt
+   43 main/kotlin/com/inkgrid/domain/usecase/PercentileUseCase.kt
+   30 main/kotlin/com/inkgrid/domain/usecase/PlaceInkUseCase.kt
+   30 main/kotlin/com/inkgrid/domain/usecase/ScoreStarsUseCase.kt
+   24 main/kotlin/com/inkgrid/domain/usecase/StreakRewardUseCase.kt
+   37 main/kotlin/com/inkgrid/domain/usecase/UnlockNextUseCase.kt
+   44 main/kotlin/com/inkgrid/domain/usecase/UpdateStreakUseCase.kt
+   30 main/kotlin/com/inkgrid/domain/usecase/VerifySolutionUseCase.kt
+  455 total
+$ find main -name '*.kt' -print0 | xargs -0 cat | wc -l
+1028
+$ find test -name '*.kt' -print0 | xargs -0 wc -l
+   81 test/kotlin/com/inkgrid/domain/BuildCampaignUseCaseTest.kt
+   39 test/kotlin/com/inkgrid/domain/CheckChapterRewardUseCaseTest.kt
+   61 test/kotlin/com/inkgrid/domain/ColorMixerTest.kt
+   44 test/kotlin/com/inkgrid/domain/ComputeVisualTest.kt
+   48 test/kotlin/com/inkgrid/domain/DailyDateUseCaseTest.kt
+   54 test/kotlin/com/inkgrid/domain/DailyRulesUseCaseTest.kt
+   65 test/kotlin/com/inkgrid/domain/DiffusionEngineTest.kt
+   78 test/kotlin/com/inkgrid/domain/GameplayUseCaseTest.kt
+   54 test/kotlin/com/inkgrid/domain/InterstitialPolicyUseCaseTest.kt
+   48 test/kotlin/com/inkgrid/domain/PercentileUseCaseTest.kt
+   43 test/kotlin/com/inkgrid/domain/SolutionVerifierTest.kt
+   36 test/kotlin/com/inkgrid/domain/StreakRewardUseCaseTest.kt
+   37 test/kotlin/com/inkgrid/domain/UnlockNextUseCaseTest.kt
+   53 test/kotlin/com/inkgrid/domain/UpdateStreakUseCaseTest.kt
+  741 total
+$ grep -r -c '@Test' --include=*.kt test
+test/kotlin/com/inkgrid/domain/BuildCampaignUseCaseTest.kt:5
+test/kotlin/com/inkgrid/domain/CheckChapterRewardUseCaseTest.kt:4
+test/kotlin/com/inkgrid/domain/ColorMixerTest.kt:2
+test/kotlin/com/inkgrid/domain/ComputeVisualTest.kt:2
+test/kotlin/com/inkgrid/domain/DailyDateUseCaseTest.kt:3
+test/kotlin/com/inkgrid/domain/DailyRulesUseCaseTest.kt:4
+test/kotlin/com/inkgrid/domain/DiffusionEngineTest.kt:4
+test/kotlin/com/inkgrid/domain/GameplayUseCaseTest.kt:3
+test/kotlin/com/inkgrid/domain/InterstitialPolicyUseCaseTest.kt:5
+test/kotlin/com/inkgrid/domain/PercentileUseCaseTest.kt:4
+test/kotlin/com/inkgrid/domain/SolutionVerifierTest.kt:2
+test/kotlin/com/inkgrid/domain/StreakRewardUseCaseTest.kt:2
+test/kotlin/com/inkgrid/domain/UnlockNextUseCaseTest.kt:3
+test/kotlin/com/inkgrid/domain/UpdateStreakUseCaseTest.kt:5
+$ grep -r -c ... | awk 합
+48

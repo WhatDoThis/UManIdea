@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>판·방울 그리기 견본 (덧칠 순서+, 팀장 2 m2)</title>
+<!--
+  목적: '덧칠 순서+' 판·방울 그리기 견본 (촉감 장난감 방향: 굵은 평면 도형, 단색 면, 질감 없음)
+        목표판·내 판·방울 표식(낙하 순번)·남은 칩·여분 잉크를 5×5·6×6 에서 한 화면에 표시
+  변형 수: 판 렌더링 2안 (A 둥근 타일형 = 권장 / B 판 홈 매립형) × 판 크기 2 (5×5·6×6) × 상태 3 (진행 중 / 되감기 선택 / 불일치 표시)
+  사용 토큰: 동결 프로토타입 overpaint-order-e00-712770.html :root 그대로 (--ink --paper --blank --line --soft --warn --ok)
+            + 6색 --c-R --c-B --c-Y --c-G --c-P --c-O (같은 파일 COLOR hex) + 기호 경로 (같은 파일 SYMBOLS 사본)
+            + 이 견본 전용: --r-tile --lip --edge (m1 토큰 확정 시 변수만 교체)
+  규칙 근거: docs/80_gameplay/01_core-rules-spec.md 1장(십자 확산·나중 색이 덮음·색당 방울 1개)·3.1(되감기)·4장(불일치 × ○ △)·4.2(기호)
+  외부 요청: 0 (시스템 글꼴, 인라인 SVG·CSS·JS)
+-->
+<style>
+  :root {
+    /* 동결 프로토타입 :root 그대로 */
+    --ink: #1a1c24; --paper: #e8ecf1; --blank: #f8f9fb; --line: #d5dce5; --soft: #4a5263;
+    --warn: #b3261e; --ok: #1f6f43;
+    /* 6색 (프로토타입 COLOR hex 그대로) */
+    --c-R: #b8322a; --c-B: #2450b8; --c-Y: #f7cf2a; --c-G: #11866a; --c-P: #d06fd0; --c-O: #e86a1c;
+    /* 견본 전용 잠정 (m1 토큰으로 교체 예정) */
+    --r-tile: 28%;          /* 타일 모서리 = 칸 한 변의 28% */
+    --lip: 4px;             /* 타일 아래 턱 (단색, 그라디언트 없음) */
+    --edge: 2px;            /* Y·G·O 칸 외곽선 */
+    --stroke: 3px;          /* 판·칩 굵은 테두리 */
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--paper); color: var(--ink); overflow-x: hidden; }
+  body { font: 16px/1.5 system-ui, -apple-system, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; }
+  button { font: inherit; color: inherit; }
+  main { max-width: 900px; margin: 0 auto; padding: 12px 12px 32px; }
+  h1 { font-size: 20px; line-height: 1.3; margin: 4px 0 4px; font-weight: 800; }
+  .lede { margin: 0 0 12px; font-size: 14px; color: #3a4150; }
+
+  /* 조절 막대 */
+  .controls { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 14px; }
+  .seg { display: inline-flex; border: var(--stroke) solid var(--ink); border-radius: 12px; overflow: hidden; }
+  .seg button { min-height: 44px; padding: 0 12px; border: 0; background: #fff; font-weight: 700; cursor: pointer; }
+  .seg button + button { border-left: 2px solid var(--ink); }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  .seg button:focus-visible, .chip:focus-visible { outline: 3px solid var(--c-B); outline-offset: 2px; }
+  .ctl-label { font-size: 13px; color: var(--soft); font-weight: 700; display: block; margin-bottom: 2px; }
+
+  /* 두 안 나란히 (좁으면 세로) */
+  .variants { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+  .frame { background: #fff; border: var(--stroke) solid var(--ink); border-radius: 18px; padding: 12px; min-width: 0; }
+  .frame-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .frame-head h2 { font-size: 17px; margin: 0; }
+  .pick { font-size: 13px; font-weight: 800; padding: 2px 10px; border-radius: 999px; background: var(--ink); color: #fff; white-space: nowrap; }
+  .pick.alt { background: transparent; color: var(--soft); border: 2px dashed var(--soft); }
+
+  /* 게임 화면 목업 (프로토타입 배치 유지: 목표판 | 옆 정보 / 내 판 / 칩 / 안내) */
+  .stage { display: grid; gap: 8px 12px; grid-template-columns: minmax(0, 150px) minmax(0, 1fr); grid-template-areas: "goal side" "mine mine" "chips chips" "fb fb"; }
+  .goal { grid-area: goal; } .side { grid-area: side; } .mine { grid-area: mine; } .chips-wrap { grid-area: chips; } .fb { grid-area: fb; }
+  h3 { font-size: 13px; margin: 0 0 4px; color: var(--soft); font-weight: 700; }
+  h3 b { color: var(--ink); }
+  .side { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+  .spare { font-weight: 800; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .spare .ink { width: 16px; height: 16px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--ink); border: 2px solid var(--ink); }
+  .spare .ink.used { background: transparent; border-style: dashed; }
+  .side .meta { color: var(--soft); font-size: 13px; line-height: 1.4; }
+
+  /* ---------- 판 공통 ---------- */
+  .board { --n: 5; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); width: 100%; aspect-ratio: 1; user-select: none; position: relative; }
+  .cell { position: relative; aspect-ratio: 1; min-width: 0; display: flex; align-items: center; justify-content: center; }
+  .glyph { width: 52%; height: 52%; overflow: visible; pointer-events: none; }
+  .mine .board { max-width: 340px; margin: 0 auto; }
+
+  /* ---------- 안 A: 둥근 타일형 (판 = 연한 받침, 칸 = 턱 있는 둥근 타일) ---------- */
+  .va .board { gap: 5px; padding: 6px; background: var(--line); border: var(--stroke) solid var(--ink); border-radius: 16px; }
+  .va .board.small { gap: 3px; padding: 3px; border-width: 2px; border-radius: 10px; }
+  .va .cell { background: var(--blank); border-radius: var(--r-tile); box-shadow: inset 0 calc(var(--lip) * -1) 0 rgba(29, 27, 24, .14); }
+  .va .board.small .cell { box-shadow: none; border-radius: 22%; }
+  .va .cell.on { box-shadow: inset 0 calc(var(--lip) * -1) 0 rgba(0, 0, 0, .22); }
+  .va .board.small .cell.on { box-shadow: none; }
+
+  /* ---------- 안 B: 판 홈 매립형 (판 = 잉크색 판, 칸 = 파인 둥근 홈) ---------- */
+  .vb .board { gap: 6px; padding: 8px; background: var(--ink); border-radius: 18px; }
+  .vb .board.small { gap: 3px; padding: 4px; border-radius: 10px; }
+  .vb .cell { background: var(--blank); border-radius: 50%; box-shadow: inset 0 4px 0 rgba(0, 0, 0, .28); }
+  .vb .board.small .cell { box-shadow: inset 0 2px 0 rgba(0, 0, 0, .28); }
+  .vb .cell.on { box-shadow: inset 0 4px 0 rgba(0, 0, 0, .25); }
+
+  /* 노랑·초록·주황 칸: 빈칸 대비 3:1 미만 → 외곽선 2px (01_core-rules-spec 4.2) */
+  .cell.edge { outline: var(--edge) solid var(--ink); outline-offset: calc(var(--edge) * -1); }
+  .vb .cell.edge { outline-color: #fff; }
+
+  /* 방울 표식 = 낙하 순번 물방울 배지 (색과 무관한 잉크 단색 → 순번이 색에 묻히지 않음) */
+  .marker {
+    position: absolute; left: 3%; bottom: 3%; width: 38%; height: 38%;
+    background: var(--ink); color: #fff; border: 2px solid #fff;
+    border-radius: 50% 50% 50% 8%; transform: rotate(0deg);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 900; font-size: clamp(11px, 3.4vw, 16px); line-height: 1; pointer-events: none;
+  }
+  .marker.returning { background: #fff; color: var(--ink); border: 2px dashed var(--ink); animation: blink .5s ease-in-out infinite alternate; }
+  .marker.picked { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--ink); }
+  .marker.diverged { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--warn); }
+  @keyframes blink { from { opacity: 1; } to { opacity: .45; } }
+
+  /* 불일치 배지 (4장: 오른쪽 위 모서리, 칸 폭 40%, 흰 원 + 잉크 테두리) */
+  .cell.mismatch { box-shadow: inset 0 0 0 2px var(--ink) !important; }
+  .mark { position: absolute; right: 0; top: 0; width: 40%; height: 40%; background: #fff; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--ink); fill: none; stroke: var(--ink); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+
+  /* 칩 (남은 방울) */
+  .chips-label { text-align: center; font-size: 13px; color: var(--soft); margin-bottom: 6px; }
+  .chips { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .chip { width: 48px; height: 48px; border-radius: 50%; border: var(--stroke) solid var(--ink); padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 0 var(--ink); transition: transform .12s, box-shadow .12s; }
+  .chip .glyph { width: 50%; height: 50%; }
+  .chip.sel { transform: translateY(-4px); box-shadow: 0 8px 0 var(--ink); }
+  .chip.used { opacity: .38; border-style: dashed; box-shadow: none; cursor: default; transform: none; }
+  .chip.back { border-style: dashed; animation: blink .5s ease-in-out infinite alternate; }
+  .vb .chip:not(.used) { border-radius: 50%; box-shadow: inset 0 -4px 0 rgba(0,0,0,.25), 0 0 0 2px var(--ink); border-color: #fff; }
+  .vb .chip.sel { box-shadow: inset 0 -4px 0 rgba(0,0,0,.25), 0 0 0 2px var(--ink), 0 0 0 6px var(--c-Y), 0 0 0 8px var(--ink); transform: none; }
+
+  .fb { min-height: 52px; border: 2px solid var(--ink); border-radius: 12px; padding: 8px 10px; font-size: 14px; background: var(--paper); }
+  .fb .head { font-weight: 800; }
+  .fb .head.bad { color: var(--warn); }
+  .fb .legend { font-size: 13px; color: #3a4150; display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 2px; }
+
+  /* 비교·측정 */
+  .notes { margin-top: 20px; }
+  .notes h2 { font-size: 17px; margin: 0 0 6px; }
+  .tbl-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; background: #fff; }
+  th, td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: var(--blank); }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .legend-sym { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+  .legend-sym span { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
+  .legend-sym i { width: 28px; height: 28px; border-radius: 30%; display: inline-flex; align-items: center; justify-content: center; }
+  .legend-sym i.edge { outline: 2px solid var(--ink); outline-offset: -2px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>판·방울 그리기 견본</h1>
+  <p class="lede">같은 판 상태를 두 가지 판 렌더링으로 그렸습니다. 칸 크기와 상태를 바꿔 비교하세요.</p>
+
+  <div class="controls">
+    <div><span class="ctl-label">판 크기</span>
+      <div class="seg" id="seg-size">
+        <button type="button" data-v="5" aria-pressed="true">5×5 · 방울 5</button>
+        <button type="button" data-v="6" aria-pressed="false">6×6 · 방울 6</button>
+      </div></div>
+    <div><span class="ctl-label">판 상태</span>
+      <div class="seg" id="seg-state">
+        <button type="button" data-v="play" aria-pressed="true">진행 중</button>
+        <button type="button" data-v="rewind" aria-pressed="false">되감기 선택</button>
+        <button type="button" data-v="miss" aria-pressed="false">불일치</button>
+      </div></div>
+  </div>
+
+  <div class="legend-sym" id="legend-sym" aria-label="색 기호 범례"></div>
+
+  <div class="variants">
+    <section class="frame va" id="frame-a" aria-labelledby="ha">
+      <div class="frame-head"><h2 id="ha">A 둥근 타일형</h2><span class="pick">권장</span></div>
+      <div class="stage"></div>
+    </section>
+    <section class="frame vb" id="frame-b" aria-labelledby="hb">
+      <div class="frame-head"><h2 id="hb">B 판 홈 매립형</h2><span class="pick alt">대안</span></div>
+      <div class="stage"></div>
+    </section>
+  </div>
+
+  <section class="notes">
+    <h2>칸 크기 실측 (현재 창 폭)</h2>
+    <div class="tbl-wrap"><table id="measure"><thead><tr><th>안</th><th>판</th><th>목표판 칸(px)</th><th>내 판 칸(px)</th><th>순번 배지(px)</th></tr></thead><tbody></tbody></table></div>
+    <h2 style="margin-top:16px">두 안 비교</h2>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>항목</th><th>A 둥근 타일형 (권장)</th><th>B 판 홈 매립형</th></tr></thead>
+      <tbody>
+        <tr><td>촉감 단서</td><td>타일 아래 턱 4px → 누르는 장난감 단추</td><td>파인 홈 → 말을 끼우는 판</td></tr>
+        <tr><td>칠한 면적</td><td>칸 전체 (모서리 28%)</td><td>원형 홈 → 사각 대비 약 79%</td></tr>
+        <tr><td>십자 번짐 읽기</td><td>사각 칸이 이어져 십자 윤곽이 보임</td><td>원끼리 떨어져 십자 윤곽 약함</td></tr>
+        <tr><td>화면 무게</td><td>밝은 받침, 6색이 주인공</td><td>잉크 판이 넓어 360px 에서 무거움</td></tr>
+        <tr><td>노랑·초록·주황 경계</td><td>잉크 외곽선 2px</td><td>흰 외곽선 2px (잉크 판 위)</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  // ---- 색·기호 (동결 프로토타입 COLOR·SYMBOLS 사본) ----
+  var CSSV = getComputedStyle(document.documentElement);
+  var KEYS = ['R', 'B', 'Y', 'G', 'P', 'O'];
+  var COLOR = {
+    R: { name: '빨강', shape: '마름모' }, B: { name: '파랑', shape: '물결 두 줄' }, Y: { name: '노랑', shape: '세로 막대' },
+    G: { name: '초록', shape: '아래 반원' }, P: { name: '보라', shape: '점 네 개' }, O: { name: '주황', shape: '꺾쇠' }
+  };
+  KEYS.forEach(function (k) { COLOR[k].hex = CSSV.getPropertyValue('--c-' + k).trim(); });
+  var EDGE = { Y: 1, G: 1, O: 1 };   // 빈칸 대비 3:1 미만 3색 → 외곽선
+  var SYMBOLS = {
+    R: { d: 'M12 3L21 12L12 21L3 12Z', f: 1 },
+    B: { d: 'M3 9c3-4 6-4 9 0s6 4 9 0M3 17c3-4 6-4 9 0s6 4 9 0', s: 3 },
+    Y: { d: 'M9 3h6v18h-6Z', f: 1 },
+    G: { d: 'M3 7h18a9 9 0 0 1-18 0Z', f: 1 },
+    P: { d: 'M3.8 7a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0ZM13.8 7a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0ZM3.8 17a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0ZM13.8 17a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0Z', f: 1 },
+    O: { d: 'M4 6h14v14', s: 4 }
+  };
+  var INK = '#1a1c24';
+  function lum(hex) { var v = [1, 3, 5].map(function (i) { var c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; }
+  function contrast(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+  function inkOn(bg) { return contrast(bg, '#FFFFFF') >= contrast(bg, INK) ? '#FFFFFF' : INK; }
+  function glyph(k) {
+    var m = SYMBOLS[k], c = inkOn(COLOR[k].hex);
+    var p = m.f ? 'fill="' + c + '"' : 'fill="none" stroke="' + c + '" stroke-width="' + m.s + '" stroke-linecap="round" stroke-linejoin="round"';
+    return '<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="' + m.d + '" ' + p + '/></svg>';
+  }
+  var MARK = { x: '<path d="M6 6 18 18M18 6 6 18"/>', o: '<circle cx="12" cy="12" r="7.5"/>', d: '<path d="M12 4.5 20 19H4Z"/>' };
+
+  // ---- 규칙 (01_core-rules-spec 1장: 방울 칸 + 상하좌우 1칸, 판 밖 잘림, 나중 색이 덮음) ----
+  function bloom(N, r, c) {
+    return [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]].map(function (d) { return [r + d[0], c + d[1]]; })
+      .filter(function (p) { return p[0] >= 0 && p[0] < N && p[1] >= 0 && p[1] < N; });
+  }
+  function paint(N, drops) {
+    var b = new Array(N * N).fill(null);
+    drops.forEach(function (d) { bloom(N, d.r, d.c).forEach(function (p) { b[p[0] * N + p[1]] = d.color; }); });
+    return b;
+  }
+  function diverge(N, T, drops) {   // 4장 의사코드 그대로
+    var mine = paint(N, drops), order = {}, best = Infinity;
+    drops.forEach(function (d, i) { order[d.color] = i + 1; });
+    for (var q = 0; q < N * N; q++) {
+      if (mine[q] === T[q]) continue;
+      var col = mine[q] !== null ? mine[q] : T[q];
+      if (order[col]) best = Math.min(best, order[col]);
+    }
+    return best;
+  }
+
+  // ---- 예시 판 (견본용 자체 작성) ----
+  function D(color, r, c) { return { color: color, r: r, c: c }; }
+  var BOARDS = {
+    5: { answer: [D('R', 1, 1), D('B', 1, 3), D('Y', 2, 2), D('G', 3, 1), D('P', 4, 4)],
+         wrong:  [D('R', 1, 1), D('B', 1, 3), D('G', 3, 1), D('Y', 2, 2), D('P', 4, 4)], playN: 3, spare: 2 },
+    6: { answer: [D('O', 0, 2), D('R', 2, 1), D('Y', 2, 3), D('P', 3, 4), D('B', 4, 2), D('G', 5, 5)],
+         wrong:  [D('O', 0, 2), D('Y', 2, 3), D('R', 2, 1), D('P', 3, 4), D('B', 4, 2), D('G', 5, 5)], playN: 4, spare: 2 }
+  };
+  var view = { n: 5, state: 'play' };
+  var REWIND_FROM = 2;   // 되감기 선택 상태: 2번째 방울 표식 선택
+
+  function boardHtml(N, cells, opts) {
+    var h = '';
+    for (var i = 0; i < N * N; i++) {
+      var k = cells[i], cls = 'cell' + (k ? ' on' : '') + (k && EDGE[k] ? ' edge' : '');
+      var inner = k ? glyph(k) : '';
+      if (opts.mark && opts.mark[i]) { cls += ' mismatch'; inner += '<svg class="mark" viewBox="0 0 24 24" aria-hidden="true">' + MARK[opts.mark[i]] + '</svg>'; }
+      if (opts.markers && opts.markers[i]) inner += opts.markers[i];
+      var label = k ? COLOR[k].name + ' ' + COLOR[k].shape : '빈칸';
+      h += '<div class="' + cls + '" style="' + (k ? 'background:var(--c-' + k + ')' : '') + '" aria-label="' + label + '">' + inner + '</div>';
+    }
+    return h;
+  }
+
+  function render() {
+    var N = view.n, B = BOARDS[N], target = paint(N, B.answer);
+    var drops, spare = B.spare, used = 0, fb = '', returning = {};
+    if (view.state === 'play') { drops = B.answer.slice(0, B.playN); fb = '<div class="head">칩을 고르고 칸에 떨어뜨리기</div><div>방울 ' + drops.length + '개 / ' + B.answer.length + '개</div>'; }
+    if (view.state === 'rewind') {
+      drops = B.answer.slice(0, B.playN);
+      var m = drops.length - REWIND_FROM + 1;
+      drops.slice(REWIND_FROM - 1).forEach(function (d) { returning[d.color] = 1; });
+      fb = '<div class="head">' + REWIND_FROM + '번째 방울부터 ' + m + '개가 칩으로 돌아옴</div><div>여분 1개 사용 (' + spare + ' → ' + (spare - 1) + ') · 같은 표식을 한 번 더 누르면 확정</div>';
+    }
+    var mark = null, dv = 0;
+    if (view.state === 'miss') {
+      drops = B.wrong; mark = {};
+      var mine0 = paint(N, drops);
+      for (var q = 0; q < N * N; q++) {
+        if (mine0[q] === target[q]) continue;
+        mark[q] = mine0[q] && !target[q] ? 'x' : (!mine0[q] && target[q] ? 'o' : 'd');
+      }
+      dv = diverge(N, target, drops);
+      fb = '<div class="head bad">' + dv + '번째 방울부터 달라짐</div><div class="legend"><span><b>×</b> 물들면 안 되는 칸</span><span><b>○</b> 물들어야 하는 칸</span><span><b>△</b> 다른 색이 위에 있어야 하는 칸</span></div>';
+    }
+    var mine = paint(N, drops), markers = {};
+    drops.forEach(function (d, i) {
+      var cls = 'marker';
+      if (view.state === 'rewind' && i + 1 === REWIND_FROM) cls += ' picked';
+      else if (view.state === 'rewind' && i + 1 > REWIND_FROM) cls += ' returning';
+      if (view.state === 'miss' && i + 1 === dv) cls += ' diverged';
+      markers[d.r * N + d.c] = '<span class="' + cls + '" aria-label="' + (i + 1) + '번째 방울">' + (i + 1) + '</span>';
+    });
+    var placed = {}; drops.forEach(function (d) { placed[d.color] = 1; });
+    var chipColors = B.answer.map(function (d) { return d.color; }).slice().sort(function (a, b) { return KEYS.indexOf(a) - KEYS.indexOf(b); });
+    var left = chipColors.filter(function (k) { return !placed[k]; }).length;
+    var nextSel = view.state === 'play' ? chipColors.filter(function (k) { return !placed[k]; })[0] : null;
+    var chips = chipColors.map(function (k) {
+      var cls = 'chip' + (placed[k] && !returning[k] ? ' used' : '') + (returning[k] ? ' used back' : '') + (k === nextSel ? ' sel' : '');
+      return '<button type="button" class="' + cls + '" style="background:var(--c-' + k + ')" aria-label="' + COLOR[k].name + ' ' + COLOR[k].shape + (placed[k] ? ' 사용함' : '') + '">' + glyph(k) + '</button>';
+    }).join('');
+    var inks = ''; for (var s = 0; s < spare; s++) inks += '<span class="ink' + (view.state === 'rewind' && s === spare - 1 ? ' used' : '') + '"></span>';
+
+    var html =
+      '<div class="goal"><h3><b>목표판</b></h3><div class="board small" style="--n:' + N + '" role="img" aria-label="목표판">' + boardHtml(N, target, {}) + '</div></div>' +
+      '<div class="side"><div class="spare">여분 잉크 ' + inks + '</div>' +
+      '<div class="meta">' + N + '×' + N + ' · 방울 ' + B.answer.length + '개<br>남은 칩 ' + left + '개</div></div>' +
+      '<div class="mine"><h3><b>내 판</b> · 숫자 = 떨어뜨린 순서</h3><div class="board big" style="--n:' + N + '">' + boardHtml(N, mine, { mark: mark, markers: markers }) + '</div></div>' +
+      '<div class="chips-wrap"><div class="chips-label">남은 칩 ' + left + '개 · 점선 = 사용함</div><div class="chips">' + chips + '</div></div>' +
+      '<div class="fb" role="status">' + fb + '</div>';
+    document.querySelectorAll('.frame .stage').forEach(function (st) { st.innerHTML = html; });
+    measure();
+  }
+
+  function measure() {
+    var rows = '';
+    [['A', '#frame-a'], ['B', '#frame-b']].forEach(function (v) {
+      var f = document.querySelector(v[1]);
+      var g = f.querySelector('.board.small .cell').getBoundingClientRect().width;
+      var m = f.querySelector('.board.big .cell').getBoundingClientRect().width;
+      var mk = f.querySelector('.marker'); var mw = mk ? mk.getBoundingClientRect().width : 0;
+      rows += '<tr><td>' + v[0] + '</td><td>' + view.n + '×' + view.n + '</td><td class="num">' + g.toFixed(1) + '</td><td class="num">' + m.toFixed(1) + '</td><td class="num">' + mw.toFixed(1) + '</td></tr>';
+    });
+    document.querySelector('#measure tbody').innerHTML = rows;
+  }
+
+  function legend() {
+    document.getElementById('legend-sym').innerHTML = KEYS.map(function (k) {
+      return '<span><i class="' + (EDGE[k] ? 'edge' : '') + '" style="background:var(--c-' + k + ')">' + glyph(k) + '</i>' + COLOR[k].name + ' ' + COLOR[k].shape + '</span>';
+    }).join('');
+  }
+  function seg(id, key, cast) {
+    var el = document.getElementById(id);
+    el.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      el.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      view[key] = cast ? cast(b.dataset.v) : b.dataset.v; render();
+    });
+  }
+  seg('seg-size', 'n', Number); seg('seg-state', 'state');
+  window.addEventListener('resize', measure);
+  legend(); render();
+  window.__boardDrop = { bloom: bloom, paint: paint, diverge: diverge, view: view };
+})();
+</script>
+</body>
+</html>

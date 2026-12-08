@@ -1,0 +1,23 @@
+# 검수 1회차 Q5 재실행 기록 (8팀 팀장, 2026-12-05)
+# 기기: 11th Gen Intel Core i7-1165G7 @ 2.80GHz, 논리 8, Windows 10 (10.0.19045), Python 3.12.10, Node v24.11.1
+# 실행 조건: 아래 5개를 동시에 실행 (gen_construct·gen_metrics·gen_boards 병렬 + sim_boards → sim_bots 직렬, sim_bots 는 내부 다중 프로세스)
+#           → 시간은 동시 부하 값이며 단독 실행 값(02 11장)과 비교 대상 아님
+# 대조: 실행 전 출력 파일을 사본으로 보관 → 실행 뒤 diff
+
+명령 (작업 폴더 C:\Project\UmanIdea)                         | 이번 시간(초, 동시) | 단독 기준(초) | diff 결과
+python docs/80_gameplay/tools/gen_construct.py              | 438.1 | 381   | 12행 차이, 전부 '1판당 초' 열만 다름. 시도·통과·비율·구조 수·덮인 비율·층·귀류·need 2 비율·점유율 열 차이 0
+python docs/80_gameplay/tools/gen_metrics.py                | 456.8 | 238   | 1행 차이 ('전체 소요' 줄만). 지표 값 차이 0
+python docs/80_gameplay/tools/sim_boards.py                 | 247.9 | 251   | 1행 차이 ('# 실행 시간' 줄만)
+python docs/80_gameplay/tools/sim_bots.py                   | 281.8 | 262   | 1행 차이 ('# 실행 시간' 줄만). 성공률 값 차이 0
+python docs/80_gameplay/tools/gen_boards.py (라벨 수정 뒤)  | 197.8 | 136   | 1행: '2028 데일리 365판' → '366판' (len(묶음) 출력으로 수정), 시간 값. boards/*.json 5개 바이트 동일(cmp)
+  ※ 구 gen_boards.txt 71~80행(묶음 소거0·구조수 통계)은 스크립트 출력이 아닌 손 추가분 → gen_quiet_bundle.py 출력(4') 으로 이관, 값 10행 전부 일치
+
+시간 허용 오차 (02 11장 기재)
+- 단독 실행 기준값 ± 25% 를 정상 범위로 봄 (근거: 이번 sim_boards 단독 근사 248 ↔ 251초, 1.2% 차이 / 동시 실행 시 gen_metrics 1.9배)
+- 동시 실행·다른 기기는 범위 밖일 수 있음 → 시간은 '기한 위험 판단용 크기'로만 사용, 판정은 결과 값 diff 로 함
+
+추가 재실행 (같은 날)
+- node --test docs/80_gameplay/prototypes/tests/*.test.js → tests 136, pass 136, fail 0, 20.2초 (단독)
+- python docs/80_gameplay/tools/sim_test.py → OK (0.9초) / gen_test.py → OK (skipped=1), 9.1초
+- python docs/80_gameplay/tools/sim_sheets.py → answer-key.md·30_E7b-fog.md·sim_sheets.txt 차이 0, boards-print 판 W 만 기호 원본 교체로 변경
+python docs/80_gameplay/tools/sim_solve_stats.py → sim_solve_stats.txt diff 0 (1초 미만)

@@ -1,0 +1,119 @@
+A screen scr-peel skip visible true
+MEASURE peel 1280 {"n":18,"minW":44,"minH":44,"small":[],"sw":1280,"iw":1280}
+peel locked msg 이 방울 위에 다른 방울이 있어요. 맨 위부터 벗기세요 십자가 온전히 보이는 색이 맨 위예요
+peel3 msg 다 벗겼어요. 이제 이 그림을 거꾸로 칠해요 | btn=이 그림 칠하기
+MEASURE intro paint 1280 {"n":35,"minW":44,"minH":44,"small":[],"sw":1280,"iw":1280}
+intro paint fb 칩을 고르고 칸을 누르면 방울이 떨어져요 / 색마다 방울은 1개예요 / 방울은 십자 모양으로 번져요 / 나중 방울이 먼저 방울을 덮어요 / 목표판과 같은 무늬를 만드세요 / 입문 판이라 여분 잉크가 줄지 않아요
+kbd intro clear {"fb":"판 완성 연습\n\n되감기 0번 ★3 · 1번 ★2 · 2번 이상 ★1\n\n입문을 마쳤어요. 오늘 판이 열렸어요","sum":"★★★ 되감기 0번 → 별 3개\n열쇠 방울: 마지막으로 자리가 정해진 방울","next":"지도로 가기","introDone":true}
+after N scr-map
+MEASURE map 1280 {"n":10,"minW":44,"minH":44,"small":[],"sw":1280,"iw":1280}
+map first 진행 지도 / 덧칠 순서+ / 연속 0일 / 오늘 판을 끝내면 연속 기록이 시작돼요 / 입문 / 입문 완료 / 12월 8일오늘 / 열림 / 12월 9일 / 잠김 / 12월 10일 / 잠김 / 12월 11일 / 잠김 / 12월 12일 / 잠김 / 12월 13일 / 잠김 / 12월 14일 / 잠김 / 오늘 판 하기 / 잠김 / 열림 / 진행 중 / 완성 / 지난 판
+first day screen (no ad expected) scr-play [{"at":"map","key":"2026-12-08","ad":false,"why":"first-after-intro"}]
+MEASURE play 1280 {"n":35,"minW":44,"minH":44,"small":[],"sw":1280,"iw":1280}
+day start fb 화요일 판: 여분 잉크 3개 · 되감기 1번에 1개 / 칩을 고르고 칸을 누르세요
+rules panel 규칙 / 색마다 방울은 1개예요 / 방울은 십자 모양으로 번져요 / 나중 방울이 먼저 방울을 덮어요 / 목표판과 같은 무늬를 만드세요 / 요일별 여분 잉크 월~목: 3개 · 금·토: 2개 · 일: 1개 · 되감기 1번에 여분 잉크 1개를 써요 / 방향키 이동 · 1~6 칩 · Enter 놓기 · Backspace 되감기 · Esc 취소 / 알겠어요
+D0 board 5 K 4
+mismatch fb 다른 칸 6개 · 갈린 곳: 1번째 방울 / 방울 표식을 눌러 되감으세요. 앞 방울도 살펴보세요 / 불일치 표시 / × 비어야 할 칸 / ○ 칠해야 할 칸 / △ 색이 다른 칸
+preview 1번째 방울부터 4개를 칩으로 돌려요 / 한 번 더 눌러 되감으세요 · 여분 잉크 3 → 2 / 되감기 / 취소
+rewound 되감았어요. 칩 4개가 돌아왔어요
+D0 clear {"fb":"판 완성 2등급\n\n되감기 0번 ★3 · 1번 ★2 · 2번 이상 ★1\n\n연속 1일째예요","sum":"★★☆ 되감기 1번 → 별 2개\n열쇠 방울: 마지막으로 자리가 정해진 방울","next":"지도로 가기","nextRect":{"x":636.5,"y":736,"width":256,"height":52,"top":736,"right":892.5,"bottom":788,"left":636.5},"vh":800}
+share D0 {"box":"덧칠 순서+ 8회 ★★☆ 연속 1일\n◇◇◇◇ ✓","msg":"복사했어요. 원하는 곳에 붙여 넣으세요"}
+MEASURE clear 1280 {"n":34,"minW":44,"minH":44,"small":[],"sw":1265,"iw":1280}
+after 지도 보기 scr-map [{"at":"map","key":"2026-12-08","ad":false,"why":"first-after-intro"}]
+map D+2 {"streak":"연속 0일 · 최고 1일\n최고 1일 기록은 남아 있어요. 오늘 판으로 다시 시작해요","nodes":["clear:입문 입문 완료","clear:12월 8일 ★★☆","missed:12월 9일 지난 판","open:12월 10일오늘 열림","locked:12월 11일 잠김","locked:12월 12일 잠김","locked:12월 13일 잠김","locked:12월 14일 잠김"]}
+screen after today scr-ad
+after ad scr-play
+backspace preview 6번째 방울부터 1개를 칩으로 돌려요 / 한 번 더 눌러 되감으세요 · 여분 잉크 3 → 2 / 되감기 / 취소
+fail fb 여분 잉크를 다 썼어요 / 다른 칸 2개 · 갈린 곳: 1번째 방울 / 갈린 곳보다 앞 방울도 살펴보세요 / 불일치 표시 / × 비어야 할 칸 / ○ 칠해야 할 칸 / △ 색이 다른 칸 / 재도전 / 여분 잉크 3개로 처음부터 / 정답 보기 / 정답을 보면 이 판은 '정답 열람'으로 남아요 {"S":3,"s":0,"u":3,"drops":[{"color":"O","r":2,"c":1},{"color":"R","r":2,"c":2},{"color":"Y","r":3,"c":2},{"color":"P","r":4,"c":3},{"color":"B","r":2,"c":3},{"color":"G","r":1,"c":2}],"attempt":1,"gaveUp":false,"hintsLeft":1,"hintUsed":false,"answerViewed":false,"last":null}
+after R 마름모 칩을 골랐어요. 칸을 눌렀다 떼세요
+kbd D2 clear {"fb":"판 완성 재도전 완료\n\n되감기 0번 ★3 · 1번 ★2 · 2번 이상 ★1\n\n별은 이번 시도의 되감기 수로 정해요\n\n연속 1일째예요","sum":"★★★ 되감기 0번 → 별 3개\n열쇠 방울: 2번째 방울 (마름모)","next":"다음 판"}
+share D2 (S key) {"box":"덧칠 순서+ 10회 ★★★ 연속 1일\n◆◆◆◆◆◇ ✕\n◆◆◆◆◆◆ ✓","msg":"복사했어요. 원하는 곳에 붙여 넣으세요"}
+after N scr-ad
+next board scr-play ["2026-12-08","2026-12-10"]
+giveup confirm 이 판을 끝낼까요? / 끝내면 이 판을 실패로 기록해요. 재도전은 할 수 있어요 / 끝내기 / 계속하기
+giveup fail 이 판을 끝냈어요 / 재도전 / 여분 잉크 3개로 처음부터 / 정답 보기 / 정답을 보면 이 판은 '정답 열람'으로 남아요
+answer replay 정답 순서 · 재생 2/6 / 정답 열람으로 기록했어요 / 건너뛰기
+after replay 이 판을 끝냈어요 / 재도전 / 여분 잉크 3개로 처음부터
+past clear {"fb":"판 완성 정답 열람\n\n되감기 0번 ★3 · 1번 ★2 · 2번 이상 ★1\n\n정답을 본 판이라 별을 저장하지 않아요","sum":"★★★ 되감기 0번 → 별 3개\n열쇠 방울: 마지막으로 자리가 정해진 방울","next":"지도로 가기"}
+map end {"streak":"연속 1일","nodes":["clear:입문 입문 완료","clear:12월 8일 ★★☆","clear:12월 9일 정답 열람","clear:12월 10일오늘 ★★★","locked:12월 11일 잠김","locked:12월 12일 잠김","locked:12월 13일 잠김","locked:12월 14일 잠김"]}
+locked note 내일 열려요
+AD LOG [{"at":"map","key":"2026-12-08","ad":false,"why":"first-after-intro"},{"at":"map","key":"2026-12-10","ad":true},{"at":"next","key":"2026-12-09","ad":true},{"at":"map","key":"2026-12-08","ad":true}]
+MEASURE settings 1280 {"n":8,"minW":44,"minH":44,"small":[],"sw":1280,"iw":1280}
+settings {"sound":false,"reduce":true,"lang":"en","letters":false} inert true
+focus trapped true
+focus after close Open settings
+EN texts Progress map
+Tint Order+
+1-day streak
+Tutorial
+Tutorial done
+Dec 8
+★★☆
+Dec 9
+Answer viewed
+Dec 10Today
+★★★
+Dec 11
+Locked
+Dec 12
+Locked
+Dec 13
+Locked
+Dec 14
+Locked
+
+Today's board is done. A new one ope
+M with letters off → screen scr-play
+chain screen scr-ctrl Chain Bloom
+Chain Bloom mode
+
+Tap an empty cell once to drop ink
+
+Beads the ink touches burst and set off the next
+
+Tries left: 3
+
+Bead symbols
+
+Tapped cell: cr
+MEASURE chain 1280 {"n":38,"minW":44,"minH":44,"small":[],"sw":1280,"iw":1280}
+bead tap That cell has a bead. Tap an empty cell
+preview tap Tap again to drop | Tries left: 3
+miss Beads not reached: 4. See the dashed ones  | Tries left: 2
+win Solved on try 2★★☆ Try 2 → Stars: 2Try 1 ★3 · Try 2 ★2 · Try 3 ★1 | Solved on try 2 · Chain: 4 chainKey {"stars":2,"tries":2}
+main store unchanged by chain (days/streak) true
+chain has map/share/back {"map":false,"share":false,"back":false}
+MEASURE peel 360x640 {"n":18,"minW":44,"minH":44,"small":[],"sw":360,"iw":360}
+touch peel 맨 위 방울을 눌러 벗기세요 십자가 온전히 보이는 색이 맨 위예요
+skip confirm 입문을 건너뛸까요?
+
+규칙은 ? 버튼에서 언제든 다시 볼 수 있어요
+
+건너뛰기
+입문 계속
+skip →  scr-map
+MEASURE map 360x640 {"n":10,"minW":44,"minH":44,"small":[],"sw":360,"iw":360}
+map today btn in view {"top":574,"bottom":626,"vh":640}
+360 first day scr-play [{"at":"map","key":"2026-12-08","ad":false,"why":"first-after-intro"}]
+MEASURE play 360x640 {"n":35,"minW":44,"minH":44,"small":[],"sw":360,"iw":360}
+360x640 preview confirm in view {"top":224.5,"bottom":268.5,"vh":640,"fb":"4번째 방울부터 1개를 칩으로 돌려요\n\n한 번 더 눌러 되감으세요 · 여분 잉크 3 → 2\n\n되감기\n취소"}
+360x640 clear {"next":[576,628],"vh":640,"gap":12,"sw":360,"sum":"★★☆ 되감기 1번 → 별 2개\n열쇠 방울: 마지막으로 자리가 정해진 방울"}
+MEASURE clear 360x640 {"n":34,"minW":44,"minH":44,"small":[],"sw":360,"iw":360}
+MEASURE map 360x640 end {"n":9,"minW":44,"minH":44,"small":[],"sw":360,"iw":360}
+MEASURE settings 360x640 {"n":8,"minW":44,"minH":44,"small":[],"sw":360,"iw":360}
+MEASURE chain 360x640 {"n":38,"minW":44,"minH":44,"small":[],"sw":360,"iw":360}
+MEASURE peel 360x740 {"n":18,"minW":44,"minH":44,"small":[],"sw":360,"iw":360}
+MEASURE map 360x740 {"n":10,"minW":44,"minH":44,"small":[],"sw":360,"iw":360}
+MEASURE play 360x740 {"n":35,"minW":44,"minH":44,"small":[],"sw":360,"iw":360}
+360x740 clear {"next":[676,728],"vh":740,"gap":12,"sw":360}
+MEASURE clear 360x740 {"n":34,"minW":44,"minH":44,"small":[],"sw":360,"iw":360}
+noaudio AC undefined scr-map
+noaudio screen scr-play ★★★ 되감기 0번 → 별 3개
+열쇠 방울: 마지막으로 자리가 정해진 방울
+noaudio clear ★★★ 되감기 0번 → 별 3개
+열쇠 방울: 마지막으로 자리가 정해진 방울
+storage blocked {"bar":"기록을 저장할 수 없어요. 브라우저에서 사이트 데이터를 허용하세요 · 창을 닫으면 진행이 사라져요","hidden":false,"err":"err_save","screen":"scr-peel"}
+EXCEPTIONS 0 []
+CONSOLE_ERRORS 0 LOG_ERRORS 0 []
+REQUESTS 9 {"http://127.0.0.1:8805/50_uiux/lead-2/members/04_prototype.html?fresh=1":2,"http://127.0.0.1:8805/50_uiux/lead-2/members/04_prototype.html":5,"http://127.0.0.1:8805/50_uiux/lead-2/members/04_prototype.html?arm=chain":2} NON_LOCAL 0
+STR_KEYS 226 {"k03":184,"x03":30,"proto":12} USED_KEYS 189 {"k03":151,"x03":27,"proto":11} USED_PROTO ["proto_ad_tag","proto_test","proto_day_skip","proto_keys_more","proto_peel_lives","proto_today","proto_ad_count","proto_cb_lg_k","proto_cb_lg_R","proto_cb_lg_B","proto_cb_lg_Y"]

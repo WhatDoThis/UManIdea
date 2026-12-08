@@ -1,0 +1,44 @@
+segments=47 scored=36 in_scored_segments: SRC=0 JS=5 DOC=7
+  span1to4 S1 P1a  19:46:15~19:47:44 89s
+  span1to4 S1 P2   19:49:39~19:53:24 225s
+  span1to4 S1 P3   19:49:08~19:53:19 251s
+  span1to4 S1 P4   19:49:18~19:50:36 78s
+  span1to4 S2 P1a  19:48:44~19:49:42 58s
+  span1to4 S2 P2   19:54:23~19:55:32 69s
+  span1to4 S2 P3   19:54:21~19:55:29 68s
+  span1to4 S2 P4   19:51:37~19:52:43 66s
+P1a  calls=233 19:42:55~19:52:18 last_scored_save=19:50:15 DOC=2 DOM=12 ENV=10 OTHER=24 PLAY=120 SAVE=10 SHOT=53 WRITE=2
+P1r  calls=144 20:01:05~20:07:51 last_scored_save=20:05:38 DOC=4 DOM=18 ENV=10 OTHER=18 PLAY=52 SAVE=8 SHOT=33 WRITE=1
+P2   calls=180 19:43:43~19:58:39 last_scored_save=19:56:09 DOC=2 DOM=22 ENV=13 OTHER=8 PLAY=96 SAVE=20 SHOT=16 SRC=1 WRITE=2
+P3   calls=349 19:43:51~19:59:20 last_scored_save=19:56:05 DOC=3 DOM=48 ENV=14 OTHER=34 PLAY=154 SAVE=12 SHOT=80 SRC=2 WRITE=2
+P4   calls=116 19:44:05~19:56:01 last_scored_save=19:53:24 DOC=2 DOM=4 ENV=13 JS=6 OTHER=14 PLAY=55 SAVE=11 SHOT=9 SRC=1 WRITE=1
+V5   calls=  9 20:01:04~20:03:20 last_scored_save=- DOC=6 OTHER=2 WRITE=1
+  access P1a  #1   19:42:55 DOC 전
+  access P1a  #2   19:42:57 DOC 전
+  access P1r  #1   20:01:05 DOC 전
+  access P1r  #2   20:01:06 DOC 전
+  access P1r  #3   20:01:07 DOC 전
+  access P1r  #142 20:06:12 DOC 후
+  access P2   #1   19:43:43 DOC 전
+  access P2   #2   19:43:44 DOC 전
+  access P2   #176 19:56:31 SRC 후
+  access P3   #1   19:43:51 DOC 전
+  access P3   #2   19:43:53 DOC 전
+  access P3   #3   19:43:55 DOC 전
+  access P3   #344 19:56:36 SRC 후
+  access P3   #345 19:56:41 SRC 후
+  access P4   #1   19:44:05 DOC 전
+  access P4   #2   19:44:07 DOC 전
+  access P4   #58  19:49:12 JS  전
+  access P4   #59  19:49:15 JS  전
+  access P4   #85  19:51:26 JS  전
+  access P4   #87  19:51:31 JS  전
+  access P4   #88  19:51:35 JS  전
+  access P4   #110 19:53:26 JS  후
+  access P4   #114 19:53:36 SRC 후
+  access V5   #2   20:01:06 DOC 후
+  access V5   #3   20:01:07 DOC 후
+  access V5   #4   20:01:10 DOC 후
+  access V5   #5   20:01:12 DOC 후
+  access V5   #6   20:01:15 DOC 후
+  access V5   #7   20:01:17 DOC 후

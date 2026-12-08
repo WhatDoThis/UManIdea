@@ -1,0 +1,2 @@
+v1 individual P1 #2 P2 #4 P3 #4 P4 #2 -> mean #5 majority #5 worst #2
+v2 individual P1 #2 P2 #5 P3 #5 P4 #2 -> mean #5 majority #5 worst #2

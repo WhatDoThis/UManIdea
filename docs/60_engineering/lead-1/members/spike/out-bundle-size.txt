@@ -1,0 +1,17 @@
+# bundle-size  node v24.11.1  gzip level 9 / brotli quality 11
+항목	원본(B)	gzip(B)	brotli(B)
+engine/overpaint-engine.js	30310	9249	8061
+engine/symbols.js	2445	1359	1148
+engine/mix-engine.js	15809	5551	4823
+engine/dye-engine.js	10232	3586	3113
+채택 엔진 합계 (overpaint-engine + symbols)	32756	10336	9022
+[단순 제거] engine/overpaint-engine.js	23803	7123	6208
+[단순 제거] engine/symbols.js	1619	840	722
+[단순 제거] 채택 엔진 합계	25423	7758	6807
+prototypes/overpaint-order.html (단일 파일 화면 전체)	73269	22136	18996
+boards/daily_2027.json (365판)	110036	17382	13817
+boards/daily_2028.json (366판)	110347	17459	13892
+boards/campaign_v1.json (60판)	17241	3219	2522
+단순 제거본 동작 대조: LEVELS 13 / 13 판 verifyBoard·answerOf 일치
+외부 의존: engine 4개 파일 require( 전체 = 2 / 주석 제거 후 = 0, import 문(주석 제거 후) = 0
+참고 daily_2027 gzip: level 6(기본) = 18137 / level 9 = 17382

@@ -1,0 +1,9 @@
+# InkGrid 전체 @Test 계수 (2026-12-08, Git Bash, 작업 폴더 C:/Project/InkGrid, 읽기만, 검수 2회차 Q5 ④)
+$ grep -r -l "@Test" --include=*.kt . | wc -l
+32
+$ grep -r -o "@Test" --include=*.kt . | wc -l
+103
+$ 폴더별 (grep -r -o "@Test" --include=*.kt . | cut -d/ -f2 | sort | uniq -c)
+     42 app
+     48 core-domain
+     13 tools

@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "overpaint-pack-v2.schema.json",
+  "title": "덧칠 순서+ 판 묶음 v2 (mode 분기)",
+  "type": "object",
+  "required": ["format", "schema_version", "mode", "kind", "content_sha256", "boards"],
+  "properties": {
+    "format": { "enum": ["overpaint-boards-v1"] },
+    "schema_version": { "const": 2 },
+    "mode": { "enum": ["overpaint", "chain"] },
+    "content_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "boards": { "type": "array", "minItems": 1 }
+  },
+  "if": { "properties": { "mode": { "const": "overpaint" } }, "required": ["mode"] },
+  "then": { "$ref": "#/$defs/overpaintPack" },
+  "else": { "$ref": "#/$defs/chainPack" },
+  "$defs": {
+    "overpaintPack": {
+      "required": ["kind", "colors", "blank", "shape", "generator"],
+      "properties": {
+        "kind": { "enum": ["daily", "campaign", "tutorial"] },
+        "year": { "type": "integer", "minimum": 2027 },
+        "colors": { "const": "RBYGPO" },
+        "blank": { "const": "." },
+        "shape": { "enum": ["cross"] },
+        "answer_format": { "type": "string" },
+        "generator": {
+          "type": "object", "required": ["tool", "version", "criteria"],
+          "properties": { "tool": { "type": "string" }, "version": { "type": "string" }, "criteria": { "type": "string" } }
+        },
+        "boards": { "items": { "$ref": "#/$defs/board" } }
+      }
+    },
+    "chainPack": {
+      "required": ["kind", "colors", "shape"],
+      "properties": {
+        "kind": { "const": "chain" },
+        "colors": { "const": "RBYG" },
+        "shape": { "const": "per_color" },
+        "generator": {
+          "type": "object", "required": ["tool", "version"],
+          "properties": { "tool": { "const": "hand" }, "version": { "type": "string" } }
+        },
+        "boards": { "maxItems": 12, "items": { "$ref": "#/$defs/chainBoard" } }
+      }
+    },
+    "board": {
+      "type": "object",
+      "required": ["id", "n", "k", "S", "target", "answer", "m", "seed", "serial", "aha_color", "aha_cells", "aha_rule"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^(D\\d{4}-\\d{2}-\\d{2}|C\\d{2,3}|T\\d{2})$" },
+        "n": { "type": "integer", "minimum": 3, "maximum": 6 },
+        "k": { "type": "integer", "minimum": 1, "maximum": 6 },
+        "S": { "type": ["integer", "null"], "minimum": 1, "maximum": 3 },
+        "target": { "type": "string", "pattern": "^[RBYGPO.]{9,36}$" },
+        "answer": { "type": "string", "pattern": "^([RBYGPO][1-6][1-6])( [RBYGPO][1-6][1-6]){0,5}$" },
+        "seed": { "type": ["integer", "null"] },
+        "serial": { "type": "integer", "minimum": 1 },
+        "date": { "type": "string", "format": "date" },
+        "weekday": { "enum": ["월", "화", "수", "목", "금", "토", "일"] },
+        "spec": { "enum": ["월·화", "수·목", "금", "토", "일"] },
+        "stage": { "type": "integer", "minimum": 0 },
+        "learn": { "type": "string" },
+        "m": { "$ref": "#/$defs/difficulty" },
+        "aha_color": { "enum": ["R", "B", "Y", "G", "P", "O"] },
+        "aha_cells": { "type": "array", "minItems": 1, "items": { "type": "integer", "minimum": 0, "maximum": 35 } },
+        "aha_rule": { "enum": ["순서", "마지막 확정"] }
+      },
+      "allOf": [
+        { "if": { "properties": { "id": { "pattern": "^D" } } }, "then": { "required": ["date", "weekday", "spec"] } },
+        { "if": { "properties": { "id": { "pattern": "^C" } } }, "then": { "required": ["stage", "learn"] } }
+      ]
+    },
+    "difficulty": {
+      "type": "object",
+      "required": ["need", "depth", "cover", "steps", "contra", "min_vis", "pairs", "sig", "prof"],
+      "properties": {
+        "need": { "type": "integer", "minimum": 0 }, "depth": { "type": "integer", "minimum": 1 },
+        "cover": { "type": "integer" }, "steps": { "type": "integer" }, "contra": { "type": "integer" },
+        "min_vis": { "type": "integer" }, "pairs": { "type": "integer" }, "sig": { "type": "integer" },
+        "prof": { "type": "array", "items": { "type": "integer" }, "minItems": 4, "maxItems": 4 },
+        "keystone": { "enum": [0, 1] }, "guess": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "chainBoard": {
+      "type": "object",
+      "required": ["id", "n", "blobs", "tries", "tap", "m", "goal_key", "tip_key"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^B\\d{2}$" },
+        "n": { "const": 6 },
+        "blobs": { "type": "array", "minItems": 1, "maxItems": 12,
+          "items": { "type": "array", "minItems": 3, "prefixItems": [
+            { "type": "integer", "minimum": 0, "maximum": 5 },
+            { "type": "integer", "minimum": 0, "maximum": 5 },
+            { "enum": ["R", "B", "Y", "G"] } ], "items": false } },
+        "tries": { "type": "integer", "minimum": 1, "maximum": 3 },
+        "tap": { "type": "array", "minItems": 2, "prefixItems": [
+            { "type": "integer", "minimum": 0, "maximum": 5 },
+            { "type": "integer", "minimum": 0, "maximum": 5 } ], "items": false },
+        "m": { "type": "object", "required": ["chain_len", "solutions"],
+          "properties": { "chain_len": { "type": "integer", "minimum": 1 },
+                          "solutions": { "type": "integer", "minimum": 1 } } },
+        "goal_key": { "type": "string", "pattern": "^chain\\.goal\\.B\\d{2}$" },
+        "tip_key": { "type": "string", "pattern": "^chain\\.tip\\.B\\d{2}$" }
+      }
+    }
+  }
+}

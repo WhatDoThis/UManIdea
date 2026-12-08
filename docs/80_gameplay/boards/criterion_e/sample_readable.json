@@ -1,0 +1,1508 @@
+{
+ "format": "overpaint-boards-v1",
+ "colors": "RBYGPO",
+ "blank": ".",
+ "shape": "cross",
+ "answer_format": "색 글자 + 행 + 열(1부터), 떨어뜨리는 순서대로. 정답 한 예(결과판 일치 판정)",
+ "note": "예시: 요일 사양별 8판(2027년 첫 8주) + 캠페인 1~12번. 원본은 압축 JSON 3종",
+ "daily": [
+  {
+   "id": "D2027-01-04",
+   "n": 5,
+   "k": 4,
+   "S": 3,
+   "target": "........BG..BGGY..BGYY.RR",
+   "answer": "B34 R55 G35 Y51",
+   "m": {
+    "need": 0,
+    "depth": 2,
+    "cover": 12,
+    "steps": 5,
+    "contra": 0,
+    "min_vis": 2,
+    "pairs": 2,
+    "sig": 68,
+    "prof": [
+     1,
+     0,
+     0,
+     0
+    ]
+   },
+   "seed": 20262027,
+   "serial": 1,
+   "date": "2027-01-04",
+   "weekday": "월",
+   "spec": "월·화"
+  },
+  {
+   "id": "D2027-01-05",
+   "n": 5,
+   "k": 4,
+   "S": 3,
+   "target": "...........BY..BBBY.GBR..",
+   "answer": "Y43 R52 G51 B42",
+   "m": {
+    "need": 0,
+    "depth": 3,
+    "cover": 9,
+    "steps": 10,
+    "contra": 0,
+    "min_vis": 1,
+    "pairs": 5,
+    "sig": 2204,
+    "prof": [
+     1,
+     1,
+     0,
+     0
+    ]
+   },
+   "seed": 20262027,
+   "serial": 59,
+   "date": "2027-01-05",
+   "weekday": "화",
+   "spec": "월·화"
+  },
+  {
+   "id": "D2027-01-11",
+   "n": 5,
+   "k": 4,
+   "S": 3,
+   "target": "..B...YBB.RGY..RRG..RG...",
+   "answer": "B23 Y32 G42 R41",
+   "m": {
+    "need": 0,
+    "depth": 3,
+    "cover": 12,
+    "steps": 5,
+    "contra": 0,
+    "min_vis": 2,
+    "pairs": 4,
+    "sig": 394,
+    "prof": [
+     0,
+     1,
+     0,
+     0
+    ]
+   },
+   "seed": 20262027,
+   "serial": 60,
+   "date": "2027-01-11",
+   "weekday": "월",
+   "spec": "월·화"
+  },
+  {
+   "id": "D2027-01-12",
+   "n": 5,
+   "k": 4,
+   "S": 3,
+   "target": "R.YGGRYYYGR.YB...........",
+   "answer": "R21 B24 G15 Y23",
+   "m": {
+    "need": 0,
+    "depth": 2,
+    "cover": 12,
+    "steps": 8,
+    "contra": 0,
+    "min_vis": 1,
+    "pairs": 3,
+    "sig": 76,
+    "prof": [
+     1,
+     0,
+     0,
+     0
+    ]
+   },
+   "seed": 20262027,
+   "serial": 62,
+   "date": "2027-01-12",
+   "weekday": "화",
+   "spec": "월·화"
+  },
+  {
+   "id": "D2027-01-18",
+   "n": 5,
+   "k": 4,
+   "S": 3,
+   "target": "RRR.G.R.YG..YYY.B.Y.BBB..",
+   "answer": "B52 G25 R12 Y34",
+   "m": {
+    "need": 0,
+    "depth": 2,
+    "cover": 15,
+    "steps": 5,
+    "contra": 0,
+    "min_vis": 2,
+    "pairs": 1,
+    "sig": 2,
+    "prof": [
+     1,
+     0,
+     0,
+     0
+    ]
+   },
+   "seed": 20262027,
+   "serial": 66,
+   "date": "2027-01-18",
+   "weekday": "월",
+   "spec": "월·화"
+  },
+  {
+   "id": "D2027-01-19",
+   "n": 5,
+   "k": 4,
+   "S": 3,
+   "target": ".......R...RRR..YRGB..GBB",
+   "answer": "Y43 G54 B55 R33",
+   "m": {
+    "need": 0,
+    "depth": 2,
+    "cover": 11,
+    "steps": 9,
+    "contra": 0,
+    "min_vis": 1,
+    "pairs": 3,
+    "sig": 74,
+    "prof": [
+     1,
+     1,
+     0,
+     0
+    ]
+   },
+   "seed": 20262027,
+   "serial": 114,
+   "date": "2027-01-19",
+   "weekday": "화",
+   "spec": "월·화"
+  },
+  {
+   "id": "D2027-01-25",
+   "n": 5,
+   "k": 4,
+   "S": 3,
+   "target": "..BY..BBBY..BY....GR..GRR",
+   "answer": "G54 Y24 R55 B23",
+   "m": {
+    "need": 0,
+    "depth": 2,
+    "cover": 13,
+    "steps": 5,
+    "contra": 0,
+    "min_vis": 2,
+    "pairs": 2,
+    "sig": 72,
+    "prof": [
+     1,
+     0,
+     0,
+     0
+    ]
+   },
+   "seed": 20262027,
+   "serial": 116,
+   "date": "2027-01-25",
+   "weekday": "월",
+   "spec": "월·화"
+  },
+  {
+   "id": "D2027-01-26",
+   "n": 5,
+   "k": 4,
+   "S": 3,
+   "target": ".............GRB.GRRBB.YR",
+   "answer": "G44 Y55 R45 B51",
+   "m": {
+    "need": 0,
+    "depth": 3,
+    "cover": 10,
+    "steps": 8,
+    "contra": 0,
+    "min_vis": 1,
+    "pairs": 3,
+    "sig": 70,
+    "prof": [
+     1,
+     1,
+     0,
+     0
+    ]
+   },
+   "seed": 20262027,
+   "serial": 192,
+   "date": "2027-01-26",
+   "weekday": "화",
+   "spec": "월·화"
+  },
+  {
+   "id": "D2027-01-06",
+   "n": 6,
+   "k": 6,
+   "S": 3,
+   "target": "RRR...YR.B....BBB...OBO..P.OG.PPPGGG",
+   "answer": "G65 O44 Y11 B34 P62 R12",
+   "m": {
+    "need": 0,
+    "depth": 2,
+    "cover": 21,
+    "steps": 9,
+    "contra": 0,
+    "min_vis": 1,
+    "pairs": 2,
+    "sig": 264,
+    "prof": [
+     1,
+     0,
+     0,
+     0
+    ]
+   },
+   "seed": 20262028,
+   "serial": 1,
+   "date": "2027-01-06",
+   "weekday": "수",
+   "spec": "수·목"
+  },
+  {
+   "id": "D2027-01-07",
+   "n": 6,
+   "k": 6,
+   "S": 3,
+   "target": "PP..BBPY...BROYG..RRGGG.R..G........",
+   "answer": "G44 B16 Y32 O31 P11 R41",
+   "m": {
+    "need": 0,
+    "depth": 3,
+    "cover": 18,
+    "steps": 11,
+    "contra": 0,
+    "min_vis": 1,
+    "pairs": 4,
+    "sig": 332,
+    "prof": [
+     1,
+     1,
+     0,
+     0
+    ]
+   },
+   "seed": 20262028,
+   "serial": 46,
+   "date": "2027-01-07",
+   "weekday": "목",
+   "spec": "수·목"
+  },
+  {
+   "id": "D2027-01-13",
+   "n": 6,
+   "k": 6,
+   "S": 3,
+   "target": "BY...PGBR.PPGG...PG.....O.....OO....",
+   "answer": "R22 Y11 P26 B21 G31 O61",
+   "m": {
+    "need": 0,
+    "depth": 4,
+    "cover": 15,
+    "steps": 14,
+    "contra": 0,
+    "min_vis": 1,
+    "pairs": 6,
+    "sig": 33550,
+    "prof": [
+     1,
+     1,
+     0,
+     0
+    ]
+   },
+   "seed": 20262028,
+   "serial": 56,
+   "date": "2027-01-13",
+   "weekday": "수",
+   "spec": "수·목"
+  },
+  {
+   "id": "D2027-01-14",
+   "n": 6,
+   "k": 6,
+   "S": 3,
+   "target": ".B..GGBBB.RG.B.RRR....R.Y.PO..YYPPO.",
+   "answer": "O64 P63 Y61 B22 R35 G16",
+   "m": {
+    "need": 0,
+    "depth": 2,
+    "cover": 21,
+    "steps": 7,
+    "contra": 0,
+    "min_vis": 2,
+    "pairs": 2,
+    "sig": 68,
+    "prof": [
+     1,
+     0,
+     0,
+     0
+    ]
+   },
+   "seed": 20262028,
+   "serial": 59,
+   "date": "2027-01-14",
+   "weekday": "목",
+   "spec": "수·목"
+  },
+  {
+   "id": "D2027-01-20",
+   "n": 6,
+   "k": 6,
+   "S": 3,
+   "target": "....GGO....BYO..BBPY...BPP.R..P.RRR.",
+   "answer": "G16 B36 O31 Y41 P51 R64",
+   "m": {
+    "need": 0,
+    "depth": 3,
+    "cover": 18,
+    "steps": 9,
+    "contra": 0,
+    "min_vis": 2,
+    "pairs": 4,
+    "sig": 33552,
+    "prof": [
+     1,
+     0,
+     0,
+     0
+    ]
+   },
+   "seed": 20262028,
+   "serial": 60,
+   "date": "2027-01-20",
+   "weekday": "수",
+   "spec": "수·목"
+  },
+  {
+   "id": "D2027-01-21",
+   "n": 6,
+   "k": 6,
+   "S": 3,
+   "target": ".YYY....Y.........O..R.GOBPRGGBPPP.G",
+   "answer": "R54 Y13 G56 O51 B62 P63",
+   "m": {
+    "need": 0,
+    "depth": 2,
+    "cover": 18,
+    "steps": 9,
+    "contra": 0,
+    "min_vis": 2,
+    "pairs": 4,
+    "sig": 5640,
+    "prof": [
+     1,
+     1,
+     0,
+     0
+    ]
+   },
+   "seed": 20262028,
+   "serial": 171,
+   "date": "2027-01-21",
+   "weekday": "목",
+   "spec": "수·목"
+  },
+  {
+   "id": "D2027-01-27",
+   "n": 6,
+   "k": 6,
+   "S": 3,
+   "target": "GGBBB..Y.B..YYYO...YORO.PPRRR..P.R..",
+   "answer": "P52 G12 O44 Y32 R54 B14",
+   "m": {
+    "need": 0,
+    "depth": 2,
+    "cover": 22,
+    "steps": 7,
+    "contra": 0,
+    "min_vis": 2,
+    "pairs": 5,
+    "sig": 34352,
+    "prof": [
+     1,
+     0,
+     0,
+     0
+    ]
+   },
+   "seed": 20262028,
+   "serial": 173,
+   "date": "2027-01-27",
+   "weekday": "수",
+   "spec": "수·목"
+  },
+  {
+   "id": "D2027-01-28",
+   "n": 6,
+   "k": 6,
+   "S": 3,
+   "target": ".RYYYO..RYPO....PBG.....GG....G.....",
+   "answer": "B26 R13 G51 P25 O16 Y14",
+   "m": {
+    "need": 0,
+    "depth": 3,
+    "cover": 15,
+    "steps": 12,
+    "contra": 0,
+    "min_vis": 1,
+    "pairs": 6,
+    "sig": 853010,
+    "prof": [
+     1,
+     1,
+     0,
+     0
+    ]
+   },
+   "seed": 20262028,
+   "serial": 187,
+   "date": "2027-01-28",
+   "weekday": "목",
+   "spec": "수·목"
+  },
+  {
+   "id": "D2027-01-01",
+   "n": 5,
+   "k": 6,
+   "S": 2,
+   "target": "YYPBBGOOB.GGRR.G.R.......",
+   "answer": "B14 R33 P12 O22 Y11 G31",
+   "m": {
+    "need": 3,
+    "depth": 3,
+    "cover": 15,
+    "steps": 11,
+    "contra": 3,
+    "min_vis": 1,
+    "pairs": 8,
+    "sig": 25307658,
+    "prof": [
+     0,
+     1,
+     3,
+     0
+    ]
+   },
+   "seed": 20262029,
+   "serial": 13,
+   "date": "2027-01-01",
+   "weekday": "금",
+   "spec": "금"
+  },
+  {
+   "id": "D2027-01-08",
+   "n": 5,
+   "k": 6,
+   "S": 2,
+   "target": ".YYYR.BY.OBBBOOPB..OPGG..",
+   "answer": "G52 R15 O35 Y13 P41 B32",
+   "m": {
+    "need": 1,
+    "depth": 3,
+    "cover": 18,
+    "steps": 10,
+    "contra": 1,
+    "min_vis": 1,
+    "pairs": 5,
+    "sig": 33584,
+    "prof": [
+     1,
+     0,
+     1,
+     0
+    ]
+   },
+   "seed": 20262029,
+   "serial": 86,
+   "date": "2027-01-08",
+   "weekday": "금",
+   "spec": "금"
+  },
+  {
+   "id": "D2027-01-15",
+   "n": 5,
+   "k": 6,
+   "S": 2,
+   "target": ".GGGPRBGBPRRBOOY...OYY...",
+   "answer": "R31 Y51 O35 B23 P15 G13",
+   "m": {
+    "need": 1,
+    "depth": 2,
+    "cover": 18,
+    "steps": 7,
+    "contra": 1,
+    "min_vis": 2,
+    "pairs": 4,
+    "sig": 329744,
+    "prof": [
+     0,
+     0,
+     1,
+     0
+    ]
+   },
+   "seed": 20262029,
+   "serial": 89,
+   "date": "2027-01-15",
+   "weekday": "금",
+   "spec": "금"
+  },
+  {
+   "id": "D2027-01-22",
+   "n": 5,
+   "k": 6,
+   "S": 2,
+   "target": "...PP.YRRPYYYBO.Y.OO..GGO",
+   "answer": "R24 Y32 B35 P15 G54 O45",
+   "m": {
+    "need": 1,
+    "depth": 3,
+    "cover": 17,
+    "steps": 12,
+    "contra": 1,
+    "min_vis": 1,
+    "pairs": 5,
+    "sig": 33880,
+    "prof": [
+     1,
+     1,
+     1,
+     0
+    ]
+   },
+   "seed": 20262029,
+   "serial": 96,
+   "date": "2027-01-22",
+   "weekday": "금",
+   "spec": "금"
+  },
+  {
+   "id": "D2027-01-29",
+   "n": 5,
+   "k": 6,
+   "S": 2,
+   "target": "...G..YGGGYYPGOBPPOOBBRRO",
+   "answer": "Y32 P43 R54 B51 O45 G24",
+   "m": {
+    "need": 1,
+    "depth": 3,
+    "cover": 20,
+    "steps": 7,
+    "contra": 1,
+    "min_vis": 2,
+    "pairs": 4,
+    "sig": 4618,
+    "prof": [
+     0,
+     0,
+     1,
+     0
+    ]
+   },
+   "seed": 20262029,
+   "serial": 99,
+   "date": "2027-01-29",
+   "weekday": "금",
+   "spec": "금"
+  },
+  {
+   "id": "D2027-02-05",
+   "n": 5,
+   "k": 6,
+   "S": 2,
+   "target": ".Y...YGY.PGGGPBOGRBBOR..B",
+   "answer": "R42 P35 O41 B45 Y22 G32",
+   "m": {
+    "need": 1,
+    "depth": 3,
+    "cover": 18,
+    "steps": 9,
+    "contra": 1,
+    "min_vis": 2,
+    "pairs": 5,
+    "sig": 4261152,
+    "prof": [
+     1,
+     0,
+     1,
+     0
+    ]
+   },
+   "seed": 20262029,
+   "serial": 182,
+   "date": "2027-02-05",
+   "weekday": "금",
+   "spec": "금"
+  },
+  {
+   "id": "D2027-02-12",
+   "n": 5,
+   "k": 6,
+   "S": 2,
+   "target": "RR.OOPY..OPGY..GGGB..GBBB",
+   "answer": "Y32 R11 P31 O15 B54 G42",
+   "m": {
+    "need": 1,
+    "depth": 3,
+    "cover": 18,
+    "steps": 9,
+    "contra": 1,
+    "min_vis": 2,
+    "pairs": 4,
+    "sig": 4680,
+    "prof": [
+     1,
+     0,
+     1,
+     0
+    ]
+   },
+   "seed": 20262029,
+   "serial": 194,
+   "date": "2027-02-12",
+   "weekday": "금",
+   "spec": "금"
+  },
+  {
+   "id": "D2027-02-19",
+   "n": 5,
+   "k": 6,
+   "S": 2,
+   "target": "..G..RGGG.RRGO.PBOYOBBYYY",
+   "answer": "G23 R31 O44 P51 B52 Y54",
+   "m": {
+    "need": 1,
+    "depth": 2,
+    "cover": 19,
+    "steps": 9,
+    "contra": 2,
+    "min_vis": 1,
+    "pairs": 4,
+    "sig": 295952,
+    "prof": [
+     0,
+     1,
+     2,
+     0
+    ]
+   },
+   "seed": 20262029,
+   "serial": 195,
+   "date": "2027-02-19",
+   "weekday": "금",
+   "spec": "금"
+  },
+  {
+   "id": "D2027-01-02",
+   "n": 5,
+   "k": 6,
+   "S": 2,
+   "target": ".PBBRPPPYR.POYG..OGG....G",
+   "answer": "O33 Y24 G45 R15 B13 P22",
+   "m": {
+    "need": 3,
+    "depth": 4,
+    "cover": 17,
+    "steps": 10,
+    "contra": 3,
+    "min_vis": 2,
+    "pairs": 7,
+    "sig": 337488,
+    "prof": [
+     1,
+     0,
+     3,
+     0
+    ]
+   },
+   "seed": 20262030,
+   "serial": 62,
+   "date": "2027-01-02",
+   "weekday": "토",
+   "spec": "토"
+  },
+  {
+   "id": "D2027-01-09",
+   "n": 5,
+   "k": 6,
+   "S": 2,
+   "target": ".......Y..ORPY.OORPGOBBGG",
+   "answer": "G55 Y33 P43 R42 B52 O41",
+   "m": {
+    "need": 1,
+    "depth": 4,
+    "cover": 15,
+    "steps": 10,
+    "contra": 1,
+    "min_vis": 2,
+    "pairs": 8,
+    "sig": 853270,
+    "prof": [
+     1,
+     1,
+     1,
+     0
+    ]
+   },
+   "seed": 20262030,
+   "serial": 638,
+   "date": "2027-01-09",
+   "weekday": "토",
+   "spec": "토"
+  },
+  {
+   "id": "D2027-01-16",
+   "n": 5,
+   "k": 6,
+   "S": 2,
+   "target": ".O...OBO..YGB.RGPGRRPPP.R",
+   "answer": "O22 B32 Y41 G42 P52 R45",
+   "m": {
+    "need": 1,
+    "depth": 4,
+    "cover": 17,
+    "steps": 10,
+    "contra": 1,
+    "min_vis": 1,
+    "pairs": 8,
+    "sig": 857424,
+    "prof": [
+     1,
+     1,
+     1,
+     1
+    ]
+   },
+   "seed": 20262030,
+   "serial": 1458,
+   "date": "2027-01-16",
+   "weekday": "토",
+   "spec": "토"
+  },
+  {
+   "id": "D2027-01-23",
+   "n": 5,
+   "k": 6,
+   "S": 2,
+   "target": "OOO..YPBR.YYGB.YGGG...G..",
+   "answer": "R23 O12 P32 B33 G43 Y31",
+   "m": {
+    "need": 1,
+    "depth": 4,
+    "cover": 16,
+    "steps": 15,
+    "contra": 2,
+    "min_vis": 1,
+    "pairs": 9,
+    "sig": 375856,
+    "prof": [
+     1,
+     1,
+     2,
+     0
+    ]
+   },
+   "seed": 20262030,
+   "serial": 1466,
+   "date": "2027-01-23",
+   "weekday": "토",
+   "spec": "토"
+  },
+  {
+   "id": "D2027-01-30",
+   "n": 5,
+   "k": 6,
+   "S": 2,
+   "target": "GGG...G.P...PPRBOORRBBYYR",
+   "answer": "O43 Y54 B51 G12 P34 R45",
+   "m": {
+    "need": 1,
+    "depth": 4,
+    "cover": 18,
+    "steps": 8,
+    "contra": 1,
+    "min_vis": 2,
+    "pairs": 5,
+    "sig": 33294,
+    "prof": [
+     1,
+     0,
+     1,
+     0
+    ]
+   },
+   "seed": 20262030,
+   "serial": 1780,
+   "date": "2027-01-30",
+   "weekday": "토",
+   "spec": "토"
+  },
+  {
+   "id": "D2027-02-06",
+   "n": 5,
+   "k": 6,
+   "S": 2,
+   "target": "GOBY.GBRBY.RRR..PRP...P..",
+   "answer": "P43 G11 O13 Y24 B23 R33",
+   "m": {
+    "need": 1,
+    "depth": 4,
+    "cover": 16,
+    "steps": 11,
+    "contra": 2,
+    "min_vis": 1,
+    "pairs": 8,
+    "sig": 25299238,
+    "prof": [
+     1,
+     1,
+     2,
+     0
+    ]
+   },
+   "seed": 20262030,
+   "serial": 2171,
+   "date": "2027-02-06",
+   "weekday": "토",
+   "spec": "토"
+  },
+  {
+   "id": "D2027-02-13",
+   "n": 5,
+   "k": 6,
+   "S": 2,
+   "target": "ROGPPOOOB.ROB..Y.........",
+   "answer": "Y31 P14 B23 G12 R21 O22",
+   "m": {
+    "need": 1,
+    "depth": 4,
+    "cover": 13,
+    "steps": 14,
+    "contra": 1,
+    "min_vis": 1,
+    "pairs": 9,
+    "sig": 58886248,
+    "prof": [
+     1,
+     1,
+     1,
+     0
+    ]
+   },
+   "seed": 20262030,
+   "serial": 2590,
+   "date": "2027-02-13",
+   "weekday": "토",
+   "spec": "토"
+  },
+  {
+   "id": "D2027-02-20",
+   "n": 5,
+   "k": 6,
+   "S": 2,
+   "target": "RR.P.YOPPPOGBP.GGG...G...",
+   "answer": "R11 Y31 O32 B33 P24 G42",
+   "m": {
+    "need": 3,
+    "depth": 4,
+    "cover": 16,
+    "steps": 15,
+    "contra": 3,
+    "min_vis": 1,
+    "pairs": 7,
+    "sig": 338964,
+    "prof": [
+     1,
+     1,
+     3,
+     0
+    ]
+   },
+   "seed": 20262030,
+   "serial": 3978,
+   "date": "2027-02-20",
+   "weekday": "토",
+   "spec": "토"
+  },
+  {
+   "id": "D2027-01-03",
+   "n": 5,
+   "k": 6,
+   "S": 1,
+   "target": "B....RB...RRO..RYOO.PPOGG",
+   "answer": "B21 G54 O43 Y41 P51 R31",
+   "m": {
+    "need": 2,
+    "depth": 3,
+    "cover": 15,
+    "steps": 13,
+    "contra": 4,
+    "min_vis": 1,
+    "pairs": 6,
+    "sig": 21104674,
+    "prof": [
+     1,
+     1,
+     4,
+     0
+    ]
+   },
+   "seed": 20262031,
+   "serial": 238,
+   "date": "2027-01-03",
+   "weekday": "일",
+   "spec": "일"
+  },
+  {
+   "id": "D2027-01-10",
+   "n": 5,
+   "k": 6,
+   "S": 1,
+   "target": "PPP..OP...OOR..GRRRBGYRBB",
+   "answer": "P12 O31 G51 Y53 B55 R43",
+   "m": {
+    "need": 2,
+    "depth": 2,
+    "cover": 18,
+    "steps": 10,
+    "contra": 3,
+    "min_vis": 1,
+    "pairs": 4,
+    "sig": 4376,
+    "prof": [
+     0,
+     1,
+     3,
+     0
+    ]
+   },
+   "seed": 20262031,
+   "serial": 382,
+   "date": "2027-01-10",
+   "weekday": "일",
+   "spec": "일"
+  },
+  {
+   "id": "D2027-01-17",
+   "n": 5,
+   "k": 6,
+   "S": 1,
+   "target": "PPP...PB..OBBB.OOR.GOYYGG",
+   "answer": "B33 R53 Y52 G55 P12 O41",
+   "m": {
+    "need": 2,
+    "depth": 2,
+    "cover": 18,
+    "steps": 11,
+    "contra": 1,
+    "min_vis": 1,
+    "pairs": 4,
+    "sig": 4626,
+    "prof": [
+     1,
+     1,
+     1,
+     0
+    ]
+   },
+   "seed": 20262031,
+   "serial": 879,
+   "date": "2027-01-17",
+   "weekday": "일",
+   "spec": "일"
+  },
+  {
+   "id": "D2027-01-24",
+   "n": 5,
+   "k": 6,
+   "S": 1,
+   "target": "YBBRRYYOOPY.O.P..G...GGG.",
+   "answer": "P25 R14 G53 O23 B12 Y21",
+   "m": {
+    "need": 2,
+    "depth": 3,
+    "cover": 17,
+    "steps": 9,
+    "contra": 2,
+    "min_vis": 2,
+    "pairs": 7,
+    "sig": 824338,
+    "prof": [
+     1,
+     0,
+     2,
+     0
+    ]
+   },
+   "seed": 20262031,
+   "serial": 1026,
+   "date": "2027-01-24",
+   "weekday": "일",
+   "spec": "일"
+  },
+  {
+   "id": "D2027-01-31",
+   "n": 5,
+   "k": 6,
+   "S": 1,
+   "target": "..OGG.OOPBY.OBBYY..BY..RR",
+   "answer": "O23 R55 P25 Y41 G15 B35",
+   "m": {
+    "need": 2,
+    "depth": 3,
+    "cover": 17,
+    "steps": 12,
+    "contra": 3,
+    "min_vis": 1,
+    "pairs": 5,
+    "sig": 328722,
+    "prof": [
+     1,
+     1,
+     3,
+     0
+    ]
+   },
+   "seed": 20262031,
+   "serial": 1202,
+   "date": "2027-01-31",
+   "weekday": "일",
+   "spec": "일"
+  },
+  {
+   "id": "D2027-02-07",
+   "n": 5,
+   "k": 6,
+   "S": 1,
+   "target": "OOPGGOPPYB..PBB....R...RR",
+   "answer": "O11 P23 Y25 G15 B35 R55",
+   "m": {
+    "need": 2,
+    "depth": 3,
+    "cover": 16,
+    "steps": 11,
+    "contra": 3,
+    "min_vis": 1,
+    "pairs": 5,
+    "sig": 270928,
+    "prof": [
+     1,
+     1,
+     3,
+     0
+    ]
+   },
+   "seed": 20262031,
+   "serial": 1434,
+   "date": "2027-02-07",
+   "weekday": "일",
+   "spec": "일"
+  },
+  {
+   "id": "D2027-02-14",
+   "n": 5,
+   "k": 6,
+   "S": 1,
+   "target": "B....BB..YR..YYRRGPYRGGOP",
+   "answer": "G53 B21 O55 P45 Y35 R41",
+   "m": {
+    "need": 2,
+    "depth": 3,
+    "cover": 17,
+    "steps": 10,
+    "contra": 3,
+    "min_vis": 1,
+    "pairs": 5,
+    "sig": 329748,
+    "prof": [
+     0,
+     1,
+     3,
+     0
+    ]
+   },
+   "seed": 20262031,
+   "serial": 1567,
+   "date": "2027-02-14",
+   "weekday": "일",
+   "spec": "일"
+  },
+  {
+   "id": "D2027-02-21",
+   "n": 5,
+   "k": 6,
+   "S": 1,
+   "target": "PYO..POOO.BYO..BG.R.GGGRR",
+   "answer": "Y22 P21 R54 O23 B41 G52",
+   "m": {
+    "need": 2,
+    "depth": 3,
+    "cover": 18,
+    "steps": 8,
+    "contra": 2,
+    "min_vis": 2,
+    "pairs": 6,
+    "sig": 4261988,
+    "prof": [
+     0,
+     0,
+     2,
+     0
+    ]
+   },
+   "seed": 20262031,
+   "serial": 1656,
+   "date": "2027-02-21",
+   "weekday": "일",
+   "spec": "일"
+  }
+ ],
+ "campaign": [
+  {
+   "id": "C01",
+   "n": 3,
+   "k": 1,
+   "S": null,
+   "target": ".R.RRR.R.",
+   "answer": "R22",
+   "m": {
+    "need": 0,
+    "depth": 1,
+    "cover": 5,
+    "steps": 1,
+    "contra": 0,
+    "min_vis": 5,
+    "pairs": 0,
+    "sig": 0,
+    "prof": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "seed": null,
+   "serial": 1,
+   "stage": 1,
+   "learn": "탭하면 십자로 번짐, 가장자리에서 잘림 (단색 입문)"
+  },
+  {
+   "id": "C02",
+   "n": 3,
+   "k": 1,
+   "S": null,
+   "target": "RR.R.....",
+   "answer": "R11",
+   "m": {
+    "need": 0,
+    "depth": 1,
+    "cover": 3,
+    "steps": 1,
+    "contra": 0,
+    "min_vis": 3,
+    "pairs": 0,
+    "sig": 0,
+    "prof": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "seed": null,
+   "serial": 2,
+   "stage": 1,
+   "learn": "탭하면 십자로 번짐, 가장자리에서 잘림 (단색 입문)"
+  },
+  {
+   "id": "C03",
+   "n": 4,
+   "k": 1,
+   "S": null,
+   "target": "RRR..R..........",
+   "answer": "R12",
+   "m": {
+    "need": 0,
+    "depth": 1,
+    "cover": 4,
+    "steps": 1,
+    "contra": 0,
+    "min_vis": 4,
+    "pairs": 0,
+    "sig": 0,
+    "prof": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "seed": null,
+   "serial": 3,
+   "stage": 1,
+   "learn": "탭하면 십자로 번짐, 가장자리에서 잘림 (단색 입문)"
+  },
+  {
+   "id": "C04",
+   "n": 3,
+   "k": 2,
+   "S": null,
+   "target": ".B.BRBRRR",
+   "answer": "B22 R32",
+   "m": {
+    "need": 0,
+    "depth": 2,
+    "cover": 7,
+    "steps": 2,
+    "contra": 0,
+    "min_vis": 3,
+    "pairs": 1,
+    "sig": 2,
+    "prof": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "seed": 20262002,
+   "serial": 200000,
+   "stage": 2,
+   "learn": "나중 잉크가 덮음 -> 덮인 색이 먼저"
+  },
+  {
+   "id": "C05",
+   "n": 3,
+   "k": 2,
+   "S": null,
+   "target": "B..RB.RR.",
+   "answer": "B21 R31",
+   "m": {
+    "need": 0,
+    "depth": 2,
+    "cover": 5,
+    "steps": 3,
+    "contra": 0,
+    "min_vis": 2,
+    "pairs": 1,
+    "sig": 2,
+    "prof": [
+     1,
+     0,
+     0,
+     0
+    ]
+   },
+   "seed": 20262002,
+   "serial": 2,
+   "stage": 2,
+   "learn": "나중 잉크가 덮음 -> 덮인 색이 먼저"
+  },
+  {
+   "id": "C06",
+   "n": 3,
+   "k": 2,
+   "S": null,
+   "target": "BR.RRR.R.",
+   "answer": "B11 R22",
+   "m": {
+    "need": 0,
+    "depth": 2,
+    "cover": 6,
+    "steps": 4,
+    "contra": 0,
+    "min_vis": 1,
+    "pairs": 1,
+    "sig": 2,
+    "prof": [
+     1,
+     0,
+     0,
+     0
+    ]
+   },
+   "seed": 20262002,
+   "serial": 200001,
+   "stage": 2,
+   "learn": "나중 잉크가 덮음 -> 덮인 색이 먼저"
+  },
+  {
+   "id": "C07",
+   "n": 3,
+   "k": 2,
+   "S": null,
+   "target": ".RB.BB..B",
+   "answer": "R13 B23",
+   "m": {
+    "need": 0,
+    "depth": 2,
+    "cover": 5,
+    "steps": 5,
+    "contra": 0,
+    "min_vis": 1,
+    "pairs": 1,
+    "sig": 2,
+    "prof": [
+     1,
+     0,
+     0,
+     0
+    ]
+   },
+   "seed": 20262002,
+   "serial": 200002,
+   "stage": 2,
+   "learn": "나중 잉크가 덮음 -> 덮인 색이 먼저"
+  },
+  {
+   "id": "C08",
+   "n": 4,
+   "k": 2,
+   "S": null,
+   "target": "..........BR.BRR",
+   "answer": "B43 R44",
+   "m": {
+    "need": 0,
+    "depth": 2,
+    "cover": 5,
+    "steps": 3,
+    "contra": 0,
+    "min_vis": 2,
+    "pairs": 1,
+    "sig": 2,
+    "prof": [
+     1,
+     0,
+     0,
+     0
+    ]
+   },
+   "seed": 20262003,
+   "serial": 3,
+   "stage": 3,
+   "learn": "빈칸 규칙: 십자가 빈칸에 닿는 자리는 불가"
+  },
+  {
+   "id": "C09",
+   "n": 4,
+   "k": 2,
+   "S": null,
+   "target": "RBBB.RB.........",
+   "answer": "R12 B13",
+   "m": {
+    "need": 0,
+    "depth": 2,
+    "cover": 6,
+    "steps": 3,
+    "contra": 0,
+    "min_vis": 2,
+    "pairs": 1,
+    "sig": 2,
+    "prof": [
+     1,
+     0,
+     0,
+     0
+    ]
+   },
+   "seed": 20262003,
+   "serial": 200000,
+   "stage": 3,
+   "learn": "빈칸 규칙: 십자가 빈칸에 닿는 자리는 불가"
+  },
+  {
+   "id": "C10",
+   "n": 4,
+   "k": 2,
+   "S": null,
+   "target": "..RR...B..BB...B",
+   "answer": "R14 B34",
+   "m": {
+    "need": 0,
+    "depth": 2,
+    "cover": 6,
+    "steps": 3,
+    "contra": 0,
+    "min_vis": 2,
+    "pairs": 1,
+    "sig": 2,
+    "prof": [
+     1,
+     0,
+     0,
+     0
+    ]
+   },
+   "seed": 20262003,
+   "serial": 200008,
+   "stage": 3,
+   "learn": "빈칸 규칙: 십자가 빈칸에 닿는 자리는 불가"
+  },
+  {
+   "id": "C11",
+   "n": 4,
+   "k": 2,
+   "S": null,
+   "target": ".RRB..BB...B....",
+   "answer": "R13 B24",
+   "m": {
+    "need": 0,
+    "depth": 2,
+    "cover": 6,
+    "steps": 3,
+    "contra": 0,
+    "min_vis": 2,
+    "pairs": 1,
+    "sig": 2,
+    "prof": [
+     1,
+     0,
+     0,
+     0
+    ]
+   },
+   "seed": 20262003,
+   "serial": 200037,
+   "stage": 3,
+   "learn": "빈칸 규칙: 십자가 빈칸에 닿는 자리는 불가"
+  },
+  {
+   "id": "C12",
+   "n": 4,
+   "k": 2,
+   "S": null,
+   "target": "..BR..RR...R....",
+   "answer": "B14 R24",
+   "m": {
+    "need": 0,
+    "depth": 2,
+    "cover": 5,
+    "steps": 5,
+    "contra": 0,
+    "min_vis": 1,
+    "pairs": 1,
+    "sig": 2,
+    "prof": [
+     1,
+     0,
+     0,
+     0
+    ]
+   },
+   "seed": 20262003,
+   "serial": 200013,
+   "stage": 3,
+   "learn": "빈칸 규칙: 십자가 빈칸에 닿는 자리는 불가"
+  }
+ ]
+}

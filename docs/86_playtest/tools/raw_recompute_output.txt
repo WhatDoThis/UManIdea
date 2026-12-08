@@ -1,0 +1,17 @@
+## 1. parsed raw inputs (no hard-coded values)
+P1 q=S2 p=na F2=(2, 3, 4) J1=(2, 4, 4) J2(b2,f1)=4,4 J3=3,3 D1=2,2 J1a2=2 -> individual #2
+P2 q=S1 p=ga F2=(4, 3, 3) J1=(3, 4, 4) J2(b2,f1)=5,4 J3=5,3 D1=2,3 J1a2=3 -> individual #4
+P3 q=S1 p=ga F2=(3, 3, 3) J1=(2, 4, 4) J2(b2,f1)=4,4 J3=4,3 D1=2,2 J1a2=2 -> individual #4
+P4 q=S2 p=na F2=(2, 3, 4) J1=(2, 4, 4) J2(b2,f1)=4,3 J3=4,3 D1=2,2 J1a2=2 -> individual #2
+
+## 2. cell compare vs signal_recheck.BASE (team input)
+cells=56 mismatches=0 
+
+## 3. team signal (3 methods) from raw
+| case | avg | majority | worst | S2-S1 | purpose | J3b | J1 diff |
+|---|:---:|:---:|:---:|---:|:---:|---:|---:|
+| all | #5 | #5 | #2 | 0.50 | tie | 4.00 | 1.75 |
+| drop P1 | #4 | #4 | #2 | 0.33 | ga | 4.33 | 1.67 |
+| drop P2 | #5 | #2 | #2 | 0.67 | na | 3.67 | 2.00 |
+| drop P3 | #5 | #2 | #2 | 0.67 | na | 4.00 | 1.67 |
+| drop P4 | #4 | #4 | #2 | 0.33 | ga | 4.00 | 1.67 |

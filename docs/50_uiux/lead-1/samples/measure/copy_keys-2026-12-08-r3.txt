@@ -1,0 +1,35 @@
+# ux-copy 키 재계수 + 시안 COPY 대조
+# ux-copy sha256 앞 12자 65e8fc37db5c / 시안 sha256 앞 12자 40eca4996fd9
+## 1. 계수
+표 행 키(중복 제외) = 295
+폐기 키 = 14 → chain.back.btn, chain.separate, chain.shape.B, chain.shape.G, chain.shape.R, chain.shape.Y, chain.shape.ink, proto.keys.single, proto.paint.label, proto.reload.btn, proto.skip.btn, proto.symbig, proto.symbols, settings.mode.btn
+유효 키 = 281 (출시 키 263 + 시험용 출시 제외 18 )
+유효 키 중 오류 키 err.* = 27
+중복 행 = 0 []
+열 누락 행 (머리 열 수 미만) = 0 []
+## 2. 시안 COPY 대조 (유효 키 기준, 한·영 원문 비교)
+시안 COPY 키 수 = 211
+ux-copy 유효 키 중 시안 COPY 없음 (proto.·key. 제외) = 20
+  - intro.done.last
+  - intro.progress
+  - clear.stars.rule
+  - ad.before.retry
+  - sound.state.on
+  - sound.state.off
+  - rewind.preview.split
+  - intro.exit.btn
+  - load.resume.reset
+  - load.resume.intro
+  - board.mine.sub
+  - mismatch.split.safe
+  - fail.sub.safe
+  - menu.empty
+  - menu.norecord
+  - settings.session.only
+  - settings.symbols.title
+  - settings.symbols.big
+  - settings.keys.single
+  - err.reset.fail
+시안 COPY 에만 있음 = 0
+시안이 쓰는 폐기 키 = 0 []
+문구 불일치 = 0

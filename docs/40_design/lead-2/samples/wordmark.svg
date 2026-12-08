@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 760" font-family="system-ui, -apple-system, 'Segoe UI', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif">
+<!--
+  목적: '덧칠 순서+' 워드마크 자리표시 (게임 이름 미정, 상표 미확정 = 이름 글자 미포함, 도형과 시스템 글꼴만)
+        이름 칸(id = wm-X-slot)만 교체하면 이름 확정 뒤 그대로 사용
+  변형 수: 3안 (A 십자 타일 + 이름 막대 = 권장 / B 방울 줄 + 밑줄 칸 / C 겹친 타일 + 알약 칸) x 바탕 2 (종이, 잉크) + 축소 50% + 교체 예시 1
+  사용 토큰: ink #1a1c24 / paper #e8ecf1 / blank #f8f9fb / soft #4a5263 (동결 프로토타입 :root)
+            + 잉크색 B #2450b8 / Y #f7cf2a / P #d06fd0 / O #e86a1c (같은 파일 COLOR). 빨강 미사용 (십자 표장 회피)
+  금지 확인: 게임 이름·법률 결정 16 금지 단어 4종 글자 없음. 기존 로고 모방 없음 (보고서 유사 점검 표)
+-->
+<defs>
+  <!-- A: 십자 번짐 5칸 (위·왼 = 파랑, 가운데 = 노랑, 오른·아래 = 주황: 나중 색이 덮는 덧칠) + 점선 이름 칸 -->
+  <symbol id="wm-a" viewBox="0 0 280 96">
+    <g stroke="currentColor" stroke-width="2.5" stroke-linejoin="round">
+      <rect x="37" y="11" width="22" height="22" rx="7" fill="#2450b8"/>
+      <rect x="11" y="37" width="22" height="22" rx="7" fill="#2450b8"/>
+      <rect x="63" y="37" width="22" height="22" rx="7" fill="#e86a1c"/>
+      <rect x="37" y="63" width="22" height="22" rx="7" fill="#e86a1c"/>
+      <rect x="37" y="37" width="22" height="22" rx="7" fill="#f7cf2a"/>
+    </g>
+    <g id="wm-a-slot">
+      <rect x="102" y="26" width="166" height="44" rx="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="7 6" stroke-linecap="round"/>
+      <g fill="currentColor" opacity="0.4">
+        <rect x="116" y="42" width="30" height="12" rx="6"/>
+        <rect x="152" y="42" width="22" height="12" rx="6"/>
+        <rect x="180" y="42" width="36" height="12" rx="6"/>
+        <rect x="222" y="42" width="30" height="12" rx="6"/>
+      </g>
+    </g>
+  </symbol>
+  <!-- B: 떨어진 순서대로 작아지는 방울 3개 (뒤 방울이 앞 방울을 덮음) + 밑줄 이름 칸 -->
+  <symbol id="wm-b" viewBox="0 0 280 96">
+    <g stroke="currentColor" stroke-width="2.5">
+      <circle cx="36" cy="48" r="26" fill="#2450b8"/>
+      <circle cx="74" cy="58" r="19" fill="#d06fd0"/>
+      <circle cx="102" cy="68" r="13" fill="#f7cf2a"/>
+    </g>
+    <g id="wm-b-slot" fill="currentColor">
+      <rect x="132" y="32" width="136" height="18" rx="9" opacity="0.4"/>
+      <rect x="132" y="60" width="88" height="10" rx="5" opacity="0.22"/>
+    </g>
+  </symbol>
+  <!-- C: 겹친 둥근 타일 3장 (덧칠 층) + 알약형 이름 칸 -->
+  <symbol id="wm-c" viewBox="0 0 280 96">
+    <g stroke="currentColor" stroke-width="2.5" stroke-linejoin="round">
+      <rect x="8" y="10" width="44" height="44" rx="13" fill="#d06fd0"/>
+      <rect x="26" y="26" width="44" height="44" rx="13" fill="#f7cf2a"/>
+      <rect x="44" y="42" width="44" height="44" rx="13" fill="#2450b8"/>
+    </g>
+    <g id="wm-c-slot">
+      <rect x="104" y="28" width="164" height="40" rx="20" fill="#f8f9fb" stroke="currentColor" stroke-width="2.5"/>
+      <g fill="#4a5263">
+        <rect x="124" y="42" width="34" height="12" rx="6"/>
+        <rect x="164" y="42" width="24" height="12" rx="6"/>
+        <rect x="194" y="42" width="40" height="12" rx="6"/>
+      </g>
+    </g>
+  </symbol>
+</defs>
+
+<rect width="640" height="760" fill="#e8ecf1"/>
+<text x="16" y="34" font-size="22" font-weight="800" fill="#1a1c24">이름 없는 워드마크 자리표시</text>
+<text x="16" y="58" font-size="14" fill="#4a5263">이름 칸만 교체. 권장 = A (십자 번짐 = 핵심 규칙). 왼쪽 종이 바탕, 오른쪽 잉크 바탕</text>
+
+<!-- A -->
+<text x="16" y="92" font-size="17" font-weight="700" fill="#1a1c24">A 십자 타일 + 이름 막대 (권장)</text>
+<rect x="8" y="102" width="304" height="120" rx="16" fill="#ffffff" stroke="#d5dce5"/>
+<use href="#wm-a" x="20" y="114" width="280" height="96" color="#1a1c24"/>
+<rect x="328" y="102" width="304" height="120" rx="16" fill="#1a1c24"/>
+<use href="#wm-a" x="340" y="114" width="280" height="96" color="#e8ecf1"/>
+
+<!-- B -->
+<text x="16" y="258" font-size="17" font-weight="700" fill="#1a1c24">B 방울 줄 + 밑줄 칸</text>
+<rect x="8" y="268" width="304" height="120" rx="16" fill="#ffffff" stroke="#d5dce5"/>
+<use href="#wm-b" x="20" y="280" width="280" height="96" color="#1a1c24"/>
+<rect x="328" y="268" width="304" height="120" rx="16" fill="#1a1c24"/>
+<use href="#wm-b" x="340" y="280" width="280" height="96" color="#e8ecf1"/>
+
+<!-- C -->
+<text x="16" y="424" font-size="17" font-weight="700" fill="#1a1c24">C 겹친 타일 + 알약 칸</text>
+<rect x="8" y="434" width="304" height="120" rx="16" fill="#ffffff" stroke="#d5dce5"/>
+<use href="#wm-c" x="20" y="446" width="280" height="96" color="#1a1c24"/>
+<rect x="328" y="434" width="304" height="120" rx="16" fill="#1a1c24"/>
+<use href="#wm-c" x="340" y="446" width="280" height="96" color="#e8ecf1"/>
+
+<!-- 축소 50% (작은 화면 머리줄 크기) -->
+<text x="16" y="590" font-size="17" font-weight="700" fill="#1a1c24">축소 50% (140 x 48)</text>
+<use href="#wm-a" x="16" y="600" width="140" height="48" color="#1a1c24"/>
+<use href="#wm-b" x="172" y="600" width="140" height="48" color="#1a1c24"/>
+<use href="#wm-c" x="328" y="600" width="140" height="48" color="#1a1c24"/>
+
+<!-- 교체 예시: A 이름 칸 자리에 시스템 글꼴 문구 (이름 아님) -->
+<text x="16" y="684" font-size="17" font-weight="700" fill="#1a1c24">교체 예시 (A, 이름 칸에 시스템 글꼴)</text>
+<g transform="translate(16 694)">
+  <svg viewBox="0 0 96 96" width="60" height="60">
+    <g stroke="#1a1c24" stroke-width="2.5" stroke-linejoin="round">
+      <rect x="37" y="11" width="22" height="22" rx="7" fill="#2450b8"/>
+      <rect x="11" y="37" width="22" height="22" rx="7" fill="#2450b8"/>
+      <rect x="63" y="37" width="22" height="22" rx="7" fill="#e86a1c"/>
+      <rect x="37" y="63" width="22" height="22" rx="7" fill="#e86a1c"/>
+      <rect x="37" y="37" width="22" height="22" rx="7" fill="#f7cf2a"/>
+    </g>
+  </svg>
+  <text x="70" y="40" font-size="26" font-weight="800" fill="#1a1c24">게임 이름 자리</text>
+</g>
+</svg>

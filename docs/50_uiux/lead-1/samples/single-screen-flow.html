@@ -1,0 +1,2419 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>덧칠 순서 단일 화면 프로토타입 (최종본, 검수 2회차 M1·M5·M11 반영)</title>
+<link rel="icon" href="data:,">
+<!--
+  목적: '단일 판 화면 + 겹침 층' 클릭 가능 전체 흐름 프로토타입 (UI/UX 부서 팀장 1, 팀원 M5, 재작업 1회차 2026-12-08)
+  팀 결정 반영 (_scorecard.md 4장): 겹침 층 = M2 L01~L20 / 입문 = M1 안B / 실패 안내 기본 = M3 변형 A (설정 시험 토글 = 변형 B)
+                                    / 키 = M2 5.2 / 광고 빈도 = 모의 SDK 소관 / 문구 = M3 키 (한·영)
+  흐름: 로딩(L01) → 입문 3판 (판마다 벗기기 → 같은 그림 칠하기) → 오늘의 판 + 규칙 카드(L04) → 메뉴(L05)에서 캠페인·대조 모드
+        → 불일치(L11: 다른 칸 수 + 갈린 지점) → 되감기(L08) → 실패(L12) → 완성(재번짐 + 상승 음계 + 판 물결 → L13 별·공유)
+        → 다음 판(광고 휴식 L16 모의) + 설정(L06)·소리·접근성 + 연쇄 번짐 대조 모드(L20) + 오프라인(L17)·오류(L18·L01) 모의
+  변형 수: 판 화면 S0 1개 × 모드 4종(입문·오늘의 판·캠페인·연쇄 번짐) + 겹침 층 20종(L01~L20)
+  사용 토큰: --paper --sheet --ink --soft --blank --rule --accent --warn --key (아래 :root)
+  대안: 목표판 배치 A(좌상단 목표판 + L07 같은 자리 크게 보기, 권장·구현) / B(내 판 위 반투명 겹쳐 보기, 기각: 목표판 ↔ 내 판 분리 규칙 충돌)
+  외부 요청 0: CDN·웹폰트·광고 SDK·분석 호출 없음. 광고 = 파일 안 모의 객체(PortalSDKMock), 시스템 글꼴만 사용
+  규칙 엔진: docs/80_gameplay/prototypes/frozen/overpaint-order-e00-712770.html 229~916행(ENGINE), 919~960행(SYMBOLS) 글자 그대로 사본
+  주소 옵션: ?fresh=1 (저장 무시) / ?sim=loaderror (불러오기 오류 모의) / ?lang=en (영어) / ?arm=chain (연쇄 번짐 시험 칸 전용)
+  검수 2회차 (2026-12-08, 5부서 부서장): [M1] 연쇄 번짐 광고 요청 0·3판 뒤 덧칠 자동 진입 0·덧칠 복귀·공유 버튼 0·저장 키 분리 (chain-bloom-arm-v1)
+    / [M5] 문구 7키 교체 + {sym} 병기 / [M1 ◆] 공유 격자 = fw 기준 1행, r4Test = fw 기준 재정의 / [D-22] 날짜 바뀜 = 진행 판 유지
+    이전 해시 b5594edb5da3 → 129d622c7f15. 나머지 차이 = samples/_index.md 0.2 D 표 (8팀 구현 = 명세 따름)
+  검수 3회차 정정 (2026-12-08, 5부서 정정 담당): [D-44] ?arm=chain 세션 = 메뉴 L05 규칙·설정·소리만, 덧칠 진입·광고·공유 차단
+    / [D-46] 연쇄 판 = 동결본 chain-bloom-e00.html 1·4·6판, 시도 3회, 칸 = 동결본 식 (min(폭,460) − 24 − 25) ÷ 6 (360폭 51.8)
+    / [D-47] 근거 칸 = 고정 4px 테두리 (깜빡임 0) / [D-2] L10 [계속 풀기][포기하기] 초점 = 계속 풀기 / [D-29] 정답 재생 끝 = 정답판 고정
+    / [D-30] 입문 건너뛰기 = L03b 확인 띠 1회 / [Q6] 실패 안내 k = fw (항상 참) / [D-41] err.load.fail·[다시 시도] 문면 단일화
+-->
+<style>
+  :root {
+    --paper: #E4EAE8;   /* 바탕: 차가운 한지 */
+    --sheet: #F6F8F7;   /* 내 판·겹침 층 면 */
+    --ink: #1C2830;     /* 먹 */
+    --soft: #3F4D54;    /* 보조 글자 */
+    --blank: #D3DCD9;   /* 빈칸 */
+    --rule: #6F7E7A;    /* 목표판 점선 */
+    --accent: #1D5866;  /* 주 버튼 */
+    --warn: #9E2A1F;    /* 실패·갈린 지점 */
+    --key: #E9B720;     /* 열쇠 방울·노란 테두리 */
+    --font: system-ui, -apple-system, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    --n: 5;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 var(--font); }
+  body { overflow-x: hidden; -webkit-tap-highlight-color: transparent; word-break: keep-all; overflow-wrap: break-word; }
+  button { font: inherit; color: inherit; }
+  [hidden] { display: none !important; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .btn { min-height: 44px; min-width: 44px; padding: 0 12px; border: 2px solid var(--ink); background: var(--sheet);
+    border-radius: 8px; font-weight: 650; font-size: 15px; line-height: 1.2; cursor: pointer; touch-action: manipulation; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+  .btn.warn { border-color: var(--warn); color: var(--warn); }
+  .btn[aria-disabled="true"] { border-style: dashed; color: var(--soft); }
+  .btn[aria-pressed="true"] { background: var(--ink); color: #FFFFFF; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 2px #FFFFFF inset; }
+
+  /* ---------- 상단 바 (8~52) ---------- */
+  .bar { height: 44px; margin: 8px 12px 0; display: flex; align-items: center; gap: 6px; }
+  .where { flex: 1; min-width: 0; height: 44px; border: 0; background: transparent; padding: 0 4px; text-align: left; cursor: pointer; line-height: 1.2; }
+  .where b { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .where span { display: block; font-size: 13px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar .btn { padding: 0 8px; font-size: 14px; }
+  .bar .icon { width: 44px; padding: 0; display: grid; place-items: center; }
+  .bar .icon svg { width: 22px; height: 22px; }
+
+  /* ---------- 판 화면 S0 (360×760 = M2 3.2 좌표) ---------- */
+  .stage { margin: 6px 12px 0; display: grid; column-gap: 8px; row-gap: 8px;
+    --mine: max(289px, min(calc(100vw - 24px), calc(100dvh - 464px), 460px)); --tgt: 184px;
+    grid-template-columns: var(--tgt) minmax(0, 1fr);
+    grid-template-rows: var(--tgt) 16px var(--mine) 48px 52px;
+    grid-template-areas: "tgt info" "mlab mlab" "mine mine" "chips chips" "band band"; }
+  .tcol, .ccol, .side { display: contents; }
+  .tgt { grid-area: tgt; }
+  .info { grid-area: info; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .mlab { grid-area: mlab; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--soft); line-height: 16px; white-space: nowrap; overflow: hidden; }
+  .mlab svg { width: 14px; height: 14px; flex: none; }
+  .minewrap { grid-area: mine; justify-self: center; position: relative; width: var(--mine); height: var(--mine); }
+  .chips { grid-area: chips; display: flex; justify-content: center; gap: 8px; }
+  .band { grid-area: band; display: flex; align-items: center; gap: 8px; font-size: 15px; line-height: 1.35; overflow: hidden; min-width: 0; }
+  .band p { margin: 0; flex: 1; min-width: 0; }
+  .band .bad { color: var(--warn); }
+  .band small { display: block; font-size: 13px; color: var(--soft); }
+  .band .btn { flex: none; }
+  .band[data-layer] { border-left: 4px solid var(--ink); padding-left: 8px; }
+  .band[data-layer="L11"] { border-left-color: var(--warn); }
+  .act { position: fixed; left: 12px; right: 12px; bottom: 12px; height: 52px; z-index: 16; display: flex; gap: 8px; align-items: stretch; }
+  .act .btn { flex: 1; font-size: 16px; min-height: 52px; }
+  .act p { margin: 0; flex: 1; align-self: center; font-size: 14px; line-height: 1.3; color: var(--soft); }
+  .sheet { position: fixed; left: 12px; right: 12px; bottom: 74px; z-index: 15; min-height: 108px; max-height: 260px; overflow: auto;
+    background: var(--sheet); border: 3px solid var(--ink); border-radius: 14px; padding: 6px 10px 8px; }
+  .sheet h2 { margin: 0; font-size: 19px; line-height: 26px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .sheet h2 > span { font-size: 16px; }
+  .sheet .stars { font-size: 22px; letter-spacing: 2px; }
+  .sheet .lab { font-size: 13px; font-weight: 600; color: var(--soft); }
+  .sheet p { margin: 0; font-size: 14px; line-height: 20px; }
+  .sheet .row { display: flex; gap: 8px; margin-top: 4px; }
+  .sheet .row .btn { flex: 1; font-size: 14px; }
+
+  @media (min-width: 900px) and (min-height: 560px) {
+    .bar { width: min(1124px, calc(100vw - 24px)); margin: 12px auto 0; }
+    .stage { margin: 12px auto 0; width: max-content; row-gap: 0; column-gap: 32px;
+      --mine: min(calc(100dvh - 108px), calc(var(--n) * 76px + (var(--n) - 1) * 3px + 10px));
+      --tgt: min(300px, calc(var(--mine) * 0.62));
+      grid-template-columns: var(--tgt) var(--mine) 280px; grid-template-rows: auto; grid-template-areas: none; }
+    .tcol, .ccol, .side { display: flex; flex-direction: column; }
+    .side { position: relative; }
+    .info { margin-top: 12px; }
+    .mlab { height: 24px; line-height: 24px; }
+    .chips { display: grid; grid-template-columns: 48px 48px; grid-auto-rows: 48px; gap: 12px; height: 168px; align-content: start; justify-content: start; }
+    body.chain .stage { --mine: 436px; }   /* [D-46] 동결본 폭 460 이상 = 판 436 고정 (칸 68.5) */
+    #L17.banner { top: 12px; }   /* 데스크톱: 상단 막대 가운데 빈 곳 = 결과 시트·오른쪽 열을 가리지 않음 */
+    .chips .tries { grid-column: 1 / -1; white-space: nowrap; }   /* 연쇄 번짐: 시도·연쇄 줄이 2열 칩 격자에서 줄바꿈되지 않게 */
+    body[data-open-layers~="L12"] .chips, body[data-open-layers~="L13"] .chips, body[data-open-layers~="L19"] .chips, body[data-open-layers~="L20"] .chips { visibility: hidden; }   /* 결과 시트 위로 칩 번호 배지가 비치지 않게 */
+    .band { height: 72px; margin-top: 12px; align-items: center; }
+    .act { position: static; height: 52px; margin-top: 12px; }
+    .sheet { position: absolute; left: 0; right: 0; top: 0; bottom: auto; height: 252px; max-height: none; }
+  }
+
+  .board { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); grid-template-rows: repeat(var(--n), minmax(0, 1fr)); }
+  /* 목표판: 점선·투명·보기만 (184 − 테두리 4 − 안쪽 8 − 간격 2×5) ÷ 6 = 27.0 */
+  .target { width: var(--tgt); height: var(--tgt); padding: 4px; border: 2px dashed var(--rule); border-radius: 10px; gap: 2px;
+    background: transparent; cursor: zoom-in; align-content: stretch; }
+  .target .cell { border-radius: 3px; cursor: zoom-in; }
+  /* 내 판: 실선·흰 면 (296 − 안쪽 10 − 간격 3×5) ÷ 6 = 45.2 */
+  .mine { width: 100%; height: 100%; padding: 3px; border: 2px solid var(--ink); border-radius: 12px; background: var(--sheet); gap: 3px; position: relative; overflow: hidden; }
+  .mine::before { content: ""; position: absolute; inset: -2px; border: 3px solid var(--ink); border-radius: 12px; pointer-events: none; }
+  .cell { position: relative; border: 0; padding: 0; border-radius: 5px; background: var(--blank); display: grid; place-items: center; cursor: pointer; touch-action: manipulation; min-width: 0; min-height: 0; }
+  .cell.c { box-shadow: inset 0 0 0 2px var(--ink); }
+  .cell .glyph { width: 52%; height: 52%; pointer-events: none; }
+  .symbig .cell .glyph { width: 68%; height: 68%; }
+  .cell .gsm { position: absolute; left: 4%; top: 4%; width: 30%; height: 30%; pointer-events: none; }
+  .marker { position: absolute; left: 21%; top: 21%; width: 58%; height: 58%; border-radius: 50%; background: #FFFFFF; border: 2px solid var(--ink);
+    display: grid; place-items: center; font-weight: 800; font-size: clamp(12px, 3.6vw, 19px); pointer-events: none; color: var(--ink); }
+  .marker.armed { border-style: dashed; border-color: var(--warn); color: var(--warn); }
+  .marker.diverge { box-shadow: 0 0 0 3px #FFFFFF, 0 0 0 6px var(--warn); }
+  .marker.key { box-shadow: 0 0 0 3px var(--key), 0 0 0 5px var(--ink); animation: pop .32s ease-out 1; }
+  .cell.keycell, .cell.blame, .cell.left { box-shadow: inset 0 0 0 4px var(--key), inset 0 0 0 6px var(--ink); }
+  .cell.ghost::after { content: ""; position: absolute; inset: 0; border-radius: inherit;
+    background: repeating-linear-gradient(135deg, rgba(246,248,247,.8) 0 5px, rgba(246,248,247,.2) 5px 10px); }
+  .cell .mark { position: absolute; right: 0; top: 0; width: 40%; height: 40%; pointer-events: none; }
+  .mark .halo * { fill: #FFFFFF; stroke: #FFFFFF; stroke-width: 7; }
+  .mark .line * { fill: none; stroke: var(--ink); stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; }
+  .cell.hint { outline: 4px solid var(--accent); outline-offset: 1px; z-index: 1; }   /* [D-47] 고정 4px 테두리, 깜빡임 0 (WCAG 2.2.2) */
+  .cell.fresh { animation: splash .34s ease-out 1; }
+  .cell.lift { animation: lift .24s ease-in 1 forwards; }
+  .cell.preview { box-shadow: inset 0 0 0 3px var(--ink); background-image: radial-gradient(circle, rgba(28,40,48,.28) 30%, transparent 32%); }
+  .egg { width: 70%; height: 70%; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--ink); pointer-events: none; }
+  .egg svg { width: 64%; height: 64%; }
+  .mine.shake { animation: shake .3s 1; }
+  .mine.ripple::after { content: ""; position: absolute; left: 50%; top: 50%; width: 24px; height: 24px; border-radius: 50%;
+    border: 5px solid var(--accent); transform: translate(-50%, -50%) scale(0); animation: ripple .75s ease-out 1 forwards; pointer-events: none; }
+  @keyframes splash { 0% { transform: scale(.7); } 70% { transform: scale(1.06); } 100% { transform: scale(1); } }
+  @keyframes lift { to { transform: translateY(-8px) scale(.9); opacity: .15; } }
+  @keyframes pop { 0% { transform: scale(.6); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+  @keyframes blink { 50% { outline-color: transparent; } }
+  @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+  @keyframes ripple { to { transform: translate(-50%, -50%) scale(26); opacity: 0; } }
+
+  body.chain .stage { --mine: min(calc(100vw - 24px), 436px); }   /* [D-46] 동결본 chain-bloom-e00.html #app 최대 460 − 좌우 12 → 판 폭, 360폭 칸 51.8 */
+  .tgt .legend { width: var(--tgt); height: var(--tgt); border: 2px dashed var(--rule); border-radius: 10px; padding: 6px 8px; font-size: 13px; line-height: 1.3; overflow: hidden; }
+  .legend-row { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
+  .legend-row svg { width: 24px; height: 24px; flex: none; }
+  .stat { font-size: 14px; line-height: 1.3; }
+  .stat b { font-size: 15px; }
+  .stat small { display: block; color: var(--soft); font-size: 13px; }
+  .dots { letter-spacing: 2px; }
+  .info .btn { width: 100%; min-height: 44px; font-size: 14px; padding: 0 6px; }
+  .info .btn small { font-weight: 500; }
+
+  .chip { position: relative; width: 48px; height: 48px; border: 2px solid var(--ink); border-radius: 10px; padding: 0; display: grid; place-items: center; cursor: pointer; touch-action: manipulation; }
+  .chip svg { width: 26px; height: 26px; pointer-events: none; }
+  .chip.sel { box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px var(--ink); }
+  .chip.used { background: var(--sheet) !important; border-style: dashed; }
+  .chip.used .sw { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--ink); display: grid; place-items: center; }
+  .chip.used .sw svg { width: 14px; height: 14px; }
+  .chip .ord { position: absolute; right: -6px; top: -8px; min-width: 22px; height: 22px; border-radius: 11px; background: var(--ink); color: #FFFFFF; font-size: 12px; font-weight: 800; display: grid; place-items: center; padding: 0 5px; }
+  .chip.back { outline: 3px dashed var(--warn); outline-offset: 2px; }
+  .chip.diverge { box-shadow: 0 0 0 3px #FFFFFF, 0 0 0 6px var(--warn); }
+  .slot { width: 48px; height: 48px; border: 2px dashed var(--rule); border-radius: 10px; display: grid; place-items: center; font-weight: 800; color: var(--soft); position: relative; }
+  .slot.c { border: 2px solid var(--ink); }
+  .slot svg { width: 26px; height: 26px; }
+  .tries { display: flex; align-items: center; gap: 12px; font-size: 15px; }
+  .tries .dots { font-size: 20px; }
+
+  /* L07 목표판 크게 (내 판 자리 같은 좌표) · L15 공유 미리보기 */
+  .l07 { position: absolute; inset: 0; z-index: 5; background: var(--paper); border: 2px dashed var(--rule); border-radius: 12px; padding: 4px; display: flex; flex-direction: column; gap: 4px; cursor: zoom-out; }
+  .l07 .board { flex: 1; gap: 2px; }
+  .l07 .cell { border-radius: 4px; cursor: zoom-out; }
+  .l07 .lab { font-size: 13px; font-weight: 700; color: var(--soft); line-height: 18px; }
+  .l15 { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--sheet); border: 3px solid var(--ink); border-radius: 12px; padding: 8px 10px; }
+  .l15 pre { margin: 4px 0; padding: 6px 8px; background: var(--paper); border-radius: 8px; font: 14px/1.35 var(--font); white-space: pre; overflow: auto; user-select: text; }
+  .l15 p { margin: 0; font-size: 13px; color: var(--soft); }
+  .l15 .row { display: flex; gap: 8px; margin-top: 6px; }
+  .l15 .row .btn { flex: 1; }
+
+  /* 모달 겹침 층 (L04·L05·L06·L18) */
+  .ov { position: fixed; inset: 0; z-index: 30; background: rgba(28, 40, 48, .5); display: flex; align-items: flex-end; justify-content: center; }
+  .ov.card { align-items: center; padding: 12px; }
+  .panel { width: 100%; max-width: 560px; max-height: 70dvh; overflow: auto; background: var(--sheet); border-top: 3px solid var(--ink); border-radius: 16px 16px 0 0; padding: 12px 16px 16px; }
+  .ov.card .panel { width: 312px; max-width: 100%; max-height: min(480px, 90dvh); border: 3px solid var(--ink); border-radius: 16px; }
+  @media (min-width: 900px) { .ov { align-items: center; } .panel { border: 3px solid var(--ink); border-radius: 16px; max-height: 86dvh; } .ov.card .panel { width: 400px; } }
+  .panel h2 { margin: 0 0 6px; font-size: 20px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .panel h3 { margin: 14px 0 6px; font-size: 15px; }
+  .panel p, .panel li { margin: 3px 0; font-size: 15px; }
+  .panel ul { margin: 0; padding-left: 20px; }
+  .panel .sub { color: var(--soft); font-size: 14px; }
+  .prow { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
+  .prow > .btn { flex: 1 1 auto; }
+  .setrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; border-bottom: 1px solid var(--blank); }
+  .setrow span { font-size: 15px; }
+  .setrow span small { display: block; font-size: 13px; color: var(--soft); }
+  .setrow .btn { flex: none; min-width: 72px; }
+  .levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+  .levels .btn { min-height: 52px; text-align: left; padding: 4px 10px; font-size: 14px; }
+  .levels .btn small { display: block; font-weight: 500; color: var(--soft); font-size: 13px; }
+  .levels .btn.cur { box-shadow: inset 0 0 0 2px var(--ink); }
+  .today { display: flex; gap: 10px; align-items: center; border: 2px solid var(--ink); border-radius: 12px; padding: 8px 10px; }
+  .today div { flex: 1; font-size: 14px; }
+  .keys { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 14px; }
+  .keys kbd { font: 700 13px var(--font); border: 1px solid var(--ink); border-radius: 4px; padding: 0 5px; background: #FFFFFF; justify-self: start; }
+  .symlist { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 14px; }
+  .symlist span { display: inline-flex; align-items: center; gap: 6px; }
+  .symlist i { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; border: 2px solid var(--ink); }
+  .symlist i svg { width: 18px; height: 18px; }
+  textarea.copybox { width: 100%; height: 110px; font: 14px/1.35 var(--font); }
+
+  /* 전체 덮개 (L01 로딩 · L16 광고 휴식) */
+  .cover { position: fixed; inset: 0; z-index: 50; background: var(--paper); display: grid; place-items: center; text-align: center; padding: 24px; }
+  .cover.ad { z-index: 60; background: rgba(28, 40, 48, .92); color: #FFFFFF; }
+  .cover .drop { width: 56px; height: 56px; margin: 0 auto 12px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--ink); }
+  .adbox { margin: 12px auto; width: 300px; max-width: 100%; height: 250px; border: 3px dashed #FFFFFF; border-radius: 8px; display: grid; place-items: center; padding: 16px; position: relative; }
+  .adbox .tag { position: absolute; left: 8px; top: 8px; background: #FFFFFF; color: var(--ink); font-size: 13px; font-weight: 800; padding: 1px 6px; border-radius: 4px; }
+
+  .banner { position: fixed; top: 56px; left: 12px; right: 12px; height: 44px; z-index: 17; max-width: 560px; margin: 0 auto; display: flex; gap: 8px; align-items: center;
+    background: var(--ink); color: #FFFFFF; border-radius: 10px; padding: 0 0 0 12px; font-size: 14px; }
+  .banner span { flex: 1; line-height: 1.25; }
+  .banner .btn { background: transparent; color: #FFFFFF; border-color: #FFFFFF; }
+  .toast { position: fixed; top: 60px; left: 50%; transform: translateX(-50%); z-index: 70; background: var(--ink); color: #FFFFFF;
+    padding: 10px 16px; border-radius: 10px; font-size: 14px; max-width: calc(100vw - 32px); }
+
+  body.rm *, body.rm *::after { animation: none !important; transition: none !important; }
+  @media (prefers-reduced-motion: reduce) { *, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="bar" id="bar">
+    <button class="btn" id="btn-menu" aria-haspopup="dialog"></button>
+    <button class="where" id="btn-title" aria-haspopup="dialog"><b id="where-t"></b><span id="where-s"></span></button>
+    <button class="btn icon" id="btn-sound" aria-keyshortcuts="M"></button>
+    <button class="btn" id="btn-rules" aria-haspopup="dialog" aria-keyshortcuts="?"></button>
+  </header>
+  <main class="stage" id="stage">
+    <div class="tcol">
+      <section class="tgt" id="tgt"></section>
+      <section class="info" id="info"></section>
+    </div>
+    <div class="ccol">
+      <div class="mlab" id="mlab"></div>
+      <div class="minewrap" id="minewrap">
+        <div class="board mine" id="mine" role="group"></div>
+        <div class="l07" id="L07" data-layer="L07" hidden></div>
+        <div class="l15" id="L15" data-layer="L15" role="dialog" aria-labelledby="L15-h" hidden></div>
+      </div>
+    </div>
+    <div class="side" id="side">
+      <div class="chips" id="chips" role="toolbar"></div>
+      <div class="band" id="band" aria-live="polite"></div>
+      <section class="sheet" id="sheet" aria-live="polite" hidden></section>
+      <div class="act" id="act" hidden></div>
+    </div>
+  </main>
+</div>
+
+<div class="ov card" id="L04" data-layer="L04" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="L04-h"></div></div>
+<div class="ov" id="L05" data-layer="L05" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="L05-h"></div></div>
+<div class="ov" id="L06" data-layer="L06" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="L06-h"></div></div>
+<div class="ov card" id="L18" data-layer="L18" hidden><div class="panel" role="alertdialog" aria-modal="true" aria-labelledby="L18-h"></div></div>
+<div class="cover ad" id="L16" data-layer="L16" role="dialog" aria-modal="true" aria-labelledby="L16-h" hidden></div>
+<div class="cover" id="L01" data-layer="L01" role="status">
+  <div>
+    <div class="drop" aria-hidden="true"></div>
+    <p id="L01-text">잉크를 준비하고 있어요</p>
+    <noscript><p>이 게임은 자바스크립트가 켜져 있어야 열려요. 브라우저 설정에서 켜 주세요.</p></noscript>
+    <div id="L01-err" hidden></div>
+  </div>
+</div>
+<div class="banner" id="L17" data-layer="L17" role="status" hidden></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<div class="sr" id="live" aria-live="assertive"></div>
+<script>
+/* 출처: docs/80_gameplay/prototypes/frozen/overpaint-order-e00-712770.html 229~916행 글자 그대로 사본 (sha256 712770cedb8e, 원본 수정 없음) */
+/* ENGINE:BEGIN */
+/* 덧칠 순서 규칙 엔진 + 무추측 풀이기 (8팀 팀원 1, 2026-12-05)
+ * - 화면 요소를 쓰지 않는 순수 함수 모듈. Node: require(), 브라우저: 전역 OverpaintEngine
+ * - 좌표는 0부터 (r = 행, c = 열). 문서 표기 (3,1) = { r: 2, c: 0 }
+ * - 판 = { n, K, colors, target }  target: 길이 n*n 배열, 값은 색 글자 또는 null
+ * - 상태 = { S, s, u, drops, attempt, gaveUp, hintsLeft, hintUsed, answerViewed, last } (JSON 직렬화 가능)
+ *   S·s 가 null 이면 여분 무제한(연습 판)
+ * - 풀이기는 1팀 참조 구현(docs/10_idea/tools/board_check.py 의 solve_all·level_a·level_b)을 옮긴 것
+ */
+(function (root, factory) {
+  var api = factory();
+  if (typeof module === 'object' && module && module.exports) module.exports = api;
+  else root.OverpaintEngine = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  var RULES = { shape: '모양', blank: '빈칸', occupy: '점유', order: '순서' };
+  var RULE_TEXT = {
+    '모양': '방울의 십자는 그 색의 보이는 칸을 전부 덮어야 함',
+    '빈칸': '십자가 빈칸에 닿는 자리는 불가',
+    '점유': '다른 방울이 확정된 칸은 불가',
+    '순서': '내 십자 안에 다른 색이 보이면 그 색이 나보다 나중'
+  };
+  var PHASE = {
+    PROGRESS: '진행',
+    NOSPARE: '진행(여분 없음)',
+    MISMATCH: '불일치 표시',
+    SUCCESS: '성공',
+    FAIL: '실패'
+  };
+  var MARKS = { x: '×', o: '○', d: '△' };
+  var DIRS = [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]];
+
+  // ---------- 판과 칠하기 ----------
+  function cross(n, r, c) {
+    var out = [];
+    for (var i = 0; i < DIRS.length; i++) {
+      var rr = r + DIRS[i][0], cc = c + DIRS[i][1];
+      if (rr >= 0 && rr < n && cc >= 0 && cc < n) out.push([rr, cc]);
+    }
+    return out;
+  }
+
+  function crossIdx(n, r, c) {
+    return cross(n, r, c).map(function (p) { return p[0] * n + p[1]; });
+  }
+
+  function paint(n, drops) {
+    var g = new Array(n * n).fill(null);
+    for (var i = 0; i < drops.length; i++) {
+      var ids = crossIdx(n, drops[i].r, drops[i].c);
+      for (var j = 0; j < ids.length; j++) g[ids[j]] = drops[i].color;
+    }
+    return g;
+  }
+
+  function layerGrid(n, drops) {
+    var g = new Array(n * n).fill(0);
+    for (var i = 0; i < drops.length; i++) {
+      var ids = crossIdx(n, drops[i].r, drops[i].c);
+      for (var j = 0; j < ids.length; j++) g[ids[j]]++;
+    }
+    return g;
+  }
+
+  function maxLayers(n, drops) {
+    return Math.max.apply(null, layerGrid(n, drops).concat([0]));
+  }
+
+  function sameGrid(a, b) {
+    if (a.length !== b.length) return false;
+    for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+    return true;
+  }
+
+  function colorsOf(target) {
+    var seen = {};
+    for (var i = 0; i < target.length; i++) if (target[i]) seen[target[i]] = true;
+    return Object.keys(seen).sort();
+  }
+
+  function parseBoard(rows) {
+    var n = rows.length;
+    var target = [];
+    for (var r = 0; r < n; r++) {
+      var cells = rows[r].trim().split(/\s+/);
+      if (cells.length !== n) throw new Error('행 길이가 격자와 다름: ' + rows[r]);
+      for (var c = 0; c < n; c++) target.push(cells[c] === '.' ? null : cells[c]);
+    }
+    var colors = colorsOf(target);
+    return { n: n, K: colors.length, colors: colors, target: target };
+  }
+
+  // ---------- 불일치 기호와 갈린 지점 ----------
+  function mismatchMarks(n, target, mine) {
+    var out = [];
+    for (var i = 0; i < n * n; i++) {
+      var a = mine[i], b = target[i];
+      if (a === b) continue;
+      var mark = b === null ? 'x' : (a === null ? 'o' : 'd');
+      out.push({ r: Math.floor(i / n), c: i % n, mark: mark });
+    }
+    return out;
+  }
+
+  // 채택안: 다른 칸마다 책임 방울 = 내 판 그 칸에 보이는 색의 방울(내 판이 빈칸이면 목표판 그 칸 색의 방울).
+  // 갈린 지점 = 책임 방울 가운데 내가 가장 먼저 떨어뜨린 것의 순번(1부터)
+  function divergeBy(n, target, drops, pick) {
+    var mine = paint(n, drops);
+    var order = {};
+    for (var i = 0; i < drops.length; i++) order[drops[i].color] = i + 1;
+    var marks = mismatchMarks(n, target, mine);
+    var best = null, bestColor = null;
+    for (var k = 0; k < marks.length; k++) {
+      var idx = marks[k].r * n + marks[k].c;
+      var color = pick(mine[idx], target[idx], order);
+      if (color === null || order[color] === undefined) continue;
+      if (best === null || order[color] < best) { best = order[color]; bestColor = color; }
+    }
+    return { index: best, color: bestColor, marks: marks };
+  }
+
+  function diverge(n, target, drops) {
+    return divergeBy(n, target, drops, function (a, b) { return a !== null ? a : b; });
+  }
+
+  // 기각한 대안: 책임 방울 = 그 칸의 내 판 색·목표판 색 두 방울 중 먼저 떨어뜨린 것
+  function divergeAlt(n, target, drops) {
+    return divergeBy(n, target, drops, function (a, b, order) {
+      if (a === null) return b;
+      if (b === null) return a;
+      if (order[b] === undefined) return a;
+      return order[a] <= order[b] ? a : b;
+    });
+  }
+
+  // ---------- 한 판의 상태와 행동 ----------
+  function newGame(board, S) {
+    var cap = (S === null || S === undefined) ? null : S;
+    return { S: cap, s: cap, u: 0, drops: [], attempt: 1, gaveUp: false,
+      hintsLeft: 1, hintUsed: false, answerViewed: false, last: null };
+  }
+
+  function copyState(st) {
+    return { S: st.S, s: st.s, u: st.u,
+      drops: st.drops.map(function (d) { return { color: d.color, r: d.r, c: d.c }; }),
+      attempt: st.attempt, gaveUp: st.gaveUp, hintsLeft: st.hintsLeft, hintUsed: st.hintUsed,
+      answerViewed: st.answerViewed, last: st.last };
+  }
+
+  function hasSpare(st) { return st.s === null || st.s >= 1; }
+
+  // 실패 ⇔ (n = K 이고 내 판 ≠ 목표판 이고 s = 0) 또는 포기
+  function phase(board, st) {
+    if (st.gaveUp) return PHASE.FAIL;
+    var n = st.drops.length;
+    if (n < board.K) return hasSpare(st) ? PHASE.PROGRESS : PHASE.NOSPARE;
+    if (sameGrid(paint(board.n, st.drops), board.target)) return PHASE.SUCCESS;
+    return hasSpare(st) ? PHASE.MISMATCH : PHASE.FAIL;
+  }
+
+  function isTerminal(board, st) {
+    var ph = phase(board, st);
+    return ph === PHASE.SUCCESS || ph === PHASE.FAIL;
+  }
+
+  function allowedActions(board, st) {
+    var ph = phase(board, st);
+    if (ph === PHASE.SUCCESS) return ['next'];
+    if (ph === PHASE.FAIL) return ['retry', 'answer'];
+    if (ph === PHASE.MISMATCH) return ['rewind', 'giveup'];
+    var out = ['drop'];
+    if (ph === PHASE.PROGRESS && st.drops.length >= 1) out.push('rewind');
+    out.push('giveup');
+    if (st.hintsLeft >= 1) out.push('hint');
+    return out;
+  }
+
+  function chipsLeft(board, st) {
+    var used = {};
+    st.drops.forEach(function (d) { used[d.color] = true; });
+    return board.colors.filter(function (c) { return !used[c]; });
+  }
+
+  function fail(error) { return { ok: false, error: error }; }
+
+  function drop(board, st, color, r, c) {
+    var ph = phase(board, st);
+    if (ph !== PHASE.PROGRESS && ph !== PHASE.NOSPARE) return fail('지금은 방울을 놓을 수 없음 (' + ph + ')');
+    if (board.colors.indexOf(color) < 0) return fail('이 판에 없는 색');
+    if (!(r >= 0 && r < board.n && c >= 0 && c < board.n)) return fail('판 밖');
+    for (var i = 0; i < st.drops.length; i++) {
+      if (st.drops[i].color === color) return fail('색당 방울 1개');
+      if (st.drops[i].r === r && st.drops[i].c === c) return fail('방울이 있는 칸');
+    }
+    var next = copyState(st);
+    next.drops.push({ color: color, r: r, c: c });
+    return { ok: true, state: next };
+  }
+
+  // 되감기로 칩에 돌아올 색 목록(고른 방울과 그 뒤 방울 전부). 놓지 않은 색이면 빈 목록
+  function rewindPreview(st, color) {
+    for (var i = 0; i < st.drops.length; i++) {
+      if (st.drops[i].color === color) return st.drops.slice(i).map(function (d) { return d.color; });
+    }
+    return [];
+  }
+
+  function rewind(board, st, color) {
+    var ph = phase(board, st);
+    if (ph !== PHASE.PROGRESS && ph !== PHASE.MISMATCH) return fail('지금은 되감을 수 없음 (' + ph + ')');
+    var back = rewindPreview(st, color);
+    if (back.length === 0) return fail('놓지 않은 방울');
+    var next = copyState(st);
+    next.drops = next.drops.slice(0, next.drops.length - back.length);
+    if (next.s !== null) next.s -= 1;
+    next.u += 1;
+    return { ok: true, state: next, returned: back };
+  }
+
+  function giveUp(board, st) {
+    if (isTerminal(board, st)) return fail('이미 끝난 판');
+    var next = copyState(st);
+    next.gaveUp = true;
+    return { ok: true, state: next };
+  }
+
+  function retry(board, st) {
+    if (phase(board, st) !== PHASE.FAIL) return fail('실패한 판만 재도전');
+    var next = newGame(board, st.S);
+    next.attempt = st.attempt + 1;
+    next.hintUsed = st.hintUsed;
+    next.answerViewed = st.answerViewed;
+    next.last = { drops: copyState(st).drops, gaveUp: st.gaveUp };
+    return { ok: true, state: next };
+  }
+
+  function viewAnswer(board, st) {
+    if (phase(board, st) !== PHASE.FAIL) return fail('정답 보기는 실패 뒤에만');
+    var next = copyState(st);
+    next.answerViewed = true;
+    return { ok: true, state: next };
+  }
+
+  function usedSpare(st) { return st.u; }
+
+  function gradeOf(u) { return u <= 0 ? 1 : (u === 1 ? 2 : 3); }
+
+  function grade(board, st) {
+    if (phase(board, st) !== PHASE.SUCCESS) return null;
+    if (st.S === null) return { grade: null, label: '연습' };
+    if (st.answerViewed) return { grade: null, label: '정답 열람' };
+    if (st.attempt > 1) return { grade: null, label: '재도전 완료' };
+    var g = gradeOf(st.u);
+    return { grade: g, label: g + '등급', hint: st.hintUsed };
+  }
+
+  // 불일치 기호·갈린 지점은 n = K 판정 뒤에만
+  function feedback(board, st) {
+    if (st.drops.length !== board.K) return null;
+    var d = diverge(board.n, board.target, st.drops);
+    if (d.marks.length === 0) return null;
+    return { marks: d.marks, index: d.index, color: d.color, text: d.index + '번째 방울부터 달라짐' };
+  }
+
+  // ---------- 풀이기 ----------
+  function visibleCells(n, target, color) {
+    var out = [];
+    for (var i = 0; i < target.length; i++) if (target[i] === color) out.push(i);
+    return out;
+  }
+
+  function shapeCands(n, target, color) {
+    var vis = visibleCells(n, target, color);
+    var out = [];
+    for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) {
+      var ids = crossIdx(n, r, c);
+      if (vis.every(function (v) { return ids.indexOf(v) >= 0; })) out.push([r, c]);
+    }
+    return out;
+  }
+
+  function blankOk(n, target, r, c) {
+    return crossIdx(n, r, c).every(function (i) { return target[i] !== null; });
+  }
+
+  function firstBlank(n, target, r, c) {
+    var cs = cross(n, r, c);
+    for (var i = 0; i < cs.length; i++) if (target[cs[i][0] * n + cs[i][1]] === null) return cs[i];
+    return null;
+  }
+
+  function permutations(k) {
+    var out = [];
+    (function rec(cur, used) {
+      if (cur.length === k) { out.push(cur.slice()); return; }
+      for (var i = 0; i < k; i++) if (!used[i]) {
+        used[i] = true; cur.push(i); rec(cur, used); cur.pop(); used[i] = false;
+      }
+    })([], []);
+    return out;
+  }
+
+  // 전수 탐색. positions = 목표판을 만드는 위치 조합 수(limit 에서 멈춤), orders = 그 조합들의 순서 포함 해 수
+  function solveAll(n, target, limit) {
+    limit = limit || 3;
+    var cols = colorsOf(target);
+    var cand = cols.map(function (c) {
+      return shapeCands(n, target, c).filter(function (p) { return blankOk(n, target, p[0], p[1]); });
+    });
+    var perms = permutations(cols.length);
+    var combos = [], orders = 0, firstOrder = null;
+    var pick = new Array(cols.length);
+    var stop = false;
+    (function rec(i) {
+      if (stop) return;
+      if (i === cols.length) {
+        var hit = 0;
+        for (var p = 0; p < perms.length; p++) {
+          var seq = perms[p].map(function (j) { return { color: cols[j], r: pick[j][0], c: pick[j][1] }; });
+          if (sameGrid(paint(n, seq), target)) { hit++; if (!firstOrder) firstOrder = seq; }
+        }
+        if (hit) {
+          var combo = {};
+          cols.forEach(function (c, j) { combo[c] = [pick[j][0], pick[j][1]]; });
+          combos.push(combo);
+          orders += hit;
+          if (combos.length >= limit) stop = true;
+        }
+        return;
+      }
+      for (var a = 0; a < cand[i].length && !stop; a++) {
+        var q = cand[i][a], clash = false;
+        for (var b = 0; b < i; b++) if (pick[b][0] === q[0] && pick[b][1] === q[1]) { clash = true; break; }
+        if (clash) continue;
+        pick[i] = q;
+        rec(i + 1);
+      }
+    })(0);
+    return { positions: combos.length, orders: orders, combos: combos, firstOrder: firstOrder };
+  }
+
+  function samePos(p, q) { return p[0] === q[0] && p[1] === q[1]; }
+
+  // 모양 + 빈칸 + 점유만 반복 적용 (level_a)
+  function levelA(n, target) {
+    var cols = colorsOf(target);
+    var cand = {};
+    cols.forEach(function (c) {
+      cand[c] = shapeCands(n, target, c).filter(function (p) { return blankOk(n, target, p[0], p[1]); });
+    });
+    var changed = true;
+    while (changed) {
+      changed = false;
+      var fixed = [];
+      cols.forEach(function (c) { if (cand[c].length === 1) fixed.push(cand[c][0]); });
+      cols.forEach(function (c) {
+        if (cand[c].length > 1) {
+          var keep = cand[c].filter(function (p) { return !fixed.some(function (f) { return samePos(f, p); }); });
+          if (keep.length !== cand[c].length) { cand[c] = keep; changed = true; }
+        }
+      });
+    }
+    return cand;
+  }
+
+  function closure(rel) {
+    var set = {};
+    rel.forEach(function (k) { set[k] = true; });
+    var grown = true;
+    while (grown) {
+      grown = false;
+      var keys = Object.keys(set);
+      for (var i = 0; i < keys.length; i++) for (var j = 0; j < keys.length; j++) {
+        var a = keys[i].split('>'), b = keys[j].split('>');
+        if (a[1] === b[0]) {
+          var k = a[0] + '>' + b[1];
+          if (!set[k]) { set[k] = true; grown = true; }
+        }
+      }
+    }
+    return set;
+  }
+
+  // 확정된 방울만으로 얻는 순서 관계 ("a>b" = a 가 먼저, b 가 나중)와 그 추이 폐쇄
+  function fixedRelations(n, target, fixed) {
+    var rel = [];
+    var names = Object.keys(fixed);
+    names.forEach(function (x) {
+      var cx = crossIdx(n, fixed[x][0], fixed[x][1]);
+      cx.forEach(function (q) { if (target[q] !== x) rel.push(x + '>' + target[q]); });
+      names.forEach(function (z) {
+        if (z === x) return;
+        var cz = crossIdx(n, fixed[z][0], fixed[z][1]);
+        cx.forEach(function (q) { if (cz.indexOf(q) >= 0 && target[q] === x) rel.push(z + '>' + x); });
+      });
+    });
+    return closure(rel);
+  }
+
+  // 깊이 1 귀류: 후보 p 하나를 가정 → 규칙을 1번 적용 → 확정 사실(fixed, rel)과 바로 모순이면 그 칸을 반환
+  function contradiction(n, target, x, p, fixed, rel) {
+    var cp = cross(n, p[0], p[1]);
+    var need = [];
+    for (var i = 0; i < cp.length; i++) {
+      var q = cp[i][0] * n + cp[i][1];
+      var v = target[q];
+      if (v !== x) {
+        if (fixed[v] && crossIdx(n, fixed[v][0], fixed[v][1]).indexOf(q) < 0) return cp[i];
+        need.push({ a: x, b: v, cell: cp[i] });
+      }
+    }
+    Object.keys(fixed).forEach(function (z) {
+      var cz = crossIdx(n, fixed[z][0], fixed[z][1]);
+      for (var i = 0; i < cp.length; i++) {
+        var q = cp[i][0] * n + cp[i][1];
+        if (cz.indexOf(q) >= 0 && target[q] === x) need.push({ a: z, b: x, cell: cp[i] });
+      }
+    });
+    for (var k = 0; k < need.length; k++) if (rel[need[k].b + '>' + need[k].a]) return need[k].cell;
+    return null;
+  }
+
+  // level_a + 순서 규칙(깊이 1 귀류) (level_b)
+  function levelB(n, target) {
+    var cols = colorsOf(target);
+    var cand = levelA(n, target);
+    for (;;) {
+      var fixed = {};
+      cols.forEach(function (c) { if (cand[c].length === 1) fixed[c] = cand[c][0]; });
+      var rel = fixedRelations(n, target, fixed);
+      var changed = false;
+      cols.forEach(function (x) {
+        if (cand[x].length === 1) return;
+        var keep = cand[x].filter(function (p) {
+          for (var f in fixed) if (samePos(fixed[f], p)) return false;
+          return contradiction(n, target, x, p, fixed, rel) === null;
+        });
+        if (keep.length !== cand[x].length) { cand[x] = keep; changed = true; }
+      });
+      if (!changed) return cand;
+    }
+  }
+
+  function needOrderCount(n, target) {
+    var a = levelA(n, target), cnt = 0;
+    for (var c in a) if (a[c].length > 1) cnt++;
+    return cnt;
+  }
+
+  function candidateStages(n, target) {
+    var a = levelA(n, target), b = levelB(n, target), out = {};
+    colorsOf(target).forEach(function (c) {
+      var shape = shapeCands(n, target, c);
+      out[c] = { shape: shape.length,
+        blank: shape.filter(function (p) { return blankOk(n, target, p[0], p[1]); }).length,
+        occupy: a[c].length, order: b[c].length };
+    });
+    return out;
+  }
+
+  // 한 번에 후보 1개씩 지우며 근거를 남기는 풀이 기록. 힌트의 원천
+  // steps: { color, rule, cell(근거 칸), removed(지운 후보 또는 null), left(남은 후보 수) }
+  function solveTrace(n, target) {
+    var cols = colorsOf(target);
+    var cand = {}, steps = [], fixOrder = [];
+    var byFirstCell = cols.slice().sort(function (a, b) {
+      return visibleCells(n, target, a)[0] - visibleCells(n, target, b)[0];
+    });
+    function noteFixed(c) { if (cand[c].length === 1 && fixOrder.indexOf(c) < 0) fixOrder.push(c); }
+    function remove(c, p, rule, cell) {
+      cand[c] = cand[c].filter(function (q) { return !samePos(q, p); });
+      steps.push({ color: c, rule: rule, cell: cell, removed: [p[0], p[1]], left: cand[c].length });
+      noteFixed(c);
+    }
+    byFirstCell.forEach(function (c) {
+      cand[c] = shapeCands(n, target, c);
+      var v = visibleCells(n, target, c)[0];
+      steps.push({ color: c, rule: RULES.shape, cell: [Math.floor(v / n), v % n], removed: null, left: cand[c].length });
+      noteFixed(c);
+    });
+    byFirstCell.forEach(function (c) {
+      cand[c].slice().forEach(function (p) {
+        var b = firstBlank(n, target, p[0], p[1]);
+        if (b) remove(c, p, RULES.blank, b);
+      });
+    });
+    var changed = true;
+    while (changed) {
+      changed = false;
+      // 점유: 확정된 다른 방울의 칸
+      byFirstCell.forEach(function (c) {
+        if (cand[c].length <= 1) return;
+        cand[c].slice().forEach(function (p) {
+          var taken = cols.some(function (z) { return z !== c && cand[z].length === 1 && samePos(cand[z][0], p); });
+          if (taken && cand[c].length > 1) {
+            var v = visibleCells(n, target, c)[0];
+            remove(c, p, RULES.occupy, [Math.floor(v / n), v % n]);
+            changed = true;
+          }
+        });
+      });
+      if (changed) continue;
+      // 순서: 깊이 1 귀류. 이번 바퀴에 쓰는 확정 사실은 바퀴 시작 때의 것으로 고정
+      var fixed = {};
+      cols.forEach(function (c) { if (cand[c].length === 1) fixed[c] = cand[c][0]; });
+      var rel = fixedRelations(n, target, fixed);
+      byFirstCell.forEach(function (x) {
+        if (fixed[x] || cand[x].length <= 1) return;
+        cand[x].slice().forEach(function (p) {
+          var cell = contradiction(n, target, x, p, fixed, rel);
+          if (cell) { remove(x, p, RULES.order, cell); changed = true; }
+        });
+      });
+    }
+    var solved = cols.every(function (c) { return cand[c].length === 1; });
+    return { cands: cand, steps: steps, fixOrder: fixOrder, solved: solved, maxDepth: 1 };
+  }
+
+  function revealedPairs(n, drops) {
+    var g = paint(n, drops), shown = [], hidden = [];
+    for (var i = 0; i < drops.length; i++) for (var j = i + 1; j < drops.length; j++) {
+      var a = crossIdx(n, drops[i].r, drops[i].c), b = crossIdx(n, drops[j].r, drops[j].c);
+      var common = a.filter(function (q) { return b.indexOf(q) >= 0; });
+      if (common.length === 0) continue;
+      var pair = [drops[i].color, drops[j].color];
+      if (common.some(function (q) { return g[q] === pair[0] || g[q] === pair[1]; })) shown.push(pair);
+      else hidden.push(pair);
+    }
+    return { shown: shown, hidden: hidden };
+  }
+
+  // 출제 판정: 유일해(위치 조합 1개) + 무추측(깊이 1 귀류까지로 전 색 확정)
+  function verifyBoard(board) {
+    var all = solveAll(board.n, board.target, 2);
+    var b = levelB(board.n, board.target);
+    var noGuess = board.colors.every(function (c) { return b[c].length === 1; });
+    var unique = all.positions === 1;
+    return { positions: all.positions, orders: all.orders, unique: unique,
+      need: needOrderCount(board.n, board.target), noGuess: noGuess, pass: unique && noGuess };
+  }
+
+  function answerOf(board) {
+    var all = solveAll(board.n, board.target, 1);
+    return all.firstOrder ? all.firstOrder : [];
+  }
+
+  // 근거 보기: 아직 놓지 않은 색 가운데 풀이 순서가 가장 앞인 색의 확정 단계 → 칸 1개 + 규칙 이름
+  function hint(board, st) {
+    var t = solveTrace(board.n, board.target);
+    var left = chipsLeft(board, st);
+    for (var i = 0; i < t.fixOrder.length; i++) {
+      var color = t.fixOrder[i];
+      if (left.indexOf(color) < 0) continue;
+      var step = null;
+      for (var k = 0; k < t.steps.length; k++) if (t.steps[k].color === color) step = t.steps[k];
+      return { cell: [step.cell[0], step.cell[1]], rule: step.rule };
+    }
+    return null;
+  }
+
+  function useHint(board, st) {
+    var ph = phase(board, st);
+    if (ph !== PHASE.PROGRESS && ph !== PHASE.NOSPARE) return fail('힌트는 진행 중에만');
+    if (st.hintsLeft < 1) return fail('이번 시도의 힌트를 이미 씀');
+    var h = hint(board, st);
+    if (!h) return fail('풀이기가 다음 단계를 내지 못함');
+    var next = copyState(st);
+    next.hintsLeft -= 1;
+    next.hintUsed = true;
+    return { ok: true, state: next, hint: h };
+  }
+
+  // ---------- 클리어 순간 (메인 결정 D5, 1팀 05_verdict 3장 #2·#3, 4.1 #4) ----------
+  // 별 = 이번 시도의 되감기 횟수 기준 (시간 기준 금지). 0번 = 3, 1번 = 2, 2번 이상 = 1
+  function starsOf(board, st) {
+    if (phase(board, st) !== PHASE.SUCCESS) return null;
+    return st.u <= 0 ? 3 : (st.u === 1 ? 2 : 1);
+  }
+
+  // 열쇠 방울(aha_color) = 풀이 기록에서 규칙 "순서"로 후보가 1개가 된 첫 색.
+  // "순서" 단계가 없는 판(need 0)은 마지막으로 확정된 색 (rule = '마지막 확정'). cells = 목표판에 보이는 그 색 칸 (aha_cells)
+  function ahaOf(board) {
+    var t = solveTrace(board.n, board.target);
+    var color = null, rule = RULES.order;
+    for (var i = 0; i < t.steps.length && !color; i++) {
+      if (t.steps[i].rule === RULES.order && t.steps[i].left === 1) color = t.steps[i].color;
+    }
+    if (!color) { color = t.fixOrder[t.fixOrder.length - 1]; rule = '마지막 확정'; }
+    var cells = visibleCells(board.n, board.target, color).map(function (q) { return [Math.floor(q / board.n), q % board.n]; });
+    return { color: color, cells: cells, rule: rule };
+  }
+
+  // 클리어 순간 연출 자료: 떨어진 순서대로 재번짐 + 열쇠 방울 번호(1부터) + 별 + 상승 음계(5음 음계, C5 부터)
+  var CLEAR_STEP_MS = 220, CLEAR_TONE_MS = 180;
+  var PENTA = [0, 2, 4, 7, 9];
+  function clearMoment(board, st) {
+    if (phase(board, st) !== PHASE.SUCCESS) return null;
+    var aha = ahaOf(board), key = 0;
+    st.drops.forEach(function (d, i) { if (d.color === aha.color) key = i + 1; });
+    var tones = st.drops.map(function (d, i) {
+      var semi = PENTA[i % 5] + 12 * Math.floor(i / 5);
+      return Math.round(523.25 * Math.pow(2, semi / 12) * 100) / 100;
+    });
+    return { seq: st.drops.map(function (d) { return { color: d.color, r: d.r, c: d.c }; }),
+      key: key, keyColor: aha.color, keyRule: aha.rule, keyCells: aha.cells,
+      stars: starsOf(board, st), rewinds: st.u, tones: tones, stepMs: CLEAR_STEP_MS, toneMs: CLEAR_TONE_MS };
+  }
+
+  // ---------- 프로토타입 판 목록 ----------
+  // answer 는 [색, 행, 열] (1부터). source: 1팀 = docs/10_idea/tools/experiment_boards_output.txt 의 고정 판
+  var LEVELS = [
+    { id: 'p1', name: '연습 1: 한 방울', spec: '연습', n: 3, k: 1, need: 0, layers: 1, S: null,
+      rows: ['. R .', 'R R R', '. R .'], answer: [['R', 2, 2]], source: '8팀 손 제작',
+      tip: '잉크가 떨어진 자리를 눌러 보세요' },
+    { id: 'p2', name: '연습 2: 겹친 두 방울', spec: '연습', n: 3, k: 2, need: 0, layers: 2, S: null,
+      rows: ['. R B', 'R B B', '. R B'], answer: [['R', 2, 2], ['B', 2, 3]], source: '8팀 손 제작',
+      tip: '두 색을 떨어뜨려 같은 무늬를 만들어 보세요' },
+    { id: 'p3', name: '연습 3: 세 방울', spec: '연습', n: 4, k: 3, need: 0, layers: 2, S: null,
+      rows: ['. R . .', 'R R B .', 'G B B B', 'G G B .'],
+      answer: [['G', 4, 1], ['R', 2, 2], ['B', 3, 3]], source: '8팀 손 제작',
+      tip: '틀리면 방울 표식을 눌러 되감을 수 있어요' },
+    { id: 'a1', name: '5×5 방울 3', spec: '입문', n: 5, k: 3, need: 0, layers: 2, S: 3,
+      rows: ['. . . . B', '. . . B B', 'Y . R . B', 'Y R R R .', 'Y . R . .'],
+      answer: [['Y', 4, 1], ['R', 4, 3], ['B', 2, 5]], source: '1팀 E9 덧칠 쪽 판 #1',
+      tip: '여기부터 여분 잉크가 3개. 되감기 1번에 1개' },
+    { id: 'a2', name: '5×5 방울 4 (월·화)', spec: '월·화', n: 5, k: 4, need: 0, layers: 2, S: 3,
+      rows: ['. B B G .', '. . G G G', '. . . G R', '. . . R Y', '. . . Y Y'],
+      answer: [['R', 4, 5], ['B', 1, 3], ['G', 2, 4], ['Y', 5, 5]], source: '1팀 E1 가 묶음(월·화) 판 #1' },
+    { id: 'a3', name: '5×5 방울 4 (월·화) 둘째', spec: '월·화', n: 5, k: 4, need: 0, layers: 1, S: 3,
+      rows: ['Y Y Y . R', '. Y . R R', '. . B . R', 'G B B B .', 'G G B . .'],
+      answer: [['B', 4, 3], ['Y', 1, 2], ['G', 5, 1], ['R', 2, 5]], source: '1팀 E10 색당 1개 쪽 판 #2' },
+    { id: 'b1', name: '6×6 방울 6 (수·목)', spec: '수·목', n: 6, k: 6, need: 0, layers: 2, S: 3,
+      rows: ['B . . R . .', 'B B R R R .', 'B . . R . .', '. . P P P .', '. . O P . Y', '. O G G Y Y'],
+      answer: [['O', 6, 3], ['B', 2, 1], ['G', 6, 4], ['P', 4, 4], ['R', 2, 4], ['Y', 6, 6]],
+      source: '1팀 E1 가 묶음(수·목) 판 #1' },
+    { id: 'b2', name: '6×6 방울 6, 순서 추론 1', spec: '예시', n: 6, k: 6, need: 1, layers: 4, S: 3,
+      rows: ['. . G . . .', 'O G G G . .', 'O R G B B .', 'O Y Y B . .', '. . P P P .', '. . . P . .'],
+      answer: [['O', 3, 1], ['R', 3, 3], ['Y', 4, 3], ['P', 5, 4], ['B', 3, 4], ['G', 2, 3]],
+      source: '1팀 03 4장 예시 판', tip: '한 칸만 보이는 색은 순서로 자리를 좁혀요' },
+    { id: 'f1', name: '금 사양 1', spec: '금', n: 5, k: 6, need: 1, layers: 3, S: 2,
+      rows: ['. R R B .', '. . B B B', '. G G B O', '. P G O O', 'P P Y Y O'],
+      answer: [['P', 5, 2], ['G', 3, 3], ['Y', 5, 4], ['O', 4, 5], ['R', 1, 3], ['B', 2, 4]],
+      source: '1팀 E1 나 묶음(금) 판 #25' },
+    { id: 'f2', name: '금 사양 2', spec: '금', n: 5, k: 6, need: 1, layers: 3, S: 2,
+      rows: ['R R . . O', 'R . . O O', 'G B . Y O', 'B B Y Y Y', 'G P P Y .'],
+      answer: [['G', 4, 1], ['B', 4, 2], ['P', 5, 3], ['Y', 4, 4], ['R', 1, 1], ['O', 2, 5]],
+      source: '1팀 E1 나 묶음(금) 판 #44' },
+    { id: 'f3', name: '금 사양 3', spec: '금', n: 5, k: 6, need: 1, layers: 3, S: 2,
+      rows: ['. . . Y Y', '. . . R G', '. . R P R', 'B . P P P', 'B B O P O'],
+      answer: [['Y', 1, 5], ['B', 5, 1], ['G', 3, 5], ['O', 5, 4], ['R', 3, 4], ['P', 4, 4]],
+      source: '1팀 E8(금) 판 #4' },
+    { id: 's1', name: '토 사양', spec: '토', n: 5, k: 6, need: 1, layers: 4, S: 2,
+      rows: ['G G Y . .', 'G Y Y Y .', 'P R Y . .', 'P O R B .', 'O O O . .'],
+      answer: [['B', 4, 3], ['R', 4, 2], ['G', 1, 1], ['P', 4, 1], ['Y', 2, 3], ['O', 5, 2]],
+      source: '1팀 E12 토 사양 판 #2325' },
+    { id: 'u1', name: '일 사양', spec: '일', n: 5, k: 6, need: 2, layers: 3, S: 1,
+      rows: ['. R G G .', 'R R R . .', '. R . B .', 'P Y O B B', 'Y Y Y B .'],
+      answer: [['B', 4, 4], ['O', 4, 2], ['P', 5, 1], ['G', 1, 3], ['R', 2, 2], ['Y', 5, 2]],
+      source: '1팀 E12 일 사양 판 #273', tip: '여분 잉크 1개. 두 번 틀리면 실패' }
+  ];
+
+  function boardOf(level) { return parseBoard(level.rows); }
+
+  // 풀이기 판정의 통과·불통과 예시 (01 문서 4장·7장). 탐색 명령과 시드는 문서에 기재
+  var FIXTURES = {
+    // 3x3 방울 3, 시드 20261238 의 3번째 무작위 판: 위치 조합 2개 → 유일해 불통과
+    notUnique: { rows: ['R B .', 'B B B', 'R B Y'] },
+    // 유일해이면서 깊이 1 귀류로 안 풀리는 판: 무작위 63,000판(위치 유일 41,774판, 01 문서 4.5 탐색)에서 0건 → 예시 없음
+    uniqueButNotNoGuess: null
+  };
+
+  return {
+    RULES: RULES, RULE_TEXT: RULE_TEXT, PHASE: PHASE, MARKS: MARKS, LEVELS: LEVELS, FIXTURES: FIXTURES,
+    cross: cross, paint: paint, layerGrid: layerGrid, maxLayers: maxLayers, sameGrid: sameGrid,
+    parseBoard: parseBoard, boardOf: boardOf,
+    mismatchMarks: mismatchMarks, diverge: diverge, divergeAlt: divergeAlt, feedback: feedback,
+    newGame: newGame, phase: phase, isTerminal: isTerminal, allowedActions: allowedActions,
+    chipsLeft: chipsLeft, drop: drop, rewind: rewind, rewindPreview: rewindPreview, giveUp: giveUp,
+    retry: retry, viewAnswer: viewAnswer, usedSpare: usedSpare, gradeOf: gradeOf, grade: grade,
+    shapeCands: shapeCands, blankOk: blankOk, solveAll: solveAll, levelA: levelA, levelB: levelB,
+    needOrderCount: needOrderCount, candidateStages: candidateStages, solveTrace: solveTrace,
+    revealedPairs: revealedPairs, verifyBoard: verifyBoard, answerOf: answerOf,
+    fixedRelations: fixedRelations, contradiction: contradiction, hint: hint, useHint: useHint,
+    starsOf: starsOf, ahaOf: ahaOf, clearMoment: clearMoment
+  };
+});
+/* ENGINE:END */
+</script>
+<script>
+/* 출처: 같은 파일 919~960행 글자 그대로 사본 */
+/* SYMBOLS:BEGIN */
+/* 색각 대비 기호 단일 원본 (검수 1회차 Q8, 01_core-rules-spec.md 4.2 표)
+ * - 24 단위 상자 안의 SVG 경로. f = 채움, s = 선 굵기(선 기호)
+ * - 사용처: overpaint-order.html (SYMBOLS 사본, 테스트 H8 이 글자 단위 대조),
+ *           mockups/e11-symbol-sheet.html (SYM, 테스트 H9 가 경로 대조),
+ *           test-sheets/boards-print.html 판 W (tools/sim_sheets.py 가 이 파일을 읽어 그림)
+ * - 채택 근거: 12px 래스터 겹침 최대 0.58 / 평균 0.31 (기존 덧칠 화면안 0.89 / 0.61), tools/output/symbol_overlap.txt
+ * - 상태: 잠정 (사람 변별 E11 전 [미검증])
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.InkSymbols = factory();
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+  var SYMBOLS = {
+    R: { d: 'M12 3L21 12L12 21L3 12Z', f: 1, label: '마름모' },
+    B: { d: 'M3 9c3-4 6-4 9 0s6 4 9 0M3 17c3-4 6-4 9 0s6 4 9 0', s: 3, label: '물결 두 줄' },
+    Y: { d: 'M9 3h6v18h-6Z', f: 1, label: '세로 막대' },
+    G: { d: 'M3 7h18a9 9 0 0 1-18 0Z', f: 1, label: '아래 반원' },
+    P: { d: 'M3.8 7a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0ZM13.8 7a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0ZM3.8 17a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0ZM13.8 17a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0Z', f: 1, label: '점 네 개' },
+    O: { d: 'M4 6h14v14', s: 4, label: '꺾쇠' }
+  };
+  var INK = '#1B1E28';
+  // 칸 색 위 기호 색: 흰색과 INK 중 대비가 큰 쪽 (WCAG 상대 휘도)
+  function lum(hex) {
+    var v = [1, 3, 5].map(function (i) {
+      var c = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+  }
+  function contrast(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+  function inkOn(bg) { return contrast(bg, '#FFFFFF') >= contrast(bg, INK) ? '#FFFFFF' : INK; }
+  function svgPath(k, color) {
+    var m = SYMBOLS[k];
+    var paint = m.f ? 'fill="' + color + '"' :
+      'fill="none" stroke="' + color + '" stroke-width="' + m.s + '" stroke-linecap="round" stroke-linejoin="round"';
+    return '<path d="' + m.d + '" ' + paint + '/>';
+  }
+  return { SYMBOLS: SYMBOLS, INK: INK, inkOn: inkOn, contrast: contrast, svgPath: svgPath };
+});
+/* SYMBOLS:END */
+</script>
+<script>
+/* APP:BEGIN — 단일 화면 + 겹침 층 L01~L20 (UI/UX 부서 팀장 1, M5, 재작업 1회차 2026-12-08)
+ * 규칙 판정 = 위 ENGINE 사본(OverpaintEngine) 호출만. 엔진 사본 행은 수정하지 않고 화면 코드로 감쌈
+ *  - 실패 안내: E.feedback(이 파일 538~543행 = 동결본 487~492행)의 marks·index 만 사용, 문구(text 필드 '번째 방울부터 달라짐')는 쓰지 않음
+ *    → M3 mismatch.head + mismatch.split.A (기본) / 설정 시험 토글 = E.divergeAlt(이 파일 412행 = 동결본 356행) + mismatch.split.B
+ * 재사용 출처 (읽기만, 원본 수정 없음)
+ *  - COLOR 색값·MARK 경로·playTones·startClear/stepClear 구조: overpaint-order-e00-712770.html 967~984행, 1045~1081행
+ *  - 벗기기 판 자료·벗김 판정: peel-and-paint-e00.html 110~118행(STAGES 1~3), 136행(overlap), 213~243행(peelTap)
+ *  - 연쇄 번짐 판 자료·번짐 모양·연쇄 진행: chain-bloom-e00.html 74~80행(shape), 90~97행(STAGES), 150~183행(spreadCells·run)
+ * 문구 = docs/50_uiux/lead-1/members/03_ux-copy.md 3·4장 205키 자동 추출 (COPY), M3 미정의 문구 = PROTO (보충 키, 04_prototype.md 7장 목록)
+ */
+(function () {
+  'use strict';
+  var E = OverpaintEngine, SY = InkSymbols, P = E.PHASE;
+
+  // ---------- 문구 ----------
+  var COPY = {"app.name": ["덧칠 순서","Tint Order"],"load.progress": ["잉크를 준비하고 있어요","Getting the ink ready"],"load.ready": ["칩을 골라 첫 방울을 떨어뜨리세요","Pick a chip and drop your first ink"],"load.resume": ["하던 판을 이어서 해요","Picking up where you left off"],"intro.step": ["입문 {i}/3","Intro {i} of 3"],"intro.p1.title": ["맨 위 방울 벗기기","Peel the top drop"],"intro.p1.body": ["십자가 온전한 색이 맨 위예요. 눌러 보세요","The color with a full cross is on top. Tap it"],"intro.p2.title": ["맨 위부터 하나씩","One layer at a time"],"intro.p2.body": ["벗길 때마다 아래 색이 드러나요","Each peel shows the color below"],"intro.p3.title": ["가장자리의 잘린 십자","Cut-off crosses at the edge"],"intro.p3.body": ["가장자리에선 잘린 십자도 맨 위일 수 있어요","At the edge, a cut-off cross can be on top"],"intro.peel.ok": ["벗겼어요. 아래 색이 보여요","Peeled. Now you see the color below"],"intro.peel.blocked": ["{color} {sym} 방울은 아래에 깔려 있어요. 노란 점선 테두리부터 벗기세요","{color} {sym} is underneath. Peel the yellow-dashed one first"],"intro.peel.done": ["벗긴 순서를 거꾸로 하면 칠할 순서예요","Reverse your peel order to get the paint order"],"intro.paint.title": ["이제 같은 무늬를 칠해요","Now paint the same pattern"],"intro.paint.body": ["칩을 고르고 칸을 눌러 방울을 떨어뜨리세요","Pick a chip, then tap a cell to drop it"],"intro.matchbar": ["일치 {m}/{N}칸","Match {m}/{N} cells"],"intro.rule.spread": ["방울은 그 칸과 위·아래·왼쪽·오른쪽으로 번져요","A drop spreads to its cell and the 4 next to it"],"intro.rule.cover": ["나중에 떨어진 색이 먼저 색을 덮어요","A later drop covers an earlier one"],"intro.rule.one": ["색마다 방울은 1개예요","Each color has one drop"],"intro.start.btn": ["시작하기","Start"],"intro.skip.btn": ["입문 건너뛰기","Skip intro"],"board.target.label": ["목표판","Target"],"board.target.sub": ["이 무늬를 만드세요","Make this pattern"],"board.target.zoom.btn": ["목표판 크게","Enlarge target"],"board.target.unzoom.btn": ["목표판 작게","Shrink target"],"board.mine.label": ["내 판","Your board"],"board.chips.label": ["칩 · 색마다 1개","Chips · one per color"],"board.chip.selected": ["{color} 칩을 골랐어요. 칸을 누르세요","{color} chip picked. Tap a cell"],"board.chip.used": ["{k}번째","#{k}"],"board.spare": ["여분 잉크 {s}/{S}","Spare ink {s}/{S}"],"board.spare.practice": ["여분 잉크 무제한 · 연습","Unlimited spare ink · practice"],"board.day.light": ["오늘의 판 · 가벼운 판","Today's puzzle · light"],"board.day.medium": ["오늘의 판 · 보통 판","Today's puzzle · medium"],"board.day.deep": ["오늘의 판 · 깊은 판","Today's puzzle · deep"],"board.size": ["{N}×{N} · 방울 {K}개","{N}×{N} · {K} drops"],"board.spec.spare": ["여분 잉크 {S}개 · 되감을 때마다 1개 써요","{S} spare ink · each rewind uses 1"],"board.spec.deep": ["깊은 판은 순서를 한 번 추리해야 풀려요","Deep puzzles need one order deduction"],"board.rules.btn": ["규칙","Rules"],"board.hint.btn": ["근거 보기","Show a clue"],"board.hint.left": ["근거 보기 {h}번 남음","{h} clues left"],"board.hint.shown": ["표시된 칸을 보세요 · {rule}","Look at the marked cell · {rule}"],"hint.rule.shape": ["모양: 십자는 그 색이 보이는 칸을 모두 덮어요","Shape: a cross covers every cell of its color"],"hint.rule.blank": ["빈칸: 십자가 빈칸에 닿는 자리엔 못 놓아요","Blank: a cross can't touch a blank cell"],"hint.rule.taken": ["자리 차지: 다른 방울 자리로 정해진 칸엔 못 놓아요","Taken: you can't drop on a cell another drop owns"],"hint.rule.order": ["순서: 내 십자 안에 보이는 다른 색은 나보다 나중이에요","Order: another color inside your cross came later"],"board.giveup.btn": ["포기","Give up"],"board.giveup.confirm": ["이 판을 포기할까요? 실패로 남아요","Give up this puzzle? It counts as unsolved"],"board.giveup.yes": ["포기하기","Give up"],"board.giveup.no": ["계속 풀기","Keep playing"],"board.footer.privacy": ["개인정보 처리방침","Privacy policy"],"board.legend.x": ["× 비어 있어야 하는 칸","× should be blank"],"board.legend.o": ["○ 칠해져야 하는 칸","○ should be colored"],"board.legend.d": ["△ 다른 색이 보여야 하는 칸","△ should show another color"],"rewind.how": ["방울 표식을 누르면 그 방울부터 되감아요","Tap a drop marker to rewind from it"],"rewind.preview": ["{k}번째부터 {m}개가 칩으로 돌아와요","Drops from #{k} go back: {m} chips"],"rewind.preview.cost": ["여분 잉크 {a} → {b}","Spare ink {a} → {b}"],"rewind.confirm.btn": ["되감기","Rewind"],"rewind.cancel.btn": ["취소","Cancel"],"rewind.done": ["되감았어요. 칩 {m}개가 돌아왔어요","Rewound. {m} chips are back"],"rewind.cost.note": ["1개만 되감아도 여분 잉크 1개를 써요","Even a 1-drop rewind uses 1 spare ink"],"rewind.usedchip": ["{k}번째 방울 · 누르면 되감기 미리 보기","Drop #{k}. Tap to preview a rewind"],"mismatch.head": ["다른 칸 {n}개","{n} cells differ"],"mismatch.split.B": ["{k}번째 방울부터 되감으면 고칠 수 있어요","Rewind from drop #{k} to fix it"],"mismatch.split.A": ["{k}번째 방울이나 그 앞에서 갈렸어요","The mismatch began at drop #{k} or earlier"],"mismatch.count": ["× {x}칸 · ○ {o}칸 · △ {d}칸","× {x} · ○ {o} · △ {d}"],"mismatch.tri": ["△ 칸은 두 방울의 위아래가 바뀐 칸이에요","△ means two drops are stacked the wrong way"],"mismatch.spare": ["여분 잉크 {s}개 남음","{s} spare ink left"],"fail.head": ["여분 잉크를 다 썼어요","You're out of spare ink"],"fail.sub": ["다른 칸 {n}개 · {k}번째 방울이나 그 앞에서 갈렸어요","{n} cells differ · mismatch began at #{k} or earlier"],"fail.giveup.head": ["이 판을 포기했어요","You gave up this puzzle"],"fail.retry.btn": ["재도전","Try again"],"fail.answer.btn": ["정답 보기","Show answer"],"fail.answer.note": ["정답을 보면 이 판은 별 없이 기록돼요","Viewing the answer records this puzzle without stars"],"fail.last.btn": ["직전 시도 보기","View last try"],"fail.next.btn": ["다음 판","Next puzzle"],"answer.playing": ["정답 재생 {i}/{K}","Answer replay {i}/{K}"],"last.label": ["직전 시도 · 보기만 가능","Last try · view only"],"retry.started": ["{t}번째 시도예요. 여분 잉크가 다시 {S}개예요","Try {t}. Spare ink reset to {S}"],"clear.head": ["완성!","Solved!"],"clear.replaying": ["떨어진 순서대로 다시 번지는 중 {i}/{K}","Replaying your drops {i}/{K}"],"clear.key": ["열쇠 방울: {k}번째 {color} {sym}","Key drop: #{k} {color} {sym}"],"clear.key.last": ["열쇠 방울: 마지막으로 자리가 정해진 방울","Key drop: the last one to find its spot"],"clear.stars": ["{stars} · 되감기 {u}번","{stars} · {u} rewinds"],"clear.label.practice": ["연습 판 · 별 없음","Practice · no stars"],"clear.label.retry": ["재도전으로 완성","Solved on a retry"],"clear.label.answer": ["정답 본 뒤 완성","Solved after viewing answer"],"clear.label.hint": ["근거 보기 사용","Clue used"],"clear.replay.btn": ["덧칠 다시 보기","Replay my drops"],"clear.share.btn": ["결과 공유","Share result"],"clear.next.btn": ["다음 판","Next puzzle"],"stars.title": ["별 기준","How stars work"],"stars.3": ["★★★ 되감기 0번","★★★ no rewinds"],"stars.2": ["★★☆ 되감기 1번","★★☆ 1 rewind"],"stars.1": ["★☆☆ 되감기 2번 이상","★☆☆ 2 or more rewinds"],"stars.time": ["시간은 별에 영향이 없어요","Time doesn't affect stars"],"stars.first": ["판 목록엔 첫 시도 결과만 남아요","The puzzle list keeps your first try"],"share.preview.label": ["공유될 내용","What you'll share"],"share.nospoil": ["정답 칸과 색은 들어가지 않아요","No answer cells or colors are included"],"share.copy.btn": ["복사하기","Copy"],"share.copied": ["복사했어요. 원하는 곳에 붙여 넣으세요","Copied. Paste it anywhere"],"share.close.btn": ["닫기","Close"],"next.btn": ["다음 판","Next puzzle"],"next.daily.done": ["오늘의 판을 마쳤어요","You've finished today's puzzle"],"next.daily.wait": ["새 판까지 {hh}시간 {mm}분","Next puzzle in {hh}h {mm}m"],"next.practice.btn": ["연습 판 풀기","Play a practice puzzle"],"next.all.done": ["준비된 판을 모두 풀었어요","You've solved every puzzle here"],"settings.btn": ["설정","Settings"],"settings.title": ["설정","Settings"],"settings.sound": ["소리","Sound"],"settings.motion": ["움직임 줄이기","Reduce motion"],"settings.motion.desc": ["다시 번짐 연출을 건너뛰어요","Skips the replay animation"],"settings.bigtarget": ["목표판 늘 크게","Always show a large target"],"settings.lang": ["언어","Language"],"settings.lang.ko": ["한국어","한국어"],"settings.lang.en": ["English","English"],"settings.rules.btn": ["규칙 다시 보기","See the rules"],"settings.intro.btn": ["입문 다시 하기","Replay the intro"],"settings.reset.btn": ["기록 지우기","Clear progress"],"settings.reset.confirm": ["별·연속 기록·진행이 모두 지워져요. 되돌릴 수 없어요","Stars, streak, and progress will be deleted for good"],"settings.reset.yes": ["지우기","Delete"],"settings.reset.no": ["취소","Cancel"],"settings.reset.done": ["기록을 지웠어요","Progress cleared"],"settings.storage.note": ["진행 기록은 이 브라우저에만 저장돼요","Progress is saved only in this browser"],"settings.privacy.link": ["개인정보 처리방침","Privacy policy"],"settings.close.btn": ["판으로 돌아가기","Back to the puzzle"],"sound.on": ["켜짐","On"],"sound.off": ["꺼짐","Off"],"sound.mute.btn": ["소리 끄기","Mute"],"sound.unmute.btn": ["소리 켜기","Unmute"],"sound.toast.off": ["소리를 껐어요","Sound off"],"sound.toast.on": ["소리를 켰어요","Sound on"],"a11y.cell": ["{r}행 {c}열, {color} {shape}","Row {r}, column {c}, {color} {shape}"],"a11y.cell.blank": ["{r}행 {c}열, 빈칸","Row {r}, column {c}, blank"],"a11y.cell.mark": ["{r}행 {c}열, {mark}","Row {r}, column {c}, {mark}"],"a11y.chip": ["{color} {shape} 칩","{color} {shape} chip"],"a11y.chip.used": ["{color} 칩, {k}번째로 놓음","{color} chip, dropped #{k}"],"a11y.marker": ["{k}번째 방울 표식. 누르면 되감기 미리 보기","Drop #{k} marker. Tap to preview a rewind"],"a11y.live.mismatch": ["다른 칸 {n}개. {split}","{n} cells differ. {split}"],"a11y.live.clear": ["완성. 별 {st}개, 되감기 {u}번","Solved. {st} stars, {u} rewinds"],"a11y.live.fail": ["실패. 재도전이나 정답 보기를 고르세요","Not solved. Choose Try again or Show answer"],"a11y.keys": ["화살표: 칸 이동 · Enter: 놓기 · 1~6: 칩 · Z: 되감기 · Esc: 메뉴","Arrows: move · Enter: drop · 1–6: chip · Z: rewind · Esc: menu"],"color.R": ["빨강 마름모","red diamond"],"color.B": ["파랑 물결 두 줄","blue double wave"],"color.Y": ["노랑 세로 막대","yellow bar"],"color.G": ["초록 반원","green half-circle"],"color.P": ["보라 점 네 개","purple four dots"],"color.O": ["주황 꺾쇠","orange chevron"],"revisit.welcome": ["오늘의 판이 열렸어요","Today's puzzle is ready"],"revisit.solved": ["오늘의 판 완성 · {stars}","Today's puzzle solved · {stars}"],"revisit.streak": ["연속 {d}일","{d}-day streak"],"revisit.streak.new": ["최고 {best}일 기록은 남아 있어요. 오늘 판으로 다시 시작해요","You still have your best: {best} days. Start again with today's puzzle"],"offline.banner": ["오프라인이에요. 판은 계속 풀 수 있어요","You're offline. You can keep playing"],"offline.back": ["다시 연결됐어요","Back online"],"ad.before": ["잠깐 쉬어 가요. 광고 뒤에 다음 판이 열려요","Quick break. Next puzzle after the ad"],"ad.label": ["광고","Ad"],"ad.after": ["다음 판이 준비됐어요","Your next puzzle is ready"],"ad.kept": ["판은 두고 간 그대로예요","Your puzzle is just as you left it"],"chain.name": ["연쇄 번짐","Chain Bloom"],"chain.intro": ["빈 칸을 한 번 눌러 먹물을 떨어뜨려요","Tap one empty cell to drop ink"],"chain.intro2": ["닿은 알이 터지며 제 모양으로 번져요","Beads it touches burst in their own shape"],"chain.goal": ["알을 모두 터뜨리세요","Burst every bead"],"chain.tries": ["시도 {t}/3","Try {t} of 3"],"chain.left": ["남은 알 {n}개","{n} beads left"],"chain.preview": ["여기에 떨어뜨릴까요? 한 번 더 누르세요","Drop here? Tap again to confirm"],"chain.count": ["연쇄 {c}","Chain ×{c}"],"chain.miss": ["알 {n}개가 남았어요. 노란 점선 테두리 알을 보세요","{n} beads left. See the yellow-dashed ones"],"chain.miss.fix": ["남은 알에 닿는 빈 칸을 찾아 다시 눌러요","Find an empty cell that reaches them"],"chain.fail.head": ["시도 3번을 다 썼어요","You've used all 3 tries"],"chain.clear.head": ["연쇄 완성!","Chain complete!"],"chain.clear.sub": ["{t}번째 시도에 완성","Solved on try {t}"],"chain.stars.rule": ["★★★ 1번 · ★★☆ 2번 · ★☆☆ 3번째 시도","★★★ try 1 · ★★☆ try 2 · ★☆☆ try 3"],"err.place.nochip": ["고른 칩이 없어요. 아래 칩 줄에서 색을 먼저 누르세요","No chip picked. Tap a color in the chip row first"],"err.place.colorused": ["{color} {sym} 방울은 이미 놓았어요. 다른 칩을 고르거나 되감으세요","{color} {sym} is already down. Pick another chip or rewind"],"err.place.occupied": ["이 칸엔 이미 방울이 있어요. 다른 칸을 누르세요","This cell already has a drop. Tap another cell"],"err.place.allplaced": ["방울을 다 놓았어요. 방울 표식을 눌러 되감은 뒤 놓으세요","All drops are down. Tap a marker to rewind first"],"err.place.ended": ["이 판은 끝났어요. 재도전이나 다음 판을 누르세요","This puzzle is over. Tap Try again or Next puzzle"],"err.place.cancel": ["칸 밖에서 떼서 취소했어요. 칸 안에서 떼면 놓여요","Canceled. Release inside a cell to drop"],"err.rewind.empty": ["되감을 방울이 없어요. 칩을 골라 먼저 놓으세요","Nothing to rewind. Drop a chip first"],"err.rewind.nospare": ["여분 잉크가 없어 되감을 수 없어요. 남은 칩으로 계속 놓으세요","No spare ink to rewind. Keep dropping your chips"],"err.hint.used": ["근거 보기는 시도마다 1번이에요. 재도전하면 다시 쓸 수 있어요","One clue per try. Try again to get it back"],"err.hint.used.daily": ["오늘 근거 보기를 이미 썼어요. 내일 다시 열려요","You've used today's clue. It's back tomorrow"],"err.hint.phase": ["근거 보기는 푸는 중에만 돼요. 재도전하면 다시 열려요","Clues work only while solving. Try again to use one"],"err.hint.none": ["지금은 보여 줄 근거가 없어요. 횟수는 그대로이니 다른 칩부터 놓아 보세요","No clue for this spot. Your clue isn't used, so try another chip"],"err.answer.phase": ["정답 보기는 실패한 뒤에 열려요. 끝까지 풀어 보세요","Show answer opens after a failed try. Keep solving"],"err.retry.phase": ["재도전은 실패한 뒤에 열려요. 지금은 되감기를 쓰세요","Try again opens after a failed try. Use Rewind now"],"err.share.clipboard": ["자동 복사가 막혔어요. 아래 글상자를 길게 눌러 복사하세요","Auto-copy was blocked. Press and hold the text to copy"],"err.storage.off": ["이 창에선 기록이 저장되지 않아요. 일반 창에서 열면 저장돼요","Progress can't be saved here. Open in a normal window"],"err.storage.corrupt": ["저장 기록이 손상돼 새로 시작했어요. 반복되면 설정에서 기록을 지우세요","Saved progress was damaged and reset. If it repeats, clear it in Settings"],"err.storage.full": ["저장 공간이 꽉 차 기록을 못 남겼어요. 브라우저 저장 공간을 비워 주세요","Storage is full. Free up browser storage to save"],"err.audio.off": ["이 브라우저에선 소리가 나지 않아요. 화면을 한 번 누르면 켜질 수 있어요","Sound isn't available. Tap the screen once to enable it"],"err.load.slow": ["불러오기가 오래 걸려요. 연결을 확인한 뒤 새로 고침하세요","Loading is slow. Check your connection and reload"],"err.load.fail": ["게임을 불러오지 못했어요. 연결을 확인하고 다시 시도하세요","The game didn't load. Check your connection and try again"],"load.retry.btn": ["다시 시도","Try again"],"load.reload.btn": ["새로 고침","Reload"],"intro.skip.confirm": ["입문을 건너뛰면 바로 오늘의 판으로 가요","Skip the intro and go straight to today's puzzle"],"intro.skip.no": ["입문 계속","Keep learning"],"intro.skip.yes": ["건너뛰기","Skip"],"err.ad.fail": ["광고를 불러오지 못해 바로 다음 판으로 가요","The ad didn't load, so here's your next puzzle"],"err.date.changed": ["날짜가 바뀌었어요. 이 판을 끝내면 새 판이 열려요","The date changed. Finish this puzzle to open the new one"],"err.screen.narrow": ["화면이 좁아요. 세로로 돌리거나 창을 넓혀 주세요","The screen is too narrow. Rotate or widen the window"],"err.chain.bead": ["알은 누를 수 없어요. 알이 없는 빈 칸을 누르세요","Beads can't be tapped. Tap an empty cell"],"err.place.solved": ["이 판은 완성했어요. 다음 판을 누르세요","You've solved this one. Tap Next puzzle"],"chain.tries.used": ["쓴 시도 {t}/3","Tries used {t} of 3"],"chain.legend.title": ["알 기호","Bead symbols"],"chain.legend.tap": ["누른 칸: 십자로 번져요","Tapped cell: spreads in a cross"],"chain.legend.R": ["마름모 알: 십자로 번져요","Diamond bead: spreads in a cross"],"chain.legend.B": ["물결 알: 가로로 2칸씩 번져요","Wave bead: 2 cells each way sideways"],"chain.legend.Y": ["막대 알: 세로로 2칸씩 번져요","Bar bead: 2 cells each way up and down"],"chain.legend.G": ["반원 알: 대각선으로 1칸씩 번져요","Half-circle bead: 1 cell each diagonal"],"chain.end.note": ["준비된 3판을 모두 마쳤어요","You've finished all 3 puzzles"]};
+  // M3 2장 용어표의 요일 난이도 3단어 (키 형태로 옮김)
+  var TERM = { 'term.light': ['가벼운 판', 'Light'], 'term.medium': ['보통 판', 'Medium'], 'term.deep': ['깊은 판', 'Deep'] };
+  // M3 에 키가 없는 화면 문구 = 프로토타입 보충 키 (해요체, M3 용어표 단어만 사용)
+  var PROTO = {
+    'proto.menu.btn': ['메뉴', 'Menu'],
+    'proto.menu.title': ['메뉴', 'Menu'],
+    'proto.campaign': ['캠페인 판', 'Campaign'],
+    'proto.campaign.n': ['캠페인 {i}/{N}', 'Campaign {i}/{N}'],
+    'proto.campaign.continue': ['캠페인 이어 하기', 'Continue campaign'],
+    'proto.open.btn': ['열기', 'Open'],
+    'proto.notyet': ['안 풀었어요', 'Not solved yet'],
+    'proto.round': ['#{r}', '#{r}'],
+    'proto.peel.label': ['내 판 · 맨 위 방울을 눌러 벗겨요', 'Your board · tap the top drop to peel'],
+    'board.mine.sub': ['내 판 · 칸을 눌러 떨어뜨려요', 'Your board · tap a cell to drop'],
+    'proto.peel.empty': ['빈칸이에요. 색이 있는 칸을 누르세요', 'That cell is blank. Tap a colored cell'],
+    'proto.peel.slots': ['벗긴 방울이 칠할 순서 자리에 들어가요', 'Peeled drops fill the paint-order slots'],
+    'proto.intro.solved': ['같은 무늬 완성! 곧 다음 입문으로 가요. 누르면 바로 가요', 'Same pattern done! Next intro soon. Tap to go now'],
+    'proto.sound.test': ['상승 음계 들어 보기', 'Play the rising scale'],
+    'proto.play.btn': ['재생', 'Play'],
+    'settings.symbols.title': ['색 기호', 'Color symbols'],
+    'settings.symbols.big': ['기호 크게', 'Larger symbols'],
+    'settings.keys.single': ['한 글자 단축키', 'Single-key shortcuts'],
+    'proto.keys.single.desc': ['끄면 Esc·화살표·Enter·Space·Tab 만 써요', 'When off: Esc, arrows, Enter, Space, Tab only'],
+    'proto.keys.title': ['키보드', 'Keyboard'],
+    'proto.variantB': ['실패 안내 시험: 변형 B', 'Failure text test: variant B'],
+    'proto.variantB.desc': ['기본은 변형 A예요. 켜면 갈린 지점을 다르게 계산해요', 'Default is variant A. On: alternative split point'],
+    'proto.bigtarget.desc': ['판을 열 때 목표판을 크게 먼저 보여 줘요', 'Shows the large target first when a puzzle opens'],
+    'proto.sim.title': ['상태 모의 (시험용)', 'State simulation (test only)'],
+    'proto.sim.offline': ['오프라인', 'Offline'],
+    'proto.sim.storage': ['저장 불가', 'No storage'],
+    'proto.sim.loaderr': ['불러오기 오류', 'Load error'],
+    'proto.sim.corrupt': ['저장 손상', 'Damaged save'],
+    'proto.sim.date': ['날짜 바뀜', 'Date change'],
+    'proto.sim.ad': ['다음 광고 요청 결과', 'Next ad request result'],
+    'proto.sim.ad.auto': ['모의 SDK 판단', 'Mock SDK decides'],
+    'proto.sim.ad.show': ['표시', 'Show'],
+    'proto.sim.ad.fail': ['오류', 'Error'],
+    'proto.sim.ad.none': ['광고 없음', 'No ad'],
+    'proto.privacy.toast': ['시험판이라 문서가 연결돼 있지 않아요', 'Not linked in this prototype'],
+    'proto.ad.mock': ['가짜 광고 상자 · 모의 SDK · 실제 광고 호출 없음 · 300×250', 'Mock ad box · mock SDK · no real ad call · 300×250'],
+    'proto.lang.toast': ['한국어로 바꿨어요', 'Switched to English'],
+    'proto.copybox.label': ['공유 줄', 'Share text'],
+    'proto.storage.toast': ['저장 불가 상태를 모의해요', 'Simulating no storage'],
+    'proto.daily.label': ['오늘의 판', "Today's puzzle"],
+    'proto.err.load.title': ['불러오기 오류', 'Load error'],
+    'proto.err.title': ['안내', 'Notice'],
+    'key.chips': ['칩 1~6 고르기', 'Pick chip 1–6'],
+    'key.arrows': ['내 판 칸 이동', 'Move on your board'],
+    'key.enter': ['놓기 / 방울 표식 = 되감기 미리 보기, 다시 누르면 되감기', 'Drop / on a marker: preview, again: rewind'],
+    'key.z': ['마지막 방울 되감기 미리 보기', 'Preview rewinding the last drop'],
+    'key.esc': ['닫기 → 되감기 취소 → 메뉴 (일시 정지)', 'Close → cancel rewind → menu (pause)'],
+    'key.h': ['근거 보기', 'Show a clue'],
+    'key.t': ['목표판 크게·작게', 'Enlarge or shrink target'],
+    'key.n': ['다음 판', 'Next puzzle'],
+    'key.r': ['재도전', 'Try again'],
+    'key.c': ['공유 줄 복사', 'Copy share text'],
+    'key.q': ['규칙', 'Rules'],
+    'key.m': ['소리 켜기·끄기', 'Sound on or off']
+  };
+  // 공유 줄 고정 형식 (M3 6.1~6.3)
+  var SHARE_FMT = {
+    ko: { chain: '연쇄 번짐', camp: '캠페인 {i}', try: '{t}번째 시도', ans: '정답 봄', clue: '근거 {h}', tail: '되감기 {u} · 연속 {d}일', tailAns: '연속 {d}일', chainTail: '시도 {t} · 연속 {d}일' },
+    en: { chain: 'Chain Bloom', camp: 'P{i}', try: 'try {t}', ans: 'answer seen', clue: 'clue {h}', tail: '{u} rewinds · {d}-day streak', tailAns: '{d}-day streak', chainTail: '{t} tries · {d}-day streak' }
+  };
+
+  var missing = [];
+  function L() { return store.settings.lang === 'en' ? 1 : 0; }
+  function fill(s, v) { return v ? s.replace(/\{(\w+)\}/g, function (m, k) { return v[k] !== undefined ? v[k] : m; }) : s; }
+  function enFix(s) {
+    return s.replace(/\b1 cells differ\b/g, '1 cell differs').replace(/\b1 rewinds\b/g, '1 rewind').replace(/\b1 chips\b/g, '1 chip')
+      .replace(/\b1 beads\b/g, '1 bead').replace(/\b1 tries\b/g, '1 try').replace(/\b1 clues left\b/g, '1 clue left');   // [Q8-6] 기본 복수형, 1개만 단수
+  }
+  function t(key, v) {
+    var row = COPY[key] || TERM[key] || PROTO[key];
+    if (!row) { if (missing.indexOf(key) < 0) missing.push(key); return key; }
+    var s = fill(row[L()], v);
+    if (L() === 1) { s = enFix(s); if (row[1].charAt(0) === '{') s = s.charAt(0).toUpperCase() + s.slice(1); }
+    return s;
+  }
+  function cName(k) { if (!k) return ''; var s = t('color.' + k); return s.slice(0, s.indexOf(' ')); }
+  function cShape(k) { var s = t('color.' + k); return s.slice(s.indexOf(' ') + 1); }
+
+  // ---- 출처: overpaint-order-e00-712770.html 967~974행 (색값) ----
+  var HEX = { R: '#d6453a', B: '#2c6bd6', Y: '#e9b720', G: '#2a9a63', P: '#8552c4', O: '#ee8427' };
+  // ---- 출처: 같은 파일 976~981행 (불일치 기호 경로) ----
+  var MARK = { x: '<path d="M6 6 18 18M18 6 6 18"/>', o: '<circle cx="12" cy="12" r="7.5"/>', d: '<path d="M12 4.5 20 19H4Z"/>' };
+  var RULE_KEY = { '모양': 'hint.rule.shape', '빈칸': 'hint.rule.blank', '점유': 'hint.rule.taken', '순서': 'hint.rule.order' };
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); }
+  function glyph(k, cls) { return '<svg class="' + (cls || 'glyph') + '" viewBox="0 0 24 24" aria-hidden="true">' + SY.svgPath(k, SY.inkOn(HEX[k])) + '</svg>'; }
+  function markSvg(m) { return '<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><g class="halo">' + MARK[m] + '</g><g class="line">' + MARK[m] + '</g></svg>'; }
+  function starText(n) { return '★★★'.slice(0, n) + '☆☆☆'.slice(0, 3 - n); }
+  var EYE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>';
+  var PEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11Z" fill="currentColor"/></svg>';
+  var SPK_ON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4Z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  var SPK_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4Z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+
+  // ---------- 측정 (첫 칠하기 방울까지 탭 수·시간) ----------
+  var M = window.__metrics = { boardVisibleMs: null, firstPeelMs: null, firstPaintDropMs: null, tapsToFirstPaintDrop: null, taps: 0, waitsBeforeFirstDrop: [] };
+  function now() { return Math.round(performance.now()); }
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('button,[role="button"]')) M.taps++; }, true);
+
+  // ---------- 저장 ----------
+  var KEY = 'overpaint-single-screen-v2', VER = 2;
+  function defaults() {
+    return { v: VER, introDone: false, introIdx: 0, rulesSeen: false, campIdx: 0, results: {}, chain: { results: {}, last: null, streak: 0 },
+      daily: { last: null, streak: 0, st: null, stars: 0, id: null },
+      settings: { sound: true, motion: 'auto', symBig: false, bigTarget: false, lang: 'ko', singleKeys: true, variantB: false }, cur: null };
+  }
+  var store = defaults(), corrupt = false, storageOff = false;
+  var qs = String(location.search || '');
+  var fresh = /[?&]fresh(=1)?(&|$)/.test(qs), simLoadErr = /[?&]sim=loaderror/.test(qs);
+  var armChain = /[?&]arm=chain(&|$)/.test(qs);   // [M1] 대조 모드 진입 = 주소 ?arm=chain 전용 (메뉴 진입 폐기, 검수 1회차 Q10)
+  var CHAIN_KEY = 'chain-bloom-arm-v1', chainStore = { v: 1, results: {} };   // [M1] 연쇄 번짐 = 덧칠 키 읽기·쓰기 0
+  if (armChain) { try { var rc = JSON.parse(localStorage.getItem(CHAIN_KEY) || 'null'); if (rc && rc.v === 1) chainStore = rc; } catch (e) { chainStore = { v: 1, results: {} }; } }
+  if (!fresh && !armChain) {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) {
+        var p0 = JSON.parse(raw);
+        if (!p0 || p0.v !== VER || typeof p0.results !== 'object') throw new Error('format');
+        store = Object.assign(defaults(), p0);
+        store.settings = Object.assign(defaults().settings, p0.settings || {});
+        store.daily = Object.assign(defaults().daily, p0.daily || {});
+        store.chain = Object.assign(defaults().chain, p0.chain || {});
+      }
+    } catch (e) { corrupt = true; store = defaults(); }
+  }
+  if (/[?&]lang=en/.test(qs)) store.settings.lang = 'en';
+  function saveChain() { if (storageOff) return; try { localStorage.setItem(CHAIN_KEY, JSON.stringify(chainStore)); } catch (e) { storageOff = true; showBanner('err.storage.full'); } }
+  function save() { if (storageOff || armChain) return; try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { storageOff = true; showBanner('err.storage.full'); } }
+
+  // ---------- 판 자료 ----------
+  // 출처: peel-and-paint-e00.html 110~118행 STAGES 1~3 (좌표 0부터 [색, 행, 열], 순서 = 떨어진 순서)
+  var INTRO = [
+    { n: 4, drops: [['R', 1, 1], ['B', 2, 2]] },
+    { n: 5, drops: [['Y', 1, 1], ['R', 2, 2], ['B', 3, 3]] },
+    { n: 5, drops: [['G', 2, 2], ['O', 1, 3], ['B', 1, 1], ['Y', 4, 2]] }
+  ];
+  var CAMPAIGN = ['a1', 'a2', 'a3', 'b1', 'b2', 'f1', 'f2', 'f3', 's1', 'u1'];
+  var LV = {}; E.LEVELS.forEach(function (l) { LV[l.id] = l; });
+  var DAILY_BY_DOW = { 1: 'a2', 2: 'a3', 3: 'b1', 4: 'b2', 5: 'f1', 6: 's1', 0: 'u1' };   // [가정] 요일 → 동결본 고정 판
+  var TIER_OF = { '연습': 'light', '입문': 'light', '월·화': 'light', '수·목': 'medium', '예시': 'medium', '금': 'deep', '토': 'deep', '일': 'deep' };
+  var ROUND_BASE = Date.UTC(2026, 11, 1);   // 회차 #1 = 2026-12-01 [가정, M1 6.3 미확정]
+  var dayOffset = 0;   // 날짜 바뀜 모의용
+  function today() { var d = new Date(); d.setDate(d.getDate() + dayOffset); return d; }
+  function localDate(d) { d = d || today(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function roundOf(d) { d = d || today(); return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - ROUND_BASE) / 864e5) + 1; }
+  function dailyId() { return DAILY_BY_DOW[today().getDay()]; }
+  function tierOf(lv) { return TIER_OF[lv.spec] || 'medium'; }
+
+  // 출처: chain-bloom-e00.html 74~80행 (번짐 모양), 90~97행 STAGES 중 1·4·6판 (= 05_verdict.md 6.2 C군 "샘플 6판 중 1·4·6판, 시도 3회", 검수 3회차 D-46)
+  var CN = 6;
+  var CSHAPE = {
+    K: [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]], R: [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]],
+    B: [[0, 0], [0, -1], [0, -2], [0, 1], [0, 2]], Y: [[0, 0], [-1, 0], [-2, 0], [1, 0], [2, 0]], G: [[0, 0], [-1, -1], [-1, 1], [1, -1], [1, 1]]
+  };
+  var CHAIN = [
+    { blobs: [[2, 2, 'R'], [3, 3, 'R']] },
+    { blobs: [[2, 3, 'R'], [2, 5, 'Y'], [0, 5, 'B'], [0, 3, 'R']] },
+    { blobs: [[4, 2, 'B'], [2, 0, 'Y'], [0, 0, 'G'], [2, 4, 'R'], [4, 4, 'B'], [4, 0, 'Y']] }
+  ];
+
+  // ---------- 모의 포털 SDK (네트워크 0, 빈도·쿨다운 = 이 객체 소관) ----------
+  // 게임 쪽은 허용 지점마다 요청만 한다 (M2 6.1 #3 내부 빈도 조절 금지). 실제 광고 SDK 호출 0
+  var SDK = window.PortalSDKMock = {
+    log: [], gp: false, cooldownMs: 60000, lastAdAt: -Infinity, adMs: 2500, next: 'auto',
+    gameplayStart: function () { if (this.gp) return; this.gp = true; this.log.push(['gameplayStart', now()]); },
+    gameplayStop: function () { if (!this.gp) return; this.gp = false; this.log.push(['gameplayStop', now()]); },
+    commercialBreak: function (onStart) {
+      var self = this; self.log.push(['commercialBreak', now()]);
+      var mode = self.next; self.next = 'auto';
+      if (mode === 'auto') mode = (performance.now() - self.lastAdAt >= self.cooldownMs) ? 'show' : 'none';
+      return new Promise(function (res) {
+        if (mode === 'none') { self.log.push(['adCooldown', now()]); setTimeout(function () { res({ shown: false, reason: 'cooldown' }); }, 0); return; }
+        if (mode === 'fail') { self.log.push(['adError', now()]); setTimeout(function () { res({ shown: false, reason: 'error' }); }, 0); return; }
+        setTimeout(function () {
+          self.log.push(['adStarted', now()]); onStart();
+          setTimeout(function () { self.lastAdAt = performance.now(); self.log.push(['adFinished', now()]); res({ shown: true }); }, self.adMs);
+        }, 120);
+      });
+    }
+  };
+
+  // ---------- 현재 판 ----------
+  var G = { mode: 'intro', idx: 0, id: null, kind: 'peel', board: null, st: null, peel: null, chain: null, order: null, lv: null };
+  var ui = newUi();
+  function newUi() {
+    return { sel: null, armed: -1, hint: null, clear: null, playing: null, fresh: null, focus: 0, chipFocus: 0, judg: [], blame: [], lifting: [],
+      answerShown: null, msg: null, block: null, confirm: null, sheet: null, resume: false, started: false, introSolved: false, adActive: false, gpPaused: false };
+  }
+  var timers = [];
+  function later(fn, ms) { var h = setTimeout(function () { timers.splice(timers.indexOf(h), 1); fn(); }, ms); timers.push(h); return h; }
+  function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+  function rm() {
+    if (store.settings.motion === 'off') return true;
+    try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
+  }
+  // 입문 대기 시간 (안B 재측정 뒤 단축값, 04_prototype.md 4장)
+  var PEEL_MS = 240, REBLOOM_MS = 220, HOLD_MS = 300, INTRO_ADV_MS = 1200;
+  function wait(name, ms) { if (M.firstPaintDropMs === null) M.waitsBeforeFirstDrop.push([name, ms]); return ms; }
+
+  function boardFromDrops(n, drops) {
+    var tg = E.paint(n, drops.map(function (d) { return { color: d[0], r: d[1], c: d[2] }; })), rows = [];
+    for (var r = 0; r < n; r++) rows.push(tg.slice(r * n, r * n + n).map(function (v) { return v || '.'; }).join(' '));
+    return E.parseBoard(rows);
+  }
+  function resetBoardUi() {
+    clearTimers(); closeBlock(false, true, true);
+    var keep = { adActive: ui.adActive };
+    ui = newUi(); ui.adActive = keep.adActive;
+    window.scrollTo(0, 0);   // G9
+    $('mine').classList.remove('ripple');
+  }
+
+  function openIntro(i) {
+    if (armChain) return;   // [D-44] ?arm=chain 세션 = 덧칠 진입 0
+    G.mode = 'intro'; G.idx = i; G.id = 'intro' + (i + 1); G.kind = 'peel'; G.lv = null;
+    var d = INTRO[i];
+    G.board = boardFromDrops(d.n, d.drops); G.st = null;
+    G.peel = { n: d.n, rest: d.drops.slice(), peeled: [], busy: false, queue: [], done: false };
+    G.order = d.drops.map(function (x) { return x[0]; });
+    store.introIdx = i; store.cur = null; save();
+    resetBoardUi(); ui.focus = 0; render(); focusCell();
+  }
+  function startIntroPaint() {
+    G.kind = 'paint'; G.st = E.newGame(G.board, null);
+    ui.clear = null; ui.fresh = null; ui.msg = null; ui.focus = 0;
+    ui.sel = G.order[0];   // 칩 자동 선택 = 떨어진 순서 첫 색 (안B: 벗긴 순서의 거꾸로)
+    render(); focusCell();
+  }
+  function openBoard(mode, id, opts) {
+    if (armChain) return;   // [D-44]
+    var lv = LV[id];
+    G.mode = mode; G.id = id; G.lv = lv; G.kind = 'paint'; G.board = E.boardOf(lv); G.order = G.board.colors.slice();
+    if (mode === 'campaign') store.campIdx = Math.max(0, CAMPAIGN.indexOf(id));
+    resetBoardUi();
+    G.st = E.newGame(G.board, lv.S);
+    var solvedToday = mode === 'daily' && store.daily.last === localDate() && store.daily.st && store.daily.id === id;
+    if (solvedToday) { G.st = store.daily.st; ui.sheet = 'L19'; }
+    else if (store.cur && store.cur.id === id && store.cur.mode === mode && store.cur.st && Array.isArray(store.cur.st.drops) && E.phase(G.board, store.cur.st) !== P.SUCCESS) {
+      G.st = store.cur.st; ui.judg = (store.cur.judg || []).slice(); if (G.st.drops.length) ui.resume = true;
+    }
+    ui.sel = E.chipsLeft(G.board, G.st)[0] || null;
+    ui.focus = 0;
+    save(); render();
+    if (E.phase(G.board, G.st) === P.FAIL) ui.sheet = 'L12';
+    if (store.settings.bigTarget && !solvedToday && !(opts && opts.noBig)) openBlock('L07');
+    else { render(); focusCell(); }
+  }
+  function openChain(i) {
+    G.mode = 'chain'; G.idx = i; G.id = 'chain' + (i + 1); G.kind = 'chain'; G.board = { n: CN }; G.lv = null;
+    var S = CHAIN[i], blob = {};
+    S.blobs.forEach(function (b) { blob[b[0] * CN + b[1]] = b[2]; });
+    G.chain = { S: S, tries: 3, used: 0, blob: blob, burst: {}, paint: new Array(CN * CN).fill(null), armed: -1, busy: false, combo: 0, left: [], won: false, lost: false };
+    resetBoardUi(); ui.focus = 14; render(); focusCell();
+  }
+  function saveCur() {
+    if (G.kind === 'paint' && G.mode !== 'intro') store.cur = { id: G.id, mode: G.mode, date: localDate(), st: G.st, judg: ui.judg };
+    save();
+  }
+  function firstInput() {
+    if (!ui.started) { ui.started = true; SDK.gameplayStart(); }
+    if (ui.resume) ui.resume = false;
+  }
+
+  // ---------- 소리 (Web Audio, 첫 탭 뒤에만 생성) ----------
+  var audio = null;
+  function ac() {
+    if (!store.settings.sound || ui.adActive) return null;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try { if (!audio) audio = new AC(); if (audio.state === 'suspended' && audio.resume) audio.resume().catch(function () {}); } catch (e) { audio = null; }
+    return audio;
+  }
+  function tone(f, dur, type, vol, delay) {
+    var a = ac(); if (!a) return;
+    try {
+      var tt = a.currentTime + 0.02 + (delay || 0), o = a.createOscillator(), g = a.createGain();
+      o.type = type || 'triangle'; o.frequency.setValueAtTime(f, tt);
+      g.gain.setValueAtTime(0.0001, tt); g.gain.linearRampToValueAtTime(vol || 0.12, tt + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, tt + dur);
+      o.connect(g); g.connect(a.destination); o.start(tt); o.stop(tt + dur + 0.02);
+    } catch (e) { /* 소리 실패 = 화면만 */ }
+  }
+  var PENTA_HZ = [523.25, 587.33, 659.26, 783.99, 880, 1046.5, 1174.66];
+  function plop(i) { tone(PENTA_HZ[Math.min(i, 6)], 0.16, 'triangle', 0.1); }
+  function bad() { tone(196, 0.18, 'square', 0.06); tone(147, 0.25, 'square', 0.05, 0.09); }
+  // 출처: overpaint-order-e00-712770.html 1045~1063행 playTones (삼각파, 열쇠 음만 0.2)
+  function playTones(m) {
+    var a = ac(); if (!a) return;
+    try {
+      var t0 = a.currentTime + 0.02;
+      m.tones.forEach(function (f, i) {
+        var o = a.createOscillator(), g = a.createGain();
+        var tt = t0 + i * m.stepMs / 1000, end = tt + m.toneMs / 1000;
+        o.type = 'triangle'; o.frequency.setValueAtTime(f, tt);
+        g.gain.setValueAtTime(0.0001, tt);
+        g.gain.linearRampToValueAtTime(i + 1 === m.key ? 0.2 : 0.1, tt + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, end);
+        o.connect(g); g.connect(a.destination); o.start(tt); o.stop(end + 0.02);
+      });
+    } catch (e) { /* 무시 */ }
+  }
+  document.addEventListener('visibilitychange', function () { if (audio && document.hidden && audio.suspend) audio.suspend().catch(function () {}); });
+
+  // ---------- 실패 안내 (엔진 함수를 감싸는 화면 코드) ----------
+  // 기본 (검수 3회차 Q6) = 변형 A 문면 + k = fw (fwOf = 8팀 first_wrong 같은 정의, 정의상 항상 참). 옛 k = E.feedback index (d) = [폐기] (위치 오류 30% 모형 거짓 16.0%)
+  // 시험 토글 = 변형 B: E.divergeAlt 의 index
+  function failInfo() {
+    if (G.kind !== 'paint' || !G.st) return null;
+    var fb = E.feedback(G.board, G.st); if (!fb) return null;
+    var B = !!store.settings.variantB, k = fb.index, fw = fwOf(G.board, G.st.drops);
+    if (!B && fw <= G.st.drops.length) k = fw;   // fw > 놓은 수 = 아직 틀린 방울 없음 → 해당 없음 (불일치 판정은 K개 뒤라 발생 0)
+    if (B) { var alt = E.divergeAlt(G.board.n, G.board.target, G.st.drops); if (alt.index !== null) k = alt.index; }
+    var cnt = { x: 0, o: 0, d: 0 }; fb.marks.forEach(function (m) { cnt[m.mark]++; });
+    var color = G.st.drops[k - 1] ? G.st.drops[k - 1].color : fb.color;
+    return { marks: fb.marks, n: fb.marks.length, k: k, color: color, cnt: cnt, tri: cnt.d > 0, variant: B ? 'B' : 'A',
+      head: t('mismatch.head', { n: fb.marks.length }), split: t(B ? 'mismatch.split.B' : 'mismatch.split.A', { k: k }) };
+  }
+
+  // ---------- 그리기 ----------
+  function cellBtn(i, color, inner, cls, label) {
+    return '<button class="cell' + (color ? ' c' : '') + (cls ? ' ' + cls : '') + '" data-i="' + i + '" tabindex="' + (i === ui.focus ? '0' : '-1') +
+      '" aria-label="' + esc(label) + '"' + (color ? ' style="background:' + HEX[color] + '"' : '') + '>' + inner + '</button>';
+  }
+  function cellLabel(i, n, color) {
+    var r = Math.floor(i / n) + 1, c = i % n + 1;
+    return color ? t('a11y.cell', { r: r, c: c, color: cName(color), shape: cShape(color) }) : t('a11y.cell.blank', { r: r, c: c });
+  }
+  function render() {
+    document.documentElement.lang = L() ? 'en' : 'ko';
+    document.body.classList.toggle('symbig', !!store.settings.symBig);
+    document.body.classList.toggle('rm', store.settings.motion === 'off');
+    $('stage').style.setProperty('--n', G.board ? G.board.n : 5);
+    renderBar();
+    document.body.classList.toggle('chain', G.kind === 'chain');   // [D-46] 연쇄 판 칸 = 동결본 식
+    if (G.kind === 'peel') renderPeel(); else if (G.kind === 'chain') renderChain(); else renderPaint();
+    if (ui.block === 'L03b') bandSet('L03b', '<p><b>' + esc(t('intro.skip.confirm')) + '</b></p>');   // [D-30]
+    renderSheet(); renderAct(); renderL07(); renderL15(); renderLayerList();
+  }
+  function renderBar() {
+    $('btn-menu').textContent = '≡ ' + t('proto.menu.btn');
+    $('btn-rules').textContent = '? ' + t('board.rules.btn');
+    var on = store.settings.sound;
+    $('btn-sound').innerHTML = on ? SPK_ON : SPK_OFF;
+    $('btn-sound').setAttribute('aria-label', on ? t('sound.mute.btn') : t('sound.unmute.btn'));
+    var tt = '', s = '';
+    if (G.mode === 'intro') { tt = t('intro.step', { i: G.idx + 1 }); s = G.kind === 'peel' ? t('intro.p' + (G.idx + 1) + '.title') : t('intro.paint.title'); }
+    else if (G.mode === 'daily') { tt = t('board.day.' + tierOf(G.lv)); s = t('proto.round', { r: roundOf() }) + ' · ' + t('board.size', { N: G.board.n, K: G.board.K }); }
+    else if (G.mode === 'campaign') { tt = t('proto.campaign.n', { i: CAMPAIGN.indexOf(G.id) + 1, N: CAMPAIGN.length }); s = t('term.' + tierOf(G.lv)) + ' · ' + t('board.size', { N: G.board.n, K: G.board.K }); }
+    else { tt = t('chain.name') + ' ' + (G.idx + 1) + '/3'; s = t('chain.goal'); }
+    $('where-t').textContent = tt; $('where-s').textContent = s;
+    $('btn-title').setAttribute('aria-label', tt + ', ' + s + ', ' + t('proto.menu.btn'));
+  }
+  function targetHtml(cellsCls) {
+    var b = G.board, n = b.n, h = '';
+    for (var i = 0; i < n * n; i++) {
+      var k = b.target[i], cls = '';
+      if (ui.hint && ui.hint.cell[0] * n + ui.hint.cell[1] === i) cls = 'hint';
+      if (ui.clear && ui.clear.done && ui.clear.m && ui.clear.m.keyCells.some(function (p) { return p[0] * n + p[1] === i; })) cls += ' keycell';
+      h += '<div class="cell' + (k ? ' c' : '') + (cls ? ' ' + cls : '') + '"' + (k ? ' style="background:' + HEX[k] + '"' : '') + '>' + (k ? glyph(k) : '') + '</div>';
+    }
+    return h;
+  }
+  function renderTarget() {
+    $('tgt').innerHTML = '<div class="board target" id="target" style="--n:' + G.board.n + '" role="button" tabindex="0" aria-keyshortcuts="T" aria-label="' +
+      esc(t('board.target.label') + ', ' + t('board.target.zoom.btn')) + '">' + targetHtml() + '</div>';
+  }
+  function infoHead() { return '<div class="stat"><b>' + EYE.replace('<svg', '<svg width="14" height="14"') + ' ' + esc(t('board.target.label')) + '</b><small>' + esc(t('board.target.sub')) + '</small></div>'; }
+
+  // ----- 칠하기 판 (입문 칠하기 · 오늘의 판 · 캠페인) -----
+  function shownDrops() {
+    if (ui.playing) return ui.playing.seq.slice(0, ui.playing.shown);
+    if (ui.answerShown) return ui.answerShown;   // [D-29] 정답 재생 끝 = 정답판 고정, 재도전 때 비움
+    if (ui.clear && ui.clear.m) return ui.clear.m.seq.slice(0, ui.clear.shown);
+    if (ui.armed >= 0) return G.st.drops.slice(0, ui.armed);
+    return G.st.drops;
+  }
+  function renderPaint() {
+    var b = G.board, st = G.st, n = b.n, ph = E.phase(b, st);
+    renderTarget();
+    // 정보 열 (184 높이: 라벨 · 여분 · 등급 · 근거 보기 · 포기)
+    var h = infoHead();
+    if (G.mode === 'intro') {
+      var match = 0, mine0 = E.paint(n, st.drops); for (var q = 0; q < n * n; q++) if (mine0[q] === b.target[q]) match++;
+      h += '<div class="stat">' + esc(t('board.spare.practice')) + '<small>' + esc(t('intro.matchbar', { m: match, N: n * n })) + '</small></div>';
+      h += '<button class="btn" id="btn-skip-intro">' + esc(t('intro.skip.btn')) + '</button>';
+    } else {
+      h += '<div class="stat">' + (st.s === null ? esc(t('board.spare.practice')) :
+        esc(t('board.spare', { s: st.s, S: st.S })) + '<small class="dots" aria-hidden="true">' + '●'.repeat(st.s) + '○'.repeat(st.S - st.s) + '</small>') + '</div>';
+      var hintOk = (ph === P.PROGRESS || ph === P.NOSPARE) && st.hintsLeft >= 1 && !ui.clear;
+      h += '<button class="btn" id="btn-hint" aria-keyshortcuts="H" aria-disabled="' + !hintOk + '" aria-describedby="hint-left">' + esc(t('board.hint.btn')) +
+        '<span class="sr" id="hint-left">' + esc(t('board.hint.left', { h: st.hintsLeft })) + '</span></button>';
+      h += '<button class="btn" id="btn-giveup" aria-disabled="' + (E.isTerminal(b, st) || !!ui.clear) + '">' + esc(t('board.giveup.btn')) + '</button>';
+    }
+    $('info').innerHTML = h;
+    $('mlab').innerHTML = PEN + esc(t('board.mine.sub'));
+    var mine = $('mine'); mine.style.setProperty('--n', n); mine.setAttribute('aria-label', t('board.mine.label'));
+    var drops = shownDrops(), grid = E.paint(n, drops), all = E.paint(n, st.drops);
+    var fi = (!ui.clear && !ui.playing && !ui.answerShown && ui.armed < 0) ? failInfo() : null;
+    var markAt = {}; if (fi) fi.marks.forEach(function (m) { markAt[m.r * n + m.c] = m.mark; });
+    var seq = (ui.playing || ui.answerShown) ? drops : (ui.clear && ui.clear.m ? ui.clear.m.seq.slice(0, ui.clear.shown) : st.drops);
+    var centerAt = {}; seq.forEach(function (d, k2) { centerAt[d.r * n + d.c] = k2; });
+    var fresh = {}; if (ui.fresh) E.cross(n, ui.fresh[0], ui.fresh[1]).forEach(function (p) { fresh[p[0] * n + p[1]] = true; });
+    var ghost = {}; if (ui.armed >= 0) st.drops.slice(ui.armed).forEach(function (d) { E.cross(n, d.r, d.c).forEach(function (p) { ghost[p[0] * n + p[1]] = true; }); });
+    var out = '';
+    for (var j = 0; j < n * n; j++) {
+      var col = ui.armed >= 0 && ghost[j] ? all[j] : grid[j];
+      var inner = col ? glyph(col) : '', cls = [], lab = cellLabel(j, n, col);
+      if (ghost[j]) cls.push('ghost');
+      if (fresh[j]) cls.push('fresh');
+      if (centerAt[j] !== undefined) {
+        var k3 = centerAt[j], mc = 'marker';
+        if (ui.armed >= 0 && k3 >= ui.armed) mc += ' armed';
+        if (fi && fi.k === k3 + 1) mc += ' diverge';
+        if (ui.clear && ui.clear.m && ui.clear.m.key === k3 + 1) mc += ' key';
+        if (col) inner = glyph(col, 'gsm');
+        inner += '<span class="' + mc + '" aria-hidden="true">' + (k3 + 1) + '</span>';
+        lab += ', ' + t('a11y.marker', { k: k3 + 1 });
+      }
+      if (markAt[j]) { inner += markSvg(markAt[j]); lab += ', ' + t('board.legend.' + markAt[j]); }
+      out += cellBtn(j, col, inner, cls.join(' '), lab);
+    }
+    mine.innerHTML = out;
+    renderChipsPaint(fi);
+    renderBandPaint(ph, fi);
+  }
+  function renderChipsPaint(fi) {
+    var st = G.st, order = {};
+    st.drops.forEach(function (d, k) { order[d.color] = k + 1; });
+    var back = {}; if (ui.armed >= 0) st.drops.slice(ui.armed).forEach(function (d) { back[d.color] = true; });
+    var h = '';
+    G.order.forEach(function (c, i) {
+      var used = order[c] !== undefined;
+      var cls = 'chip' + (used ? ' used' : '') + (ui.sel === c && !used ? ' sel' : '') + (back[c] ? ' back' : '') + (fi && fi.color === c ? ' diverge' : '');
+      var lab = used ? t('a11y.chip.used', { color: cName(c), k: order[c] }) + '. ' + t('rewind.usedchip', { k: order[c] }) : t('a11y.chip', { color: cName(c), shape: cShape(c) });
+      h += '<button class="' + cls + '" data-c="' + c + '" tabindex="' + (i === ui.chipFocus ? 0 : -1) + '" aria-pressed="' + (ui.sel === c && !used) + '" aria-keyshortcuts="' + (i + 1) + '" aria-label="' + esc(lab) + '"' +
+        (used ? '' : ' style="background:' + HEX[c] + '"') + '>' +
+        (used ? '<span class="sw" style="background:' + HEX[c] + '">' + glyph(c, '') + '</span><span class="ord">' + order[c] + '</span>' : glyph(c, '')) + '</button>';
+    });
+    $('chips').innerHTML = h;
+    $('chips').setAttribute('aria-label', t('board.chips.label'));
+  }
+  function bandSet(layer, html) {
+    var el = $('band'); el.innerHTML = html;
+    if (layer) el.setAttribute('data-layer', layer); else el.removeAttribute('data-layer');
+  }
+  function renderBandPaint(ph, fi) {
+    var st = G.st, b = G.board;
+    if (ui.playing) { bandSet('L14', '<p>' + esc(ui.playing.text()) + '</p><button class="btn" id="btn-skip-play">' + esc(t('intro.skip.yes')) + '</button>'); return; }
+    if (ui.clear && ui.clear.m && !ui.clear.done) { bandSet(null, '<p><b>' + esc(t('clear.head')) + '</b> ' + esc(t('clear.replaying', { i: ui.clear.shown, K: b.K })) + '</p>'); return; }
+    if (ui.introSolved) { bandSet(null, '<p role="button" tabindex="0" id="intro-next">' + esc(t('proto.intro.solved')) + '</p>'); return; }
+    if (ui.armed >= 0) {
+      var m = st.drops.length - ui.armed;
+      bandSet('L08', '<p><b>' + esc(t('rewind.preview', { k: ui.armed + 1, m: m })) + '</b><small>' +
+        esc(st.s === null ? t('board.spare.practice') : t('rewind.preview.cost', { a: st.s, b: st.s - 1 })) + '</small></p>');
+      return;
+    }
+    if (ui.confirm === 'giveup') { bandSet('L10', '<p><b>' + esc(t('board.giveup.confirm')) + '</b></p>'); return; }
+    if (ui.confirm === 'answer') { bandSet('L10', '<p><b>' + esc(t('fail.answer.note')) + '</b></p>'); return; }
+    if (ph === P.MISMATCH && fi) {
+      bandSet('L11', '<p><b class="bad">' + esc(fi.head) + '</b> <span>' + esc(t('mismatch.count', { x: fi.cnt.x, o: fi.cnt.o, d: fi.cnt.d })) + '</span><br>' +
+        '<b class="bad">' + esc(fi.split) + '</b></p>');
+      return;
+    }
+    if (ui.hint) { bandSet('L09', '<p>' + esc(t('board.hint.shown', { rule: t(RULE_KEY[ui.hint.rule] || 'hint.rule.order') })) + '</p>'); return; }
+    if (ui.msg) { bandSet(null, '<p>' + esc(ui.msg) + '</p>'); return; }
+    if (ui.resume) { bandSet('L02', '<p>' + esc(t('load.resume')) + '</p><button class="btn" id="btn-resume-close">' + esc(t('share.close.btn')) + '</button>'); return; }
+    if (G.mode === 'intro') { bandSet('L03', '<p><b>' + esc(t('intro.paint.title')) + '</b><small>' + esc(t('intro.paint.body')) + '</small></p>'); return; }
+    if (ph === P.SUCCESS || ph === P.FAIL) { bandSet(null, ''); return; }
+    if (st.drops.length === 0) {
+      bandSet(null, '<p>' + esc(t('load.ready')) + '<small>' + esc(tierOf(G.lv) === 'deep' ? t('board.spec.deep') : t('board.spec.spare', { S: st.S })) + '</small></p>');
+      return;
+    }
+    if (ph === P.NOSPARE) { bandSet(null, '<p>' + esc(t('board.chip.selected', { color: cName(ui.sel) })) + '<small>' + esc(t('mismatch.spare', { s: 0 })) + '</small></p>'); return; }
+    bandSet(null, '<p>' + esc(t('board.chip.selected', { color: cName(ui.sel) })) + '<small>' + esc(t('rewind.how')) + '</small></p>');
+  }
+
+  // ----- 벗기기 판 (입문 1~3, 안B: 판마다 벗기기 → 같은 그림 칠하기) -----
+  function peelDrops() { return G.peel.rest.map(function (d) { return { color: d[0], r: d[1], c: d[2] }; }); }
+  function renderPeel() {
+    var pz = G.peel, n = pz.n, i0 = G.idx + 1;
+    renderTarget();
+    $('info').innerHTML = infoHead() + '<div class="stat">' + esc(t('intro.step', { i: i0 })) + '<small>' + esc(t('proto.peel.slots')) + '</small></div>' +
+      '<button class="btn" id="btn-skip-intro">' + esc(t('intro.skip.btn')) + '</button>';
+    $('mlab').innerHTML = PEN + esc(t('proto.peel.label'));
+    var mine = $('mine'); mine.style.setProperty('--n', n); mine.setAttribute('aria-label', t('board.mine.label'));
+    var g = E.paint(n, ui.clear ? ui.clear.seq.slice(0, ui.clear.shown) : peelDrops()), h = '';
+    for (var i = 0; i < n * n; i++) {
+      var k = g[i], cls = [];
+      if (ui.lifting.indexOf(i) >= 0) cls.push('lift');
+      if (ui.blame.indexOf(i) >= 0) cls.push('blame');
+      if (ui.fresh && ui.fresh.indexOf && ui.fresh.indexOf(i) >= 0) cls.push('fresh');
+      h += cellBtn(i, k, k ? glyph(k) : '', cls.join(' '), cellLabel(i, n, k));
+    }
+    mine.innerHTML = h;
+    // 칩 자리 = 칠할 순서 자리 K개: 벗긴 방울이 뒤에서부터 채워짐 (벗긴 순서의 거꾸로 = 칠할 순서)
+    var K = G.order.length, sl = '';
+    for (var s = 0; s < K; s++) {
+      var got = pz.peeled.length >= K - s ? pz.peeled[K - 1 - s] : null;
+      sl += '<span class="slot' + (got ? ' c' : '') + '"' + (got ? ' style="background:' + HEX[got] + '"' : '') + ' aria-label="' + esc((s + 1) + ': ' + (got ? cName(got) : '-')) + '">' + (got ? glyph(got, '') : (s + 1)) + '</span>';
+    }
+    $('chips').innerHTML = sl; $('chips').setAttribute('aria-label', t('proto.peel.slots'));
+    var body = ui.msg || (pz.done ? t('intro.peel.done') : t('intro.p' + i0 + '.body'));
+    bandSet('L03', '<p><b>' + esc(t('intro.p' + i0 + '.title')) + '</b><small>' + esc(body) + '</small></p>');
+  }
+  // 출처: peel-and-paint-e00.html 136행 overlap, 213~243행 peelTap (G11 보완: 잠금 중 탭 = 대기열). 하트(목숨) 제거 = M3 용어표 금지어
+  function overlap(n, a, b) {
+    var A = E.cross(n, a[1], a[2]).map(function (p) { return p[0] * n + p[1]; });
+    return E.cross(n, b[1], b[2]).some(function (p) { return A.indexOf(p[0] * n + p[1]) >= 0; });
+  }
+  function tapPeel(i) {
+    var pz = G.peel; if (pz.done) return;
+    if (pz.busy) { if (ui.lifting.indexOf(i) < 0 && pz.queue.indexOf(i) < 0) pz.queue.push(i); return; }
+    var n = pz.n, g = E.paint(n, peelDrops()), k = g[i];
+    if (!k) { ui.msg = t('proto.peel.empty'); render(); return; }
+    if (M.firstPeelMs === null) M.firstPeelMs = now();
+    var idx = -1; pz.rest.forEach(function (d, j) { if (d[0] === k) idx = j; });
+    var d = pz.rest[idx];
+    var above = pz.rest.slice(idx + 1).filter(function (e) { return overlap(n, d, e); });
+    if (above.length === 0) {
+      pz.busy = true; ui.msg = null;
+      ui.lifting = E.cross(n, d[1], d[2]).map(function (p) { return p[0] * n + p[1]; }).filter(function (q) { return g[q] === k; });
+      ui.blame = []; plop(pz.peeled.length); render();
+      later(function () {
+        ui.lifting = []; pz.rest.splice(idx, 1); pz.peeled.push(k); pz.busy = false;
+        if (pz.rest.length === 0) { peelDone(); return; }
+        ui.msg = t('intro.peel.ok'); render();
+        if (pz.queue.length) tapPeel(pz.queue.shift());
+      }, wait('peel', rm() ? 0 : PEEL_MS));
+    } else {
+      bad(); pz.queue = [];
+      var mm = $('mine'); mm.classList.remove('shake'); void mm.offsetWidth; mm.classList.add('shake');
+      var dc = E.cross(n, d[1], d[2]).map(function (p) { return p[0] * n + p[1]; }), blame = [];
+      above.forEach(function (e) { E.cross(n, e[1], e[2]).forEach(function (p) { var q = p[0] * n + p[1]; if (dc.indexOf(q) >= 0) blame.push(q); }); });
+      ui.blame = blame; ui.msg = t('intro.peel.blocked', { color: cName(k), sym: cShape(k) }); render();
+    }
+  }
+  function peelDone() {
+    var pz = G.peel; pz.done = true; ui.msg = null;
+    var seq = INTRO[G.idx].drops.map(function (d) { return { color: d[0], r: d[1], c: d[2] }; });
+    ui.clear = { seq: seq, shown: 0 };
+    var fast = rm();
+    (function step(j) {
+      ui.clear.shown = j + 1; var d = seq[j];
+      ui.fresh = E.cross(pz.n, d.r, d.c).map(function (p) { return p[0] * pz.n + p[1]; });
+      plop(j); render();
+      if (j + 1 < seq.length) later(function () { step(j + 1); }, wait('rebloom', fast ? 0 : REBLOOM_MS));
+      else later(startIntroPaint, wait('hold', fast ? 0 : HOLD_MS));
+    })(0);
+  }
+
+  // ----- 연쇄 번짐 대조 모드 -----
+  function spreadCells(r, c, k) {   // 출처: chain-bloom-e00.html 150~154행
+    var out = [];
+    CSHAPE[k].forEach(function (d) { var rr = r + d[0], cc = c + d[1]; if (rr >= 0 && rr < CN && cc >= 0 && cc < CN) out.push(rr * CN + cc); });
+    return out;
+  }
+  function shapeMini(k) {
+    var hex = k === 'K' ? '#1C2830' : HEX[k], h = '<svg viewBox="0 0 25 25" aria-hidden="true"><rect width="25" height="25" fill="#D3DCD9"/>';
+    CSHAPE[k].forEach(function (d) { h += '<rect x="' + ((d[1] + 2) * 5 + .5) + '" y="' + ((d[0] + 2) * 5 + .5) + '" width="4" height="4" fill="' + hex + '"/>'; });
+    return h + '<rect x="10.5" y="10.5" width="4" height="4" fill="none" stroke="#1C2830"/></svg>';
+  }
+  function renderChain() {
+    var ch = G.chain, S = ch.S, kinds = [];
+    S.blobs.forEach(function (b) { if (kinds.indexOf(b[2]) < 0) kinds.push(b[2]); });
+    $('tgt').innerHTML = '<div class="legend" aria-label="' + esc(t('chain.legend.title')) + '"><b>' + esc(t('chain.legend.title')) + '</b><div class="legend-row">' + shapeMini('K') + esc(t('chain.legend.tap')) + '</div>' +
+      kinds.map(function (k) { return '<div class="legend-row">' + shapeMini(k) + esc(t('chain.legend.' + k)) + '</div>'; }).join('') + '</div>';   // [M1] 색 이름 단독 범례 폐기
+    var left = S.blobs.length - Object.keys(ch.burst).length;
+    $('info').innerHTML = '<div class="stat"><b>' + esc(t('chain.goal')) + '</b><small>' + esc(t('chain.intro2')) + '</small></div>' +
+      '<div class="stat">' + esc(t('chain.tries.used', { t: ch.used })) + '<small>' + esc(t('chain.left', { n: left })) + '</small></div>';   // [M1] 덧칠 복귀 버튼 0
+    $('mlab').innerHTML = PEN + esc(t('chain.intro'));
+    var mine = $('mine'); mine.style.setProperty('--n', CN); mine.setAttribute('aria-label', t('board.mine.label'));
+    var prev = ch.armed >= 0 ? spreadCells(Math.floor(ch.armed / CN), ch.armed % CN, 'K') : [], h = '';
+    for (var i = 0; i < CN * CN; i++) {
+      var k = ch.paint[i], cls = [], inner = '', lab = t('a11y.cell.blank', { r: Math.floor(i / CN) + 1, c: i % CN + 1 });
+      if (prev.indexOf(i) >= 0) cls.push('preview');
+      if (ch.left.indexOf(i) >= 0) cls.push('left');
+      if (ui.fresh && ui.fresh.indexOf && ui.fresh.indexOf(i) >= 0) cls.push('fresh');
+      if (ch.blob[i] && !ch.burst[i]) { inner = '<span class="egg" style="background:' + HEX[ch.blob[i]] + '">' + glyph(ch.blob[i], '') + '</span>'; lab = cellLabel(i, CN, ch.blob[i]) + ' (' + t('chain.goal') + ')'; }
+      else if (k && k !== 'K') { inner = glyph(k); lab = cellLabel(i, CN, k); }
+      h += '<button class="cell' + (k ? ' c' : '') + (cls.length ? ' ' + cls.join(' ') : '') + '" data-i="' + i + '" tabindex="' + (i === ui.focus ? 0 : -1) + '" aria-label="' + esc(lab) + '"' +
+        (k ? ' style="background:' + (k === 'K' ? '#5B6870' : HEX[k]) + '"' : '') + '>' + inner + '</button>';
+    }
+    mine.innerHTML = h;
+    $('chips').innerHTML = '<div class="tries"><span class="dots" aria-hidden="true">' + '●'.repeat(ch.used) + '○'.repeat(3 - ch.used) + '</span><b aria-live="polite">' + esc(t('chain.count', { c: ch.combo })) + '</b></div>';
+    $('chips').setAttribute('aria-label', t('chain.tries', { t: ch.used }));
+    var msg = ui.msg || (ch.armed >= 0 ? t('chain.preview') : t('chain.intro'));
+    if (ch.left.length && !ui.msg) msg = t('chain.miss', { n: ch.left.length });
+    bandSet(null, '<p>' + esc(msg) + (ch.left.length ? '<small>' + esc(t('chain.miss.fix')) + '</small>' : '') + '</p>');
+  }
+  function tapChain(i) {
+    var ch = G.chain; if (ch.busy || ch.won || ch.lost) return;
+    firstInput(); ui.msg = null;
+    if (ch.left.length) ch.left = [];
+    if (ch.blob[i] && !ch.burst[i]) { ui.msg = t('err.chain.bead'); ch.armed = -1; render(); return; }
+    if (ch.armed !== i) { ch.armed = i; plop(0); render(); return; }   // G18: 첫 탭 = 미리 보기
+    ch.armed = -1; runChain(Math.floor(i / CN), i % CN);
+  }
+  // 출처: chain-bloom-e00.html 155~183행 run (G19: 연쇄 수 누적 표시)
+  function runChain(r, c) {
+    var ch = G.chain; ch.busy = true; ch.tries--; ch.used++; ch.combo = 0;
+    ch.paint = new Array(CN * CN).fill(null); ch.burst = {};
+    var wave = [[r, c, 'K']], fast = rm();
+    function tick() {
+      var next = [], touched = [];
+      wave.forEach(function (s) {
+        spreadCells(s[0], s[1], s[2]).forEach(function (id) {
+          ch.paint[id] = s[2]; touched.push(id);
+          if (ch.blob[id] && !ch.burst[id]) { ch.burst[id] = true; ch.combo++; plop(ch.combo); next.push([Math.floor(id / CN), id % CN, ch.blob[id]]); }
+        });
+      });
+      ui.fresh = touched; render(); wave = next;
+      if (wave.length) later(tick, fast ? 0 : 260); else later(doneChain, fast ? 0 : 380);
+    }
+    later(tick, fast ? 0 : 60);
+  }
+  function doneChain() {
+    var ch = G.chain, total = ch.S.blobs.length, got = Object.keys(ch.burst).length;
+    ch.busy = false; ui.fresh = null;
+    if (got === total) {
+      ch.won = true; SDK.gameplayStop();
+      [0, 2, 4, 5].forEach(function (k, j) { tone(PENTA_HZ[k], 0.4, 'triangle', 0.12, j * 0.09); });
+      var stars = ch.used === 1 ? 3 : (ch.used === 2 ? 2 : 1);
+      if (!chainStore.results[G.id]) chainStore.results[G.id] = { stars: stars };   // [M1] 별 = 시도 기준 별도 키, 스트릭 0
+      saveChain(); render();
+      later(function () { ui.sheet = 'L20'; render(); focusAct(); }, rm() ? 0 : 600);   // G16: 연쇄 끝 + 600ms
+      return;
+    }
+    bad();
+    ch.left = []; Object.keys(ch.blob).forEach(function (id) { if (!ch.burst[id]) ch.left.push(+id); });
+    if (ch.tries <= 0) { ch.lost = true; SDK.gameplayStop(); render(); later(function () { ui.sheet = 'L20'; render(); focusAct(); }, rm() ? 0 : 600); return; }
+    ch.paint = new Array(CN * CN).fill(null); ch.burst = {}; ch.combo = 0;   // G17: 남은 알 테두리 유지
+    render();
+  }
+
+  // ---------- 결과·실패·오늘 판 완료·대조 결과 시트 (L12·L13·L19·L20) ----------
+  function renderSheet() {
+    var el = $('sheet'), id = ui.sheet;
+    if (!id || ui.playing || (ui.block === 'L10' && ui.confirm === 'answer')) { el.hidden = true; el.removeAttribute('data-layer'); return; }
+    el.hidden = false; el.setAttribute('data-layer', id);
+    var h = '';
+    if (id === 'L13') {
+      var m = ui.clear.m, gr = E.grade(G.board, G.st), labs = [];
+      if (gr && gr.grade === null) labs.push(G.st.S === null ? t('clear.label.practice') : (G.st.answerViewed ? t('clear.label.answer') : t('clear.label.retry')));
+      if (G.st.hintUsed) labs.push(t('clear.label.hint'));
+      h = '<h2 id="sheet-h">' + esc(t('clear.head')) + ' <span aria-label="' + esc(t('a11y.live.clear', { st: m.stars, u: m.rewinds })) + '">' + esc(t('clear.stars', { stars: starText(m.stars), u: m.rewinds })).replace(/([★☆]+)/, '<span class="stars">$1</span>') + '</span>' +
+        (labs.length ? '<small class="lab">' + esc(labs.join(' · ')) + '</small>' : '') + '</h2>' +
+        '<p>' + esc(m.keyRule === '마지막 확정' ? t('clear.key.last') : t('clear.key', { k: m.key, color: cName(m.keyColor), sym: cShape(m.keyColor) })) + '</p>' +
+        '<div class="row"><button class="btn" id="btn-share" aria-keyshortcuts="C">' + esc(t('clear.share.btn')) + '</button><button class="btn" id="btn-replay">' + esc(t('clear.replay.btn')) + '</button></div>';
+    } else if (id === 'L12') {
+      var fi = failInfo(), sub = '';
+      if (fi) sub = fi.variant === 'A' ? t('fail.sub', { n: fi.n, k: fi.k }) : fi.head + ' · ' + fi.split;
+      h = '<h2 id="sheet-h" class="bad" style="color:var(--warn)">' + esc(G.st.gaveUp ? t('fail.giveup.head') : t('fail.head')) + '</h2>' +
+        (sub ? '<p><b>' + esc(sub) + '</b></p>' : '') + (fi && fi.tri ? '<p>' + esc(t('mismatch.tri')) + '</p>' : '') +
+        '<div class="row"><button class="btn" id="btn-answer">' + esc(t('fail.answer.btn')) + '</button>' +
+        (G.st.last ? '<button class="btn" id="btn-last">' + esc(t('fail.last.btn')) + '</button>' : '') + '</div>';
+    } else if (id === 'L19') {
+      var mins = Math.max(0, Math.round((new Date(today().getFullYear(), today().getMonth(), today().getDate() + 1) - today()) / 60000));
+      h = '<h2 id="sheet-h">' + esc(t('next.daily.done')) + '</h2><p>' + esc(t('revisit.solved', { stars: starText(store.daily.stars || 0) })) + ' · ' + esc(t('revisit.streak', { d: store.daily.streak })) + '</p>' +
+        '<p>' + esc(t('next.daily.wait', { hh: Math.floor(mins / 60), mm: mins % 60 })) + '</p>';
+    } else if (id === 'L20') {
+      var ch = G.chain;
+      if (ch.won) {
+        var stars = ch.used === 1 ? 3 : (ch.used === 2 ? 2 : 1);
+        h = '<h2 id="sheet-h">' + esc(t('chain.clear.head')) + ' <span class="stars">' + starText(stars) + '</span></h2><p>' + esc(t('chain.clear.sub', { t: ch.used })) + ' · ' + esc(t('chain.count', { c: ch.combo })) + '</p>' +
+          '<p>' + esc(t('chain.stars.rule')) + '</p>';   // [M1] 공유 0 (3판 뒤 끝 안내 = 행동 띠 "다음 판" 자리 1줄)
+      } else {
+        h = '<h2 id="sheet-h" style="color:var(--warn)">' + esc(t('chain.fail.head')) + '</h2><p>' + esc(t('chain.miss', { n: ch.left.length })) + '</p><p>' + esc(t('chain.stars.rule')) + '</p>';
+      }
+    }
+    el.innerHTML = h; el.setAttribute('aria-labelledby', 'sheet-h');
+  }
+  function renderAct() {
+    var el = $('act'), h = '', lay = null;
+    if (ui.adActive) { el.hidden = true; return; }
+    if (ui.block === 'L03b') { h = '<button class="btn primary" id="btn-sk-no">' + esc(t('intro.skip.no')) + '</button><button class="btn" id="btn-sk-ok">' + esc(t('intro.skip.yes')) + '</button>'; lay = 'L03b'; }   // [D-30] M6 확인 띠, 초점 = 입문 계속
+    else if (ui.block === 'L08') { h = '<button class="btn primary" id="btn-rw-ok">' + esc(t('rewind.confirm.btn')) + '</button><button class="btn" id="btn-rw-no">' + esc(t('rewind.cancel.btn')) + '</button>'; lay = 'L08'; }
+    else if (ui.block === 'L10' && ui.confirm === 'giveup') { h = '<button class="btn primary" id="btn-gu-no">' + esc(t('board.giveup.no')) + '</button><button class="btn warn" id="btn-gu-ok">' + esc(t('board.giveup.yes')) + '</button>'; lay = 'L10'; }   // [D-2] [계속 풀기][포기하기], 초점 = 계속 풀기
+    else if (ui.block === 'L10' && ui.confirm === 'answer') { h = '<button class="btn warn" id="btn-an-ok">' + esc(t('fail.answer.btn')) + '</button><button class="btn" id="btn-an-no">' + esc(t('rewind.cancel.btn')) + '</button>'; lay = 'L10'; }
+    else if (ui.playing) { h = ''; }
+    else if (ui.sheet === 'L13') { h = '<button class="btn primary" id="btn-next" aria-keyshortcuts="N">' + esc(t('clear.next.btn')) + '</button>'; lay = 'L13'; }
+    else if (ui.sheet === 'L12') { h = '<button class="btn primary" id="btn-retry" aria-keyshortcuts="R">' + esc(t('fail.retry.btn')) + '</button><button class="btn" id="btn-fail-next">' + esc(t('fail.next.btn')) + '</button>'; lay = 'L12'; }
+    else if (ui.sheet === 'L19') { h = '<button class="btn primary" id="btn-camp">' + esc(t('proto.campaign.continue')) + '</button>'; lay = 'L19'; }
+    else if (ui.sheet === 'L20') {
+      h = G.chain.won ? (G.idx < 2 ? '<button class="btn primary" id="btn-next" aria-keyshortcuts="N">' + esc(t('next.btn')) + '</button>' : '<p>' + esc(t('chain.end.note')) + '</p>')
+        : '<button class="btn primary" id="btn-retry" aria-keyshortcuts="R">' + esc(t('fail.retry.btn')) + '</button>';   // [M1] 덧칠 복귀 0
+      lay = 'L20';
+    } else if (G.kind === 'paint' && G.st && E.phase(G.board, G.st) === P.MISMATCH && !ui.clear) {
+      var fi = failInfo(); h = '<p>' + esc(fi && fi.tri ? t('mismatch.tri') : t('rewind.how')) + '</p>'; lay = 'L11';
+    }
+    el.innerHTML = h; el.hidden = !h;
+    if (lay) el.setAttribute('data-layer', lay); else el.removeAttribute('data-layer');
+  }
+  function renderL07() {
+    var el = $('L07');
+    if (ui.block !== 'L07' || G.kind !== 'paint') { el.hidden = true; return; }
+    el.hidden = false;
+    el.innerHTML = '<div class="lab">' + esc(t('board.target.label')) + ' · ' + esc(t('board.target.unzoom.btn')) + ' (T)</div><div class="board" style="--n:' + G.board.n + '">' + targetHtml() + '</div>';
+    el.setAttribute('role', 'button'); el.setAttribute('tabindex', '0'); el.setAttribute('aria-label', t('board.target.unzoom.btn'));
+  }
+  function renderL15() {
+    var el = $('L15');
+    if (ui.block !== 'L15') { el.hidden = true; return; }
+    el.hidden = false;
+    var txt = shareText();
+    el.innerHTML = '<p id="L15-h"><b>' + esc(t('share.preview.label')) + '</b></p><pre id="share-pre">' + esc(txt) + '</pre><p>' + esc(t('share.nospoil')) + '</p>' +
+      '<div class="row"><button class="btn primary" id="btn-copy">' + esc(t('share.copy.btn')) + '</button><button class="btn" id="btn-share-close">' + esc(t('share.close.btn')) + '</button></div>';
+  }
+  function renderLayerList() {
+    var open = []; document.querySelectorAll('[data-layer]').forEach(function (el) { if (!el.hidden && el.offsetParent !== null || (!el.hidden && getComputedStyle(el).position === 'fixed')) open.push(el.getAttribute('data-layer')); });
+    document.body.setAttribute('data-open-layers', open.filter(function (v, i, a) { return a.indexOf(v) === i; }).sort().join(' '));
+  }
+
+  // ---------- 입력: 판 ----------
+  function focusCell() { var c = $('mine').querySelector('[data-i="' + ui.focus + '"]'); if (c) c.focus({ preventScroll: true }); }
+  function focusAct() { var b = $('act').querySelector('.btn'); if (b) b.focus({ preventScroll: true }); }
+  $('mine').addEventListener('click', function (e) {
+    var cell = e.target.closest('.cell'); if (!cell || ui.adActive) return;
+    ac();
+    var i = +cell.dataset.i; ui.focus = i;
+    if (G.kind === 'peel') { firstInput(); tapPeel(i); }
+    else if (G.kind === 'chain') tapChain(i);
+    else tapPaint(i);
+  });
+  // 내 판 = 탭 정지점 1개, 화살표 이동 (roving tabindex). Enter·Space = 버튼 기본 동작(클릭)
+  $('mine').addEventListener('keydown', function (e) {
+    var n = G.board.n, f = ui.focus, r = Math.floor(f / n), c = f % n;
+    var mv = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+    if (!mv) return;
+    e.preventDefault();
+    r = Math.max(0, Math.min(n - 1, r + mv[0])); c = Math.max(0, Math.min(n - 1, c + mv[1]));
+    ui.focus = r * n + c;
+    Array.prototype.forEach.call($('mine').children, function (el) { el.tabIndex = +el.dataset.i === ui.focus ? 0 : -1; });
+    focusCell();
+  });
+  $('chips').addEventListener('click', function (e) { var b = e.target.closest('.chip'); if (!b || G.kind !== 'paint') return; tapChip(b.dataset.c); });
+  $('chips').addEventListener('keydown', function (e) {
+    if (G.kind !== 'paint') return;
+    var d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!d) return;
+    e.preventDefault(); var K = G.order.length; ui.chipFocus = (ui.chipFocus + d + K) % K;
+    Array.prototype.forEach.call($('chips').children, function (el, i) { el.tabIndex = i === ui.chipFocus ? 0 : -1; });
+    $('chips').children[ui.chipFocus].focus();
+  });
+  $('tgt').addEventListener('click', function (e) { if (e.target.closest('#target')) toggleBig(); });
+  $('tgt').addEventListener('keydown', function (e) { if (e.target.id === 'target' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleBig(); } });
+  $('L07').addEventListener('click', function () { closeBlock(); });
+  $('L07').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); closeBlock(); } });
+  $('band').addEventListener('click', function (e) {
+    var b = e.target.closest('button,#intro-next'); if (!b) return;
+    if (b.id === 'btn-skip-play') stopPlaying();
+    else if (b.id === 'btn-resume-close') { ui.resume = false; render(); }
+    else if (b.id === 'intro-next') introAdvance();
+  });
+  $('info').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'btn-hint') doHint();
+    else if (b.id === 'btn-giveup') askGiveUp();
+    else if (b.id === 'btn-skip-intro') askSkipIntro();
+  });
+  $('act').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    var id = b.id;
+    if (id === 'btn-rw-ok') confirmRewind();
+    else if (id === 'btn-rw-no' || id === 'btn-gu-no' || id === 'btn-an-no') closeBlock();
+    else if (id === 'btn-gu-ok') doGiveUp();
+    else if (id === 'btn-sk-no') closeBlock();
+    else if (id === 'btn-sk-ok') { closeBlock(false, true, true); finishIntro(); }
+    else if (id === 'btn-an-ok') doAnswer();
+    else if (id === 'btn-next') goNext();
+    else if (id === 'btn-retry') doRetry();
+    else if (id === 'btn-fail-next') nextBoard(false);
+    else if (id === 'btn-camp') openBoard('campaign', CAMPAIGN[store.campIdx] || CAMPAIGN[0]);
+  });
+  $('sheet').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'btn-share') openBlock('L15');
+    else if (b.id === 'btn-replay') replay(G.st.drops, function (i, K) { return t('clear.replaying', { i: i, K: K }); });
+    else if (b.id === 'btn-answer') { ui.confirm = 'answer'; openBlock('L10'); }
+    else if (b.id === 'btn-last') replay(G.st.last.drops.map(function (d) { return d; }), function () { return t('last.label'); });
+  });
+  $('L15').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'btn-copy') copyText(shareText());
+    else if (b.id === 'btn-share-close') closeBlock();
+  });
+
+  function tapPaint(i) {
+    if (ui.clear || ui.playing) return;
+    if (ui.introSolved) { introAdvance(); return; }
+    var b = G.board, st = G.st, n = b.n, r = Math.floor(i / n), c = i % n, ph = E.phase(b, st);
+    if (ui.block === 'L07') closeBlock();
+    if (ui.block === 'L10') { closeBlock(); return; }
+    firstInput(); ui.msg = null;
+    var at = -1; st.drops.forEach(function (d, k) { if (d.r === r && d.c === c) at = k; });
+    if (at >= 0) {
+      if (ph === P.SUCCESS || ph === P.FAIL) { ui.msg = t(ph === P.SUCCESS ? 'err.place.solved' : 'err.place.ended'); render(); return; }
+      if (ph === P.NOSPARE) { ui.msg = t('err.rewind.nospare'); render(); return; }
+      if (ui.armed === at) { confirmRewind(); return; }
+      arm(at); plop(1); return;
+    }
+    if (ui.armed >= 0) { closeBlock(); return; }   // 빈칸 = 되감기 취소
+    if (ph === P.SUCCESS || ph === P.FAIL) { ui.msg = t(ph === P.SUCCESS ? 'err.place.solved' : 'err.place.ended'); render(); return; }
+    if (ph === P.MISMATCH) { ui.msg = t('err.place.allplaced'); render(); return; }
+    if (!ui.sel) { ui.msg = t('err.place.nochip'); render(); return; }
+    var res = E.drop(b, st, ui.sel, r, c);
+    if (!res.ok) { ui.msg = t(res.error === '방울이 있는 칸' ? 'err.place.occupied' : 'err.place.colorused', { color: cName(ui.sel), sym: cShape(ui.sel) }); render(); return; }
+    if (M.firstPaintDropMs === null) { M.firstPaintDropMs = now(); M.tapsToFirstPaintDrop = M.taps; }
+    ui.fresh = [r, c];
+    commit(res.state, true);
+  }
+  function tapChip(color) {
+    if (ui.clear || ui.playing || ui.introSolved) return;
+    firstInput();
+    var st = G.st, k = -1; st.drops.forEach(function (d, j) { if (d.color === color) k = j; });
+    if (ui.block === 'L07') closeBlock();
+    if (k >= 0) {   // G7: 쓴 칩 = 그 방울부터 되감기 미리 보기
+      var ph = E.phase(G.board, st);
+      if (ph !== P.PROGRESS && ph !== P.MISMATCH) { ui.msg = ph === P.NOSPARE ? t('err.rewind.nospare') : t('err.place.ended'); render(); return; }
+      if (ui.armed === k) { confirmRewind(); return; }
+      arm(k); return;
+    }
+    if (ui.block === 'L08') closeBlock(false, false, true);
+    ui.sel = color; ui.msg = null; ui.chipFocus = Math.max(0, G.order.indexOf(color)); plop(0); render();
+  }
+  function arm(k) { ui.armed = k; if (ui.block === 'L08') render(); else openBlock('L08'); }
+  function rewindLast() {
+    if (G.kind !== 'paint' || ui.clear || ui.playing || !G.st.drops.length) { if (G.kind === 'paint' && !G.st.drops.length) { ui.msg = t('err.rewind.empty'); render(); } return; }
+    var ph = E.phase(G.board, G.st);
+    if (ph === P.NOSPARE) { ui.msg = t('err.rewind.nospare'); render(); return; }
+    if (ph !== P.PROGRESS && ph !== P.MISMATCH) return;
+    arm(G.st.drops.length - 1);
+    var d = G.st.drops[ui.armed]; ui.focus = d.r * G.board.n + d.c; focusCell();   // M2 5.2: Z 뒤 Enter = 같은 칸 다시 누름 = 확정
+  }
+  function confirmRewind() {
+    var color = G.st.drops[ui.armed].color, res = E.rewind(G.board, G.st, color);
+    closeBlock(false, false, true);
+    if (!res.ok) { ui.msg = t('err.rewind.nospare'); render(); return; }
+    ui.sel = res.returned[0];
+    ui.msg = t('rewind.done', { m: res.returned.length });
+    tone(440, 0.15, 'sine', 0.1); tone(330, 0.2, 'sine', 0.09, 0.08);
+    ui.fresh = null; commit(res.state, false);
+    if (!ui.sheet) focusCell();   // 확정 뒤 초점 = 판 칸 유지 (키보드 연속 조작)
+  }
+  function commit(next, dropped) {
+    var b = G.board, before = E.phase(b, G.st);
+    G.st = next; ui.hint = null;
+    var after = E.phase(b, next);
+    var left = E.chipsLeft(b, next);
+    if (left.indexOf(ui.sel) < 0) ui.sel = G.mode === 'intro' ? (G.order.filter(function (c) { return left.indexOf(c) >= 0; })[0] || null) : (left[0] || null);
+    if (dropped && next.drops.length === b.K) {
+      if (after === P.SUCCESS && before !== P.SUCCESS) { ui.judg.push(b.K + 1); saveCur(); startClear(); return; }
+      if (after === P.MISMATCH || after === P.FAIL) {
+        var fi = failInfo(); ui.judg.push(fwOf(b, next.drops));   // [M1 ◆] 공유 격자 = fw 기준 (d 기준 폐기)
+        bad(); saveCur(); render();
+        if (fi) $('live').textContent = t('a11y.live.mismatch', { n: fi.n, split: fi.split });
+        if (after === P.FAIL) later(function () { SDK.gameplayStop(); ui.sheet = 'L12'; render(); focusAct(); $('live').textContent = t('a11y.live.fail'); }, 600);
+        return;
+      }
+    } else if (dropped) plop(next.drops.length - 1);
+    saveCur(); render();
+  }
+  function doHint() {
+    if (G.kind !== 'paint' || G.mode === 'intro') return;
+    var ph = E.phase(G.board, G.st);
+    if (ph !== P.PROGRESS && ph !== P.NOSPARE) { ui.msg = t('err.hint.phase'); render(); return; }
+    if (G.st.hintsLeft < 1) { ui.msg = t('err.hint.used'); render(); return; }
+    var res = E.useHint(G.board, G.st);
+    if (!res.ok) { ui.msg = t('err.hint.none'); render(); return; }
+    firstInput(); G.st = res.state; ui.hint = res.hint; saveCur(); render();
+  }
+  function askSkipIntro() { if (G.mode !== 'intro' || armChain) return; openBlock('L03b'); render(); focusAct(); }   // [D-30] Esc·뒤로 = 입문 계속
+  function askGiveUp() {
+    if (G.kind !== 'paint' || E.isTerminal(G.board, G.st) || ui.clear) return;
+    ui.confirm = 'giveup'; openBlock('L10'); focusAct();
+  }
+  function doGiveUp() {
+    var res = E.giveUp(G.board, G.st); closeBlock(false, false, true); if (!res.ok) return;
+    G.st = res.state; saveCur(); SDK.gameplayStop(); ui.sheet = 'L12'; render(); focusAct();
+  }
+  function doAnswer() {
+    var res = E.viewAnswer(G.board, G.st); closeBlock(false, false, true); if (!res.ok) return;
+    G.st = res.state; saveCur();
+    var ans = E.answerOf(G.board);
+    replay(ans, function (i, K) { return t('answer.playing', { i: i, K: K }); }, 500, 800, function () { ui.answerShown = ans.slice(); });
+  }
+  function replay(seq, textFn, first, step, onEnd) {
+    ui.playing = { seq: seq, shown: 0, onEnd: onEnd, text: function () { return textFn(ui.playing.shown, seq.length); } };
+    render();
+    (function go(i) {
+      later(function () {
+        if (!ui.playing) return;
+        ui.playing.shown = i + 1; var d = seq[i]; ui.fresh = [d.r, d.c]; plop(i); render();
+        if (i + 1 < seq.length) go(i + 1); else later(stopPlaying, 700);
+      }, i === 0 ? (first || 400) : (step || 600));
+    })(0);
+  }
+  function stopPlaying() { if (ui.playing && ui.playing.onEnd) ui.playing.onEnd(); clearTimers(); ui.playing = null; ui.fresh = null; render(); focusAct(); }
+
+  // ---------- 완성 순간 (재번짐 + 열쇠 방울 + 상승 음계 + 판 물결) ----------
+  function startClear() {
+    var m = E.clearMoment(G.board, G.st); if (!m) return;
+    var skip = rm();
+    SDK.gameplayStop();
+    ui.clear = { m: m, shown: skip ? m.seq.length : 0, done: skip }; ui.fresh = null;
+    playTones(m);   // 움직임 줄이기에서도 소리 유지
+    if (G.mode !== 'intro') recordResult(m);
+    render();
+    if (skip) { later(afterClear, 0); return; }
+    later(stepClear, 120);
+  }
+  function stepClear() {
+    if (!ui.clear) return;
+    ui.clear.shown++;
+    var d = ui.clear.m.seq[ui.clear.shown - 1]; ui.fresh = [d.r, d.c];
+    if (ui.clear.shown >= ui.clear.m.seq.length) {
+      ui.clear.done = true; render();
+      later(function () { var mm = $('mine'); mm.classList.remove('ripple'); void mm.offsetWidth; mm.classList.add('ripple'); }, 160);
+      later(function () { $('mine').classList.remove('ripple'); afterClear(); }, 160 + 760);
+      return;
+    }
+    render(); later(stepClear, ui.clear.m.stepMs);
+  }
+  function afterClear() {
+    ui.fresh = null;
+    if (G.mode === 'intro') { ui.introSolved = true; ui.clear.done = true; render(); later(introAdvance, rm() ? 600 : INTRO_ADV_MS); return; }
+    ui.sheet = 'L13'; render(); focusAct();
+    $('live').textContent = t('a11y.live.clear', { st: ui.clear.m.stars, u: ui.clear.m.rewinds });
+  }
+  function introAdvance() {
+    if (G.mode !== 'intro') return;
+    if (G.idx < 2) openIntro(G.idx + 1); else finishIntro();
+  }
+  function finishIntro() {
+    if (armChain) return;   // [D-44]
+    store.introDone = true; store.cur = null; save();
+    openBoard('daily', dailyId(), { noBig: true });
+    if (!store.rulesSeen) { store.rulesSeen = true; save(); openRules(); }   // L04: 입문 직후 첫 판 1회 자동
+  }
+  function recordResult(m) {
+    var g = E.grade(G.board, G.st);
+    if (!store.results[G.id]) store.results[G.id] = { stars: g && g.grade !== null ? m.stars : 0, label: g ? g.label : '' };
+    store.cur = null;
+    if (G.mode === 'daily') {
+      var y = today(); y.setDate(y.getDate() - 1);
+      if (store.daily.last !== localDate()) {
+        store.daily.streak = (store.daily.last === localDate(y) && !G.st.answerViewed) ? store.daily.streak + 1 : (G.st.answerViewed ? 0 : 1);
+        store.daily.best = Math.max(store.daily.best || 0, store.daily.streak);
+        store.daily.last = localDate(); store.daily.st = G.st; store.daily.stars = m.stars; store.daily.id = G.id;
+      }
+    }
+    save();
+  }
+
+  // ---------- 공유 줄 (M3 6장 형식 + R1~R7 검사) ----------
+  var SHARE_ARGS = ['lang', 'mode', 'round', 'campaign', 'splits', 'K', 'u', 'stars', 'attempt', 'hints', 'answerSeen', 'streak', 'tries'];
+  function shareLine(o) {
+    Object.keys(o).forEach(function (k) { if (SHARE_ARGS.indexOf(k) < 0) throw new Error('R1: ' + k); });   // R1 입력 화이트리스트
+    var F = SHARE_FMT[o.lang], lines = [];
+    if (o.mode === 'chain') {
+      lines.push(F.chain + ' #' + o.round + ' ' + starText(o.stars));
+      lines.push(o.tries.map(function (ok) { return ok ? '●' : '○'; }).join(''));
+      lines.push(fill(F.chainTail, { t: o.tries.length, d: o.streak }));
+    } else {
+      var res = o.answerSeen ? F.ans : (o.attempt > 1 ? fill(F.try, { t: o.attempt }) : starText(o.stars));
+      if (o.hints && !o.answerSeen) res += ' ' + fill(F.clue, { h: o.hints });
+      var name = COPY['app.name'][o.lang === 'en' ? 1 : 0];
+      lines.push(name + (o.mode === 'daily' ? ' #' + o.round : ' ' + fill(F.camp, { i: o.campaign })) + ' ' + res);
+      o.splits.forEach(function (k) { lines.push('◆'.repeat(Math.min(k - 1, o.K)) + '◇'.repeat(Math.max(0, o.K - k + 1))); });
+      lines.push(o.answerSeen ? fill(F.tailAns, { d: o.streak }) : fill(F.tail, { u: o.u, d: o.streak }));
+    }
+    var s = lines.join('\n');
+    return o.lang === 'en' ? enFix(s) : s;
+  }
+  function shareText() {
+    var lang = L() ? 'en' : 'ko';
+    if (G.kind === 'chain') {
+      var ch = G.chain, tries = []; for (var i = 0; i < ch.used; i++) tries.push(ch.won && i === ch.used - 1);
+      return shareLine({ lang: lang, mode: 'chain', round: roundOf(), stars: ch.used === 1 ? 3 : (ch.used === 2 ? 2 : 1), tries: tries, streak: store.chain.streak });
+    }
+    return shareLine({ lang: lang, mode: G.mode === 'daily' ? 'daily' : 'campaign', round: roundOf(), campaign: CAMPAIGN.indexOf(G.id) + 1,
+      splits: ui.judg.slice(-1), K: G.board.K,   // 3팀 회신 전 기본 = 1행 격자
+      u: G.st.u, stars: E.starsOf(G.board, G.st) || 0, attempt: G.st.attempt,
+      hints: G.st.hintUsed ? 1 : 0, answerSeen: G.st.answerViewed, streak: store.daily.streak });
+  }
+  // R2~R7 검사: 위반 규칙 번호 목록 반환 (빈 목록 = 통과)
+  var COLOR_WORDS = ['빨강', '파랑', '노랑', '초록', '보라', '주황', 'red', 'blue', 'yellow', 'green', 'purple', 'orange'];
+  var SHAPE_WORDS = ['마름모', '물결', '막대', '반원', '점 네 개', '꺾쇠', 'diamond', 'wave', 'half-circle', 'four dots', 'chevron', 'yellow bar'];
+  function shareCheck(txt, K) {
+    var bad2 = [], lines = txt.split('\n');
+    if (!/^[0-9A-Za-z가-힣#★☆◆◇●○·\- \n]*$/.test(txt)) bad2.push('R2');
+    var low = txt.toLowerCase();
+    if (COLOR_WORDS.concat(SHAPE_WORDS).some(function (w) { return low.indexOf(w) >= 0; }) || /\d+\s*행|\d+\s*열|\(\s*\d+\s*,\s*\d+\s*\)|\brow \d/i.test(txt) || /\b[A-F][1-6]\b/.test(txt)) bad2.push('R3');
+    var grid = lines.filter(function (l) { return /^[◆◇]+$/.test(l); });
+    if (/\d\s*\/\s*6|wordle|dle\b/i.test(txt) || grid.length > 4 || (K && grid.some(function (l) { return l.length !== K; }))) bad2.push('R5');
+    if (lines.some(function (l) { return l.length > 28; })) bad2.push('R6');
+    if (/[:\/@]|www\./i.test(txt)) bad2.push('R7');
+    return bad2;
+  }
+  // fw = 처음으로 정답에 이를 수 없게 된 방울 순번 (1부터). 정답 유일 판 가정: 앞 i개 + 남은 색을 정답 순서로 놓아 목표판이 되면 이를 수 있음
+  function fwOf(b, drops) {
+    var ans = E.answerOf(b);
+    for (var i = 1; i <= drops.length; i++) {
+      var pre = drops.slice(0, i), used = {}; pre.forEach(function (d) { used[d.color] = true; });
+      var full = pre.concat(ans.filter(function (a) { return !used[a.color]; }));
+      if (!E.sameGrid(E.paint(b.n, full), b.target)) return i;
+    }
+    return drops.length + 1;
+  }
+  // R4 자동 시험 (검수 2회차 fw 기준 재정의): 같은 판·다른 오답 낙하 열 → fw·u·별이 같으면 같은 줄 / ◆ 수 = fw − 1 / ◆ 방울만 두고 이어 놓으면 목표판 도달
+  function r4Test(nPairs, id) {
+    var lv = LV[id || 'b2'], b = E.boardOf(lv), ans = E.answerOf(b), pairs = 0, same = 0, diffDrops = 0, seed = 20261208;
+    function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
+    var byK = {}, checked = 0, badCount = 0, badPath = 0, dAfterFw = 0;
+    for (var tries = 0; tries < nPairs * 40 && pairs < nPairs; tries++) {
+      var order = ans.slice().sort(function () { return rnd() - 0.5; }), drops = [], ok = true;
+      order.forEach(function (d) { var r = d.r, c = d.c; if (rnd() < 0.3) { r = Math.floor(rnd() * b.n); c = Math.floor(rnd() * b.n); } if (drops.some(function (x) { return x.r === r && x.c === c; })) ok = false; drops.push({ color: d.color, r: r, c: c }); });
+      if (!ok) continue;
+      var fb = E.feedback(b, { drops: drops }); if (!fb) continue;
+      var fw = fwOf(b, drops);
+      var line = shareLine({ lang: 'ko', mode: 'daily', round: 8, splits: [fw], K: b.K, u: 0, stars: 0, attempt: 1, hints: 0, answerSeen: true, streak: 0 });
+      var gl = line.split('\n')[1] || '', dia = (gl.match(/◆/g) || []).length; checked++;
+      if (dia !== fw - 1) badCount++;
+      var keep = drops.slice(0, dia), used = {}; keep.forEach(function (d) { used[d.color] = true; });
+      if (!E.sameGrid(E.paint(b.n, keep.concat(ans.filter(function (a) { return !used[a.color]; }))), b.target)) badPath++;
+      if (fw < fb.index) dAfterFw++;
+      var key = String(fw), sig = JSON.stringify(drops);
+      if (byK[key] && byK[key].sig !== sig) { pairs++; if (byK[key].line === line) same++; diffDrops++; }
+      else if (!byK[key]) byK[key] = { sig: sig, line: line };
+    }
+    return { board: id || 'b2', basis: 'fw', mismatches: checked, pairs: pairs, sameLine: same, differentDrops: diffDrops, diamondNotFwMinus1: badCount, diamondPathBroken: badPath, dLaterThanFw: dAfterFw,
+      pass: pairs > 0 && same === pairs && badCount === 0 && badPath === 0 };
+  }
+  window.__shareCheck = shareCheck;
+  function copyText(txt) {
+    function done(ok) {
+      if (ok) { toast(t('share.copied')); later(function () { if (ui.block === 'L15') closeBlock(); }, 2000); }
+      else openError('err.share.clipboard', txt);
+    }
+    function fallback() {
+      var ta = document.createElement('textarea'); ta.value = txt; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } ta.remove(); return ok;
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+        var settled = false, guard = setTimeout(function () { if (!settled) { settled = true; done(fallback()); } }, 1200);   // 권한 대기로 멈춘 경우 대체 경로
+        navigator.clipboard.writeText(txt).then(function () { if (!settled) { settled = true; clearTimeout(guard); done(true); } },
+          function () { if (!settled) { settled = true; clearTimeout(guard); done(fallback()); } });
+        return;
+      }
+    } catch (e) { /* 대체 경로 */ }
+    done(fallback());
+  }
+
+  // ---------- 다음 판·재도전 (광고 요청 허용 지점: M2 6.2) ----------
+  function requestBreak(then) {
+    if (armChain) { then({ shown: false, blocked: 'arm=chain' }); return; }   // [D-44] ?arm=chain 세션 = 광고 요청 0 (전 지점)
+    // 순서: gameplayStop → commercialBreak → (다음 판 첫 입력 때) gameplayStart. 빈도·쿨다운 = 모의 SDK 판단
+    SDK.gameplayStop();
+    SDK.commercialBreak(function () {
+      ui.adActive = true; if (audio && audio.suspend) audio.suspend().catch(function () {});
+      clearTimers(); openAdCover(true);
+    }).then(function (r) {
+      if (ui.adActive) { ui.adActive = false; openAdCover(false); if (audio && audio.resume && store.settings.sound) audio.resume().catch(function () {}); }
+      then(r);
+    });
+  }
+  function goNext() {
+    if (G.kind === 'chain') { if (!G.chain.won || G.idx >= 2) return; openChain(G.idx + 1); return; }   // [M1] 연쇄 판 사이 광고 요청 0, 3판 뒤 덧칠 진입 0
+    if (ui.sheet !== 'L13') return;
+    nextBoard(true);
+  }
+  function nextBoard(withBreak) {
+    var target;
+    if (G.mode === 'daily') target = function () { openBoard('campaign', CAMPAIGN[store.campIdx] || CAMPAIGN[0]); };
+    else { var i = CAMPAIGN.indexOf(G.id); target = function () { openBoard('campaign', CAMPAIGN[(i + 1) % CAMPAIGN.length]); }; }
+    if (G.mode === 'campaign') store.campIdx = (CAMPAIGN.indexOf(G.id) + 1) % CAMPAIGN.length;
+    store.cur = null; save();   // 결과·cur+1 저장 = 광고 전 (M2 6.3)
+    if (withBreak) requestBreak(function (r) { target(); if (r.shown) toast(t('ad.after')); });
+    else target();
+  }
+  function doRetry() {
+    if (G.kind === 'chain') { if (!G.chain.lost) return; openChain(G.idx); return; }   // [M1] 연쇄 재도전 광고 요청 0
+    if (ui.sheet !== 'L12') return;
+    requestBreak(function (r) {
+      var res = E.retry(G.board, G.st); if (!res.ok) return;
+      G.st = res.state; ui.judg = []; ui.sheet = null; ui.playing = null; ui.answerShown = null; ui.clear = null; ui.started = false;
+      ui.sel = E.chipsLeft(G.board, G.st)[0];
+      ui.msg = t('retry.started', { t: G.st.attempt, S: G.st.S });
+      saveCur(); render(); focusCell();
+      if (r.shown) toast(t('ad.kept'));
+    });
+  }
+  function openAdCover(on) {
+    var el = $('L16');
+    if (on) {
+      el.innerHTML = '<div><h2 id="L16-h" style="margin:0 0 6px;font-size:18px">' + esc(t('ad.before')) + '</h2>' +
+        '<div class="adbox"><span class="tag">' + esc(t('ad.label')) + '</span><div>' + esc(t('proto.ad.mock')) + '</div></div>' +
+        '<p style="margin:0;font-size:14px">' + esc(t('ad.kept')) + '</p></div>';
+      el.hidden = false;
+    } else el.hidden = true;
+    renderAct(); renderLayerList();
+  }
+
+  // ---------- 겹침 층 관리 (차단 층 동시 1개, 열기·닫기 = 판 상태 불변, 뒤로 가기 = 닫기) ----------
+  var BLOCK = { L04: 'modal', L05: 'modal', L06: 'modal', L18: 'modal', L03b: 'band', L07: 'band', L08: 'band', L10: 'band', L15: 'band' };
+  var histPushed = false, ignorePop = 0, lastFocus = null;
+  function isModal(id) { return BLOCK[id] === 'modal'; }
+  function teardown(id) {
+    if (id === 'L08') ui.armed = -1;
+    if (id === 'L10') ui.confirm = null;
+    if (isModal(id)) $(id).hidden = true;
+  }
+  function openBlock(id) {
+    if (ui.adActive || ui.block === id) return;
+    var wasModal = ui.block && isModal(ui.block);
+    if (ui.block) teardown(ui.block);
+    ui.block = id;
+    if (!histPushed) { try { history.pushState({ layer: id }, ''); histPushed = true; } catch (e) { /* 무시 */ } }
+    if (isModal(id)) {
+      if (!wasModal) lastFocus = document.activeElement;
+      if (SDK.gp) { SDK.gameplayStop(); ui.gpPaused = true; }
+      buildModal(id); $(id).hidden = false;
+      var f = $(id).querySelector('button, [tabindex="0"]'); if (f) setTimeout(function () { f.focus(); }, 0);
+    }
+    render();
+    if (id === 'L07') { var l7 = $('L07'); setTimeout(function () { l7.focus(); }, 0); }
+    if (id === 'L15') { var c = $('btn-copy'); if (c) setTimeout(function () { c.focus(); }, 0); }
+  }
+  // fromPop = 뒤로 가기로 닫음 / keepHist = 판 이동 때 기록 정리 생략 / quiet = 다시 그리기 생략
+  function closeBlock(fromPop, keepHist, quiet) {
+    var id = ui.block; if (!id) return;
+    teardown(id); ui.block = null;
+    if (histPushed) { histPushed = false; if (!fromPop) { ignorePop++; try { history.back(); } catch (e) { ignorePop--; } } }
+    if (isModal(id)) {
+      if (ui.gpPaused && G.kind && !isTerminalNow()) { SDK.gameplayStart(); }
+      ui.gpPaused = false;
+      if (lastFocus && document.body.contains(lastFocus)) { var lf = lastFocus; setTimeout(function () { lf.focus({ preventScroll: true }); }, 0); }
+      lastFocus = null;
+    }
+    if (!quiet) render();
+    void keepHist;
+  }
+  function isTerminalNow() {
+    if (G.kind === 'paint') return E.isTerminal(G.board, G.st);
+    if (G.kind === 'chain') return G.chain.won || G.chain.lost;
+    return false;
+  }
+  window.addEventListener('popstate', function () {
+    if (ignorePop > 0) { ignorePop--; return; }
+    if (ui.block === 'L06') { histPushed = false; backToMenu(); return; }   // M2: L06 닫힘 → L05
+    if (ui.block) closeBlock(true);
+  });
+  function toggleBig() { if (G.kind !== 'paint') return; if (ui.block === 'L07') closeBlock(); else openBlock('L07'); }
+
+  function buildModal(id) {
+    var p = $(id).querySelector('.panel');
+    if (id === 'L04') p.innerHTML = rulesHtml();
+    else if (id === 'L05') p.innerHTML = menuHtml();
+    else if (id === 'L06') p.innerHTML = settingsHtml();
+  }
+  function closeBtn(id) { return '<button class="btn" data-close="' + id + '" aria-label="' + esc(t('share.close.btn')) + '">✕</button>'; }
+  function rulesHtml() {
+    var K = [['1~6', 'key.chips'], ['← ↑ → ↓', 'key.arrows'], ['Enter / Space', 'key.enter'], ['Z', 'key.z'], ['Esc', 'key.esc'], ['H', 'key.h'], ['T', 'key.t'], ['N', 'key.n'], ['R', 'key.r'], ['C', 'key.c'], ['?', 'key.q'], ['M', 'key.m']];
+    return '<h2 id="L04-h">' + esc(t('board.rules.btn')) + closeBtn('L04') + '</h2><ul><li>' + esc(t('intro.rule.spread')) + '</li><li>' + esc(t('intro.rule.cover')) + '</li><li>' + esc(t('intro.rule.one')) + '</li>' +
+      '<li>' + esc(t('rewind.how')) + '</li><li>' + esc(t('rewind.cost.note')) + '</li></ul>' +
+      '<h3>' + esc(t('stars.title')) + '</h3><p>' + esc(t('stars.3')) + ' · ' + esc(t('stars.2')) + ' · ' + esc(t('stars.1')) + '</p><p class="sub">' + esc(t('stars.time')) + '<br>' + esc(t('stars.first')) + '</p>' +
+      '<h3>× ○ △</h3><p>' + esc(t('board.legend.x')) + '<br>' + esc(t('board.legend.o')) + '<br>' + esc(t('board.legend.d')) + '</p>' +
+      '<h3>' + esc(t('proto.keys.title')) + '</h3><div class="keys">' + K.map(function (k) { return '<kbd>' + k[0] + '</kbd><span>' + esc(t(k[1])) + '</span>'; }).join('') + '</div>' +
+      '<div class="prow"><button class="btn primary" data-close="L04">' + esc(t('share.close.btn')) + '</button></div>';
+  }
+  function menuHtml() {
+    if (armChain) {   // [D-44] ?arm=chain 세션 L05 = 규칙·설정·소리만 (판 고르기·오늘의 판·입문 다시 하기 0), 소리 = 상단 바·설정
+      return '<h2 id="L05-h">' + esc(t('proto.menu.title')) + closeBtn('L05') + '</h2>' +
+        '<div class="prow"><button class="btn" id="m-settings">' + esc(t('settings.btn')) + '</button><button class="btn" id="m-rules">' + esc(t('settings.rules.btn')) + '</button></div>' +
+        '<div class="prow"><button class="btn" data-close="L05">' + esc(t('share.close.btn')) + '</button></div>';
+    }
+    var id = dailyId(), lv = LV[id], done = store.daily.last === localDate();
+    var streak = store.daily.streak ? t('revisit.streak', { d: store.daily.streak }) : (store.daily.best ? t('revisit.streak.new', { best: store.daily.best }) : t('revisit.welcome'));
+    var h = '<h2 id="L05-h">' + esc(t('proto.menu.title')) + closeBtn('L05') + '</h2>' +
+      '<div class="today"><div><b>' + esc(t('board.day.' + tierOf(lv))) + ' ' + esc(t('proto.round', { r: roundOf() })) + '</b><br><span class="sub">' +
+      esc(done ? t('revisit.solved', { stars: starText(store.daily.stars || 0) }) : t('revisit.welcome')) + ' · ' + esc(streak) + '</span></div>' +
+      '<button class="btn primary" id="m-daily">' + esc(t('proto.open.btn')) + '</button></div>' +
+      '<h3>' + esc(t('proto.campaign')) + '</h3><div class="levels">';
+    CAMPAIGN.forEach(function (cid, i) {
+      var r = store.results[cid], l = LV[cid];
+      h += '<button class="btn' + (G.id === cid ? ' cur' : '') + '" data-lv="' + cid + '">' + (i + 1) + '. ' + esc(t('term.' + tierOf(l))) +
+        '<small>' + esc(t('board.size', { N: l.n, K: l.k })) + ' · ' + (r ? (r.stars ? starText(r.stars) : esc(r.label)) : esc(t('proto.notyet'))) + '</small></button>';
+    });
+    return h + '</div><div class="prow"><button class="btn" id="m-settings">' + esc(t('settings.btn')) + '</button></div>' +
+      '<div class="prow"><button class="btn" id="m-rules">' + esc(t('settings.rules.btn')) + '</button><button class="btn" id="m-intro">' + esc(t('settings.intro.btn')) + '</button></div>' +
+      '<div class="prow"><button class="btn" id="m-privacy" style="border-color:transparent;text-decoration:underline">' + esc(t('board.footer.privacy')) + '</button><button class="btn" data-close="L05">' + esc(t('share.close.btn')) + '</button></div>';
+  }
+  function tog(id, on, label, desc) {
+    return '<div class="setrow"><span>' + esc(label) + (desc ? '<small>' + esc(desc) + '</small>' : '') + '</span><button class="btn" id="' + id + '" aria-pressed="' + !!on + '">' + esc(on ? t('sound.on') : t('sound.off')) + '</button></div>';
+  }
+  function settingsHtml() {
+    var s = store.settings;
+    var sym = Object.keys(HEX).map(function (k) { return '<span><i style="background:' + HEX[k] + '">' + glyph(k, '') + '</i>' + esc(t('color.' + k)) + '</span>'; }).join('');
+    var ad = SDK.next;
+    return '<h2 id="L06-h">' + esc(t('settings.title')) + closeBtn('L06') + '</h2>' +
+      tog('s-sound', s.sound, t('settings.sound')) +
+      '<div class="setrow"><span>' + esc(t('proto.sound.test')) + '</span><button class="btn" id="s-scale">' + esc(t('proto.play.btn')) + '</button></div>' +
+      tog('s-motion', s.motion === 'off', t('settings.motion'), t('settings.motion.desc')) +
+      tog('s-big', s.bigTarget, t('settings.bigtarget'), t('proto.bigtarget.desc')) +
+      tog('s-symbig', s.symBig, t('settings.symbols.big')) +
+      tog('s-keys', s.singleKeys, t('settings.keys.single'), t('proto.keys.single.desc')) +
+      '<div class="setrow"><span>' + esc(t('settings.lang')) + '</span><span class="prow" style="margin:0"><button class="btn" id="s-ko" aria-pressed="' + (s.lang !== 'en') + '" lang="ko">' + esc(COPY['settings.lang.ko'][0]) + '</button><button class="btn" id="s-en" aria-pressed="' + (s.lang === 'en') + '" lang="en">English</button></span></div>' +
+      '<h3>' + esc(t('settings.symbols.title')) + '</h3><div class="symlist">' + sym + '</div>' +
+      '<h3>' + esc(t('proto.sim.title')) + '</h3>' + (armChain ? '' : tog('s-variantB', s.variantB, t('proto.variantB'), t('proto.variantB.desc'))) +
+      '<div class="setrow"><span>' + esc(t('proto.sim.ad')) + '</span><button class="btn" id="s-ad">' + esc(t('proto.sim.ad.' + ad)) + '</button></div>' +
+      '<div class="prow"><button class="btn" id="s-offline">' + esc(t('proto.sim.offline')) + '</button><button class="btn" id="s-storage">' + esc(t('proto.sim.storage')) + '</button><button class="btn" id="s-loaderr">' + esc(t('proto.sim.loaderr')) + '</button></div>' +
+      (armChain ? '' : '<div class="prow"><button class="btn" id="s-corrupt">' + esc(t('proto.sim.corrupt')) + '</button><button class="btn" id="s-date">' + esc(t('proto.sim.date')) + '</button></div>' +
+      '<h3>' + esc(t('settings.reset.btn')) + '</h3><p class="sub">' + esc(t('settings.storage.note')) + '</p>' +
+      (ui.resetAsk ? '<p><b>' + esc(t('settings.reset.confirm')) + '</b></p><div class="prow"><button class="btn warn" id="s-reset-yes">' + esc(t('settings.reset.yes')) + '</button><button class="btn" id="s-reset-no">' + esc(t('settings.reset.no')) + '</button></div>'
+        : '<div class="prow"><button class="btn warn" id="s-reset">' + esc(t('settings.reset.btn')) + '</button><button class="btn" id="s-privacy" style="border-color:transparent;text-decoration:underline">' + esc(t('settings.privacy.link')) + '</button></div>')) +   // [D-44] 연쇄 세션 = 덧칠 기록 지우기·손상 모의 0
+      '<div class="prow"><button class="btn primary" data-close="L06">' + esc(t('settings.close.btn')) + '</button></div>';
+  }
+  function openMenu() { openBlock('L05'); }
+  function backToMenu() { var lf = lastFocus; teardown('L06'); ui.block = null; openBlock('L05'); lastFocus = lf; }
+  function openRules() { openBlock('L04'); }
+  function openSettings() { ui.resetAsk = false; openBlock('L06'); }
+  function openError(key, copyTxt) {
+    var p = $('L18').querySelector('.panel');
+    p.innerHTML = '<h2 id="L18-h">' + esc(t('proto.err.title')) + '</h2><p>' + esc(t(key)) + '</p>' +
+      (copyTxt ? '<textarea class="copybox" readonly aria-label="' + esc(t('proto.copybox.label')) + '">' + esc(copyTxt) + '</textarea>' : '') +
+      '<div class="prow"><button class="btn primary" data-close="L18">' + esc(t('share.close.btn')) + '</button></div>';
+    if (ui.block === 'L18') return;
+    var keep = BLOCK.L18; BLOCK.L18 = 'modal';
+    if (ui.block) { teardown(ui.block); ui.block = null; }
+    ui.block = 'L18'; if (!histPushed) { try { history.pushState({ layer: 'L18' }, ''); histPushed = true; } catch (e) {} }
+    lastFocus = document.activeElement; $('L18').hidden = false; render();
+    var b = $('L18').querySelector('[data-close]'); setTimeout(function () { b.focus(); }, 0); void keep;
+  }
+  document.addEventListener('click', function (e) {
+    var c = e.target.closest('[data-close]'); if (c) { if (ui.block === c.getAttribute('data-close')) closeBlock(); return; }
+    var ov = e.target.classList && e.target.classList.contains('ov') ? e.target : null;
+    if (ov && ui.block === ov.id) { closeBlock(); return; }   // 바깥 탭 = 닫기
+    var b = e.target.closest('#L05 button, #L06 button'); if (!b) return;
+    var s = store.settings, id = b.id;
+    if (armChain && (id === 'm-daily' || b.dataset.lv || id === 'm-intro' || /^s-(reset|corrupt|variantB)/.test(id))) return;   // [D-44] 이중 차단
+    if (id === 'm-daily') { closeBlock(false, true, true); openBoard('daily', dailyId()); }
+    else if (b.dataset.lv) { closeBlock(false, true, true); openBoard('campaign', b.dataset.lv); }
+    else if (id === 'm-settings') openSettings();
+    // [폐기→M1] 메뉴 연쇄 번짐 진입 (m-chain) 삭제. 진입 = ?arm=chain 만
+    else if (id === 'm-rules') openRules();
+    else if (id === 'm-intro') { closeBlock(false, true, true); openIntro(0); }
+    else if (id === 'm-privacy' || id === 's-privacy') toast(t('proto.privacy.toast'));
+    else if (id.indexOf('s-') === 0) {
+      if (id === 's-sound') s.sound = !s.sound;
+      else if (id === 's-scale') { var o = s.sound; s.sound = true; playTones({ tones: [523.25, 587.33, 659.26, 783.99, 880], stepMs: 220, toneMs: 180, key: 3 }); s.sound = o; return; }
+      else if (id === 's-motion') s.motion = s.motion === 'off' ? 'auto' : 'off';
+      else if (id === 's-big') s.bigTarget = !s.bigTarget;
+      else if (id === 's-symbig') s.symBig = !s.symBig;
+      else if (id === 's-keys') s.singleKeys = !s.singleKeys;
+      else if (id === 's-variantB') s.variantB = !s.variantB;
+      else if (id === 's-ko' || id === 's-en') { s.lang = id === 's-en' ? 'en' : 'ko'; toast(t('proto.lang.toast')); }
+      else if (id === 's-ad') { var seq = ['auto', 'show', 'fail', 'none']; SDK.next = seq[(seq.indexOf(SDK.next) + 1) % 4]; }
+      else if (id === 's-offline') { closeBlock(); showBanner('offline.banner'); return; }
+      else if (id === 's-storage') { closeBlock(); storageOff = true; showBanner('err.storage.off'); return; }
+      else if (id === 's-loaderr') { closeBlock(); showLoadError(); return; }
+      else if (id === 's-corrupt') { try { localStorage.setItem(KEY, '{"v":2,"results":'); } catch (e2) {} location.reload(); return; }
+      else if (id === 's-date') { closeBlock(); dayOffset++; openError('err.date.changed'); return; }
+      else if (id === 's-reset') ui.resetAsk = true;
+      else if (id === 's-reset-no') ui.resetAsk = false;
+      else if (id === 's-reset-yes') { closeBlock(false, true, true); try { localStorage.removeItem(KEY); } catch (e3) {} var lang = s.lang; store = defaults(); store.settings.lang = lang; save(); openIntro(0); toast(t('settings.reset.done')); return; }
+      save(); buildModal('L06'); render();
+      var again = $(id); if (again) again.focus();
+    }
+  });
+
+  // ---------- 띠·알림 ----------
+  var toastT = null;
+  function toast(txt) { var el = $('toast'); el.textContent = txt; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { el.hidden = true; }, 2200); }
+  function showBanner(key) {
+    var el = $('L17'); el.innerHTML = '<span>' + esc(t(key)) + '</span><button class="btn" id="L17-close">' + esc(t('share.close.btn')) + '</button>';
+    el.hidden = false; renderLayerList();
+  }
+  $('L17').addEventListener('click', function (e) { if (e.target.closest('#L17-close')) { $('L17').hidden = true; renderLayerList(); } });
+  window.addEventListener('offline', function () { showBanner('offline.banner'); });
+  window.addEventListener('online', function () { $('L17').hidden = true; toast(t('offline.back')); renderLayerList(); });
+
+  // ---------- 상단 바 ----------
+  $('btn-menu').addEventListener('click', function () { openMenu(); });
+  $('btn-title').addEventListener('click', function () { openMenu(); });
+  $('btn-rules').addEventListener('click', function () { openRules(); });
+  $('btn-sound').addEventListener('click', function () { toggleSound(); });
+  function toggleSound() { store.settings.sound = !store.settings.sound; save(); toast(store.settings.sound ? t('sound.toast.on') : t('sound.toast.off')); if (store.settings.sound) ac(); render(); }
+
+  // ---------- 키보드 (M2 5.2 표) ----------
+  function resumeMain() {
+    if (!store.introDone) openIntro(store.introIdx || 0);
+    else if (store.cur && store.cur.id && LV[store.cur.id]) openBoard(store.cur.mode === 'daily' ? 'daily' : 'campaign', store.cur.id);
+    else if (store.daily.last !== localDate()) openBoard('daily', dailyId());   // 복귀 우선순위: 하던 판 → 오늘의 판 → 캠페인
+    else openBoard('campaign', CAMPAIGN[store.campIdx] || CAMPAIGN[0]);
+  }
+  function handleEsc() {
+    if (ui.block === 'L06') { backToMenu(); return; }   // M2: L06 → L05
+    if (ui.block) { closeBlock(); return; }
+    if (ui.playing) { stopPlaying(); return; }
+    if (G.kind === 'chain' && G.chain.armed >= 0) { G.chain.armed = -1; render(); return; }
+    openMenu();   // 열린 층 없음 = 메뉴 (일시 정지)
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (ui.adActive) { e.preventDefault(); return; }
+    if (e.key === 'Escape') { e.preventDefault(); handleEsc(); return; }
+    var top = ui.block;
+    if (e.key === 'Tab' && top && isModal(top)) {   // 모달 안 초점 가둠
+      var f = Array.prototype.filter.call($(top).querySelectorAll('button, textarea, [tabindex="0"]'), function (x) { return x.offsetParent !== null; });
+      if (!f.length) return;
+      var i = f.indexOf(document.activeElement);
+      if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+      return;
+    }
+    if (top && isModal(top)) return;
+    var tag = (e.target.tagName || '').toLowerCase(); if (tag === 'input' || tag === 'textarea') return;
+    if (!store.settings.singleKeys) return;   // WCAG 2.1.4: 한 글자 단축키 끄기
+    var k = e.key.length === 1 ? e.key.toLowerCase() : e.key, used = true;
+    if (k === 'm') toggleSound();
+    else if (k === '?') openRules();
+    else if (k === 't') toggleBig();
+    else if (k === 'z') rewindLast();
+    else if (k === 'h') doHint();
+    else if (k === 'n') { if (ui.sheet === 'L13' || (ui.sheet === 'L20' && G.chain.won)) goNext(); }
+    else if (k === 'r') { if (ui.sheet === 'L12' || (ui.sheet === 'L20' && G.chain.lost)) doRetry(); }
+    else if (k === 'c') { if (ui.sheet === 'L13' && !armChain) { openBlock('L15'); copyText(shareText()); } }
+    else if (/^[1-6]$/.test(k) && G.kind === 'paint') { var c = G.order[+k - 1]; if (c) tapChip(c); }
+    else used = false;
+    if (used) e.preventDefault();
+  });
+
+  // ---------- 시작 ----------
+  function showLoadError() {
+    var el = $('L01'); el.hidden = false; $('L01-text').hidden = true;
+    var er = $('L01-err'); er.hidden = false;
+    er.innerHTML = '<p><b>' + esc(t('proto.err.load.title')) + '</b></p><p>' + esc(t('err.load.fail')) + '</p><button class="btn primary" id="L01-retry">' + esc(t('load.retry.btn')) + '</button>';
+    $('L01-retry').addEventListener('click', function () { el.hidden = true; er.hidden = true; $('L01-text').hidden = false; renderLayerList(); focusCell(); });
+    $('L01-retry').focus(); renderLayerList();
+  }
+  function boot() {
+    $('L01-text').textContent = t('load.progress');
+    if (armChain) openChain(0);   // [M1] 덧칠 입문·판 거치지 않고 연쇄 번짐 1판으로
+    else if (store.introDone && !fresh) {
+      if (store.cur && store.cur.mode === 'daily' && store.cur.date && store.cur.date !== localDate()) { store.cur.date = localDate(); save(); resumeMain(); openError('err.date.changed'); }   // [M5·D-22] 진행 판 유지, 안내 1회
+      else resumeMain();
+    } else openIntro(!fresh && store.introIdx ? store.introIdx : 0);
+    $('L01').hidden = true;
+    M.boardVisibleMs = now();
+    if (simLoadErr) showLoadError();
+    if (corrupt) openError('err.storage.corrupt');
+    if (navigator.onLine === false) showBanner('offline.banner');
+    renderLayerList();
+  }
+  // 시험용 조작 창구 (자동 검증 스크립트 전용, 화면 기능 아님)
+  window.__proto = {
+    state: function () { return { mode: G.mode, id: G.id, kind: G.kind, st: G.st, peel: G.peel && { rest: G.peel.rest, busy: G.peel.busy, done: G.peel.done }, chain: G.chain && { used: G.chain.used, won: G.chain.won, lost: G.chain.lost, busy: G.chain.busy }, ui: { armed: ui.armed, block: ui.block, sheet: ui.sheet, clear: !!ui.clear, playing: !!ui.playing, judg: ui.judg, adActive: ui.adActive, introSolved: ui.introSolved } }; },
+    snapshot: function () { return JSON.stringify(G.st); },
+    layers: function () { renderLayerList(); return document.body.getAttribute('data-open-layers'); },
+    answer: function () { return G.lv ? G.lv.answer : (G.mode === 'intro' ? INTRO[G.idx].drops : null); },
+    tapCell: function (i) { var c = $('mine').querySelector('[data-i="' + i + '"]'); if (c) c.click(); },
+    peelTop: function () { var pz = G.peel; if (!pz || pz.done || !pz.rest.length) return -1; var d = pz.rest[pz.rest.length - 1]; return d[1] * pz.n + d[2]; },
+    openBoard: openBoard, openIntro: openIntro, openChain: openChain, finishIntro: finishIntro, store: function () { return store; },
+    shareText: shareText, shareLine: shareLine, shareCheck: shareCheck, r4Test: r4Test, fwOf: function (id, drops) { return fwOf(E.boardOf(LV[id]), drops); }, failInfo: failInfo, sdk: SDK, missing: missing,
+    phase: function () { return G.st && G.board && G.kind === 'paint' ? E.phase(G.board, G.st) : null; }, order: function () { return (G.order || []).slice(); },
+    t: t, setLang: function (l) { store.settings.lang = l; save(); render(); }
+  };
+  boot();
+})();
+/* APP:END */
+</script>
+</body>
+</html>

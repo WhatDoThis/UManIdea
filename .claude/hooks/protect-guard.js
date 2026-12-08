@@ -1,0 +1,45 @@
+// 보안 통제 훅 (PreToolUse: Write|Edit|NotebookEdit|Bash|PowerShell) — 하네스 표준 7번 "최소 권한"
+// 차단 1: 보호 경로 쓰기 (InkGrid 폴더, ~/.cursor, 원본 패키지 docs/02_originals 의 README 외 파일)
+// 차단 2: 되돌릴 수 없는 명령 (강제 푸시, 루트·홈 재귀 삭제, 내려받아 바로 실행)
+// 차단 3: 하네스 핵심 파일(.claude/hooks, settings.json, teams.json)을 메인과 인사팀 하네스 담당(hr-harness-engineer) 외 에이전트가 수정
+// 기록: .claude/hooks/logs/protect-guard.log (시각·사유만)
+const fs = require('fs'), path = require('path');
+let raw = '';
+process.stdin.on('data', d => raw += d);
+process.stdin.on('end', () => {
+  let j; try { j = JSON.parse(raw); } catch { process.exit(0); }
+  const i = j.tool_input || {};
+  const norm = s => String(s || '').replace(/\\/g, '/').toLowerCase();
+  let why = '';
+  const who = j.agent_type || '';
+  const mayEditHarness = !who || who === 'hr-harness-engineer';   // 메인 또는 인사팀 하네스 담당만
+  const HARNESS = /\.claude[\\/](hooks([\\/]|["'\s]|$)|settings(\.local)?\.json|teams\.json)/i;
+  // Bash 와 PowerShell 공통 쓰기 동사
+  const W = '(?:>|>>|\\btee\\b|\\bcp\\b|\\bmv\\b|\\brm\\b|\\brmdir\\b|\\bsed\\s+-i|\\bdel\\b|Set-Content|Add-Content|Out-File|Remove-Item|Move-Item|Copy-Item|New-Item|Rename-Item|Clear-Content)';
+  const writes = target => new RegExp(W + '[^|;&]*' + target, 'i');
+  if (j.tool_name === 'Bash' || j.tool_name === 'PowerShell') {
+    const c = String(i.command || '');
+    if (/git\s+push\b[^|;&]*(--force\b|--force-with-lease\b|\s-f\b)/.test(c)) why = '강제 푸시 금지';
+    else if (/\brm\s+-[a-z]*r[a-z]*f?[a-z]*\s+(-[a-z]+\s+)*["']?(\/|~|\$HOME|[a-zA-Z]:[\\/]?)["']?(\s|$)/.test(c)) why = '루트·홈 재귀 삭제 금지';
+    else if (/(Remove-Item|\brm\b|\bdel\b)\s+[^|;&]*-Recurse[^|;&]*\s+["']?([a-zA-Z]:[\\/]?|~|\$HOME|\$env:USERPROFILE)["']?(\s|$)/i.test(c)) why = '루트·홈 재귀 삭제 금지';
+    else if (/\b(curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)\b[^|]*\|\s*(sudo\s+)?((ba|z|k)?sh|iex|Invoke-Expression)\b/i.test(c)) why = '내려받아 바로 실행 금지';
+    else if (writes('([\\\\/]project[\\\\/]inkgrid|\\.cursor)').test(c)) why = '보호 경로(InkGrid, .cursor) 변경 금지';
+    else if (writes('docs[\\\\/]02_originals([\\\\/](?!README\\.md)|["\'\\s]|$)').test(c)) why = '원본 패키지 파일은 수정 금지 (사용자 제공 원본)';
+    else if (!mayEditHarness && writes('').test(c) && HARNESS.test(c)) why = '하네스 핵심 파일은 메인과 인사팀 하네스 담당만 수정';
+  } else {
+    const f = norm(i.file_path || i.notebook_path);
+    if (/\/project\/inkgrid(\/|$)/.test(f)) why = 'InkGrid 폴더는 읽기 전용';
+    else if (/\/\.cursor(\/|$)/.test(f)) why = '~/.cursor 수정 금지';
+    else if (/\/docs\/02_originals\//.test(f) && !/\/readme\.md$/.test(f)) why = '원본 패키지 파일은 수정 금지 (사용자 제공 원본)';
+    else if (!mayEditHarness && HARNESS.test(i.file_path || '')) why = '하네스 핵심 파일은 메인과 인사팀 하네스 담당만 수정';
+  }
+  if (!why) process.exit(0);
+  try {
+    const p = path.join(__dirname, 'logs', 'protect-guard.log');
+    fs.mkdirSync(path.dirname(p), { recursive: true });
+    fs.appendFileSync(p, `${new Date().toISOString()}\tblock\t${j.tool_name}\t${why}\n`);
+  } catch {}
+  process.stdout.write(JSON.stringify({ hookSpecificOutput: {
+    hookEventName: 'PreToolUse', permissionDecision: 'deny',
+    permissionDecisionReason: `[protect-guard] ${why}. CLAUDE.md 1장 6) 과 4장 참고. 꼭 필요하면 메인이 사용자 승인을 받음` } }));
+});

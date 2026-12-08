@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>배치 실측 도구 (UI/UX 5부서, 검수 1회차 Q5)</title>
+<!--
+  용도: single-screen-flow.html (검수 2회차 기준 해시 = results-2026-12-08-r2.txt 머리줄) 을 같은 출처 iframe 으로 열고
+        상태를 스크립트로 만든 뒤 getBoundingClientRect 값을 JSON 으로 남김
+  주소: cap.html?w=360&h=640&s=L10   (s = intro, intro-peel1, paint, L08, L10, L11, L12, L13)
+        cap.html?w=360&h=640&src=layout-check.html%3Fn%3D6%26rule%3Dv2  (배치 골격 원배율 캡처)
+        &ui=1 = 측정값 표 표시 (기본 = iframe 만, 원배율 캡처용)
+  출력: window.__result (JSON 문자열), document.title 끝에 " DONE"
+  외부 요청 0 (같은 폴더 상위 파일만 읽음)
+-->
+<style>
+  html, body { margin: 0; padding: 0; background: #fff; overflow: hidden; }
+  iframe { border: 0; display: block; }
+  pre { font: 12px/1.4 monospace; margin: 4px; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<iframe id="f"></iframe>
+<pre id="out" hidden></pre>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var W = +(q.get('w') || 360), H = +(q.get('h') || 640), S = q.get('s') || 'paint', SHOW = q.get('ui') === '1';
+  var f = document.getElementById('f');
+  f.width = W; f.height = H;
+  var SRC = q.get('src');   // 예: layout-check.html?n=6&rule=v2 (같은 폴더 파일만, 상태 조작 없음)
+  f.src = SRC && /^layout-check\.html/.test(SRC) ? SRC : '../single-screen-flow.html?fresh=1';
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  function measure(win, tag) {
+    var d = win.document;
+    function r(id) {
+      var e = d.getElementById(id);
+      if (!e || e.hidden) return null;
+      var b = e.getBoundingClientRect();
+      if (!b.height) return null;
+      return [Math.round(b.top * 10) / 10, Math.round(b.bottom * 10) / 10];
+    }
+    var tc = d.querySelector('#target > *'), mc = Array.prototype.slice.call(d.querySelectorAll('#mine > *'));
+    var rowH = mc.map(function (c) { return Math.round(c.getBoundingClientRect().height * 10) / 10; })
+      .filter(function (v, i, a) { return a.indexOf(v) === i; });
+    var act = r('act'), chips = r('chips'), band = r('band');
+    var cover = function (a, b) { return a && b ? Math.max(0, Math.min(a[1], b[1]) - Math.max(a[0], b[0])) : 0; };
+    return {
+      tag: tag, vw: win.innerWidth, vh: win.innerHeight, doc: d.documentElement.scrollHeight,
+      actPos: win.getComputedStyle(d.getElementById('act')).position,
+      target: r('target'), targetCell: tc ? Math.round(tc.getBoundingClientRect().width * 10) / 10 : null,
+      mine: r('mine'), mineCellW: mc[0] ? Math.round(mc[0].getBoundingClientRect().width * 10) / 10 : null, mineRowH: rowH,
+      chips: chips, band: band, sheet: r('sheet'), act: act,
+      actOverChips: cover(act, chips), actOverBand: cover(act, band),
+      clippedBelow: Math.max(0, d.documentElement.scrollHeight - win.innerHeight),
+      layers: win.__proto.layers()
+    };
+  }
+
+  async function drive(win) {
+    var P = win.__proto, d = win.document;
+    function idx(a) { return (a[1] - 1) * 6 + (a[2] - 1); }
+    async function put(a) { var c = d.querySelector('#chips .chip[data-c="' + a[0] + '"]'); if (c) c.click(); await wait(80); P.tapCell(idx(a)); await wait(120); }
+    if (S === 'intro') { await wait(300); return; }
+    if (S === 'intro-peel1') { P.tapCell(P.peelTop()); await wait(1500); return; }
+    P.openBoard('campaign', 'b1', { noBig: true }); await wait(200);
+    var A = P.answer();
+    if (S === 'paint') return;
+    if (S === 'L08') { await put(A[0]); await put(A[1]); d.querySelector('#chips .chip[data-c="' + A[0][0] + '"]').click(); await wait(300); return; }
+    if (S === 'L10' || S === 'L12') {
+      await put(A[0]); d.getElementById('btn-giveup').click(); await wait(300);
+      if (S === 'L12') {
+        var b = Array.prototype.filter.call(d.querySelectorAll('#act button'), function (x) { return /포기/.test(x.textContent) && !/계속/.test(x.textContent); })[0];
+        if (b) b.click(); await wait(1200);
+      }
+      return;
+    }
+    if (S === 'L11') { for (var i = A.length - 1; i >= 0; i--) await put(A[i]); await wait(1200); return; }
+    if (S === 'L13') { for (var j = 0; j < A.length; j++) await put(A[j]); await wait(4000); return; }
+  }
+
+  f.addEventListener('load', async function () {
+    var win = f.contentWindow;
+    await wait(400);
+    if (SRC) { window.__result = JSON.stringify(win.measure ? win.measure() : {}); document.title += ' DONE'; return; }
+    try { await drive(win); } catch (e) { window.__err = String(e); }
+    var m = measure(win, S + ' @' + W + 'x' + H);
+    if (window.__err) m.err = window.__err;
+    window.__result = JSON.stringify(m);
+    if (SHOW) { var o = document.getElementById('out'); o.hidden = false; o.textContent = JSON.stringify(m, null, 1); document.body.style.overflow = 'auto'; }
+    document.title += ' DONE';
+  });
+})();
+</script>
+</body>
+</html>

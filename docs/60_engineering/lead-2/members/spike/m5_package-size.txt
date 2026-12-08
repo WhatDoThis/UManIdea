@@ -1,0 +1,8 @@
+# m5 package-size | node v24.11.1
+prototypes/overpaint-order.html: 원본 73269 B | gzip-9 22136 B | brotli-11 18996 B
+prototypes/engine/overpaint-engine.js: 원본 30310 B | gzip-9 9249 B | brotli-11 8061 B
+prototypes/engine/symbols.js: 원본 2445 B | gzip-9 1359 B | brotli-11 1148 B
+boards/daily_2027.json: 원본 110036 B | gzip-9 17382 B | brotli-11 13817 B
+boards/campaign_v1.json: 원본 17241 B | gzip-9 3219 B | brotli-11 2522 B
+합계(단순 연결, 엔진 제외): 원본 233301 B | gzip-9 52176 B | brotli-11 35137 B
++Phaser 290KB 추정 합계: 341.0 KB | +PixiJS 130KB 추정 합계: 181.0 KB | Poki 권장 초기 5MB = 5120 KB 대비

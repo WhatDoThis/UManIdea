@@ -1,0 +1,22 @@
+# 검수 3회차 정정 (2026-12-08): 라벨 C1~C9 → SC1~SC9
+node v24.11.1
+PASS SC1 chain 팩 6판 통과 | 오류 0
+PASS SC2 overpaint 팩 3판(aha 포함) 통과 | 오류 0
+PASS SC3 chain 팩 mode=overpaint 로 바꿈 → 불합격 | 오류 119 첫 오류 = #: required blank
+PASS SC4 overpaint 팩 mode=chain 으로 바꿈 → 불합격 | 오류 31 첫 오류 = #/kind: const "chain"
+PASS SC5 chain tap 범위 밖 [6,0] → 불합격 | 오류 1 첫 오류 = #/boards/0/tap/0: maximum
+PASS SC6 chain tap 누락 → 불합격 | 오류 1 첫 오류 = #/boards/0: required tap
+PASS SC7 chain goal 문자열(구 형식) → 불합격 | 오류 1 첫 오류 = #/boards/0/goal_key: pattern
+PASS SC8 overpaint aha_cells 누락 → 불합격 | 오류 1 첫 오류 = #/boards/0: required aha_cells
+PASS SC9 chain 알 4번째 원소 → 불합격 | 오류 1 첫 오류 = #/boards/0/blobs/0/3: false 스키마
+구조 비교: 구 방식(최상위 board + if/then 추가) chain 팩 오류 114 건 → 항상 불합격 재현 (첫 오류 = #/boards/0: required k)
+의미 B01: 알 2, 정답 칸 2, tap [2,3], 연쇄 파동 1, tap=빈칸 true, 전부 터짐 true
+의미 B02: 알 3, 정답 칸 6, tap [1,3], 연쇄 파동 2, tap=빈칸 true, 전부 터짐 true
+의미 B03: 알 4, 정답 칸 3, tap [2,0], 연쇄 파동 4, tap=빈칸 true, 전부 터짐 true
+의미 B04: 알 4, 정답 칸 1, tap [2,4], 연쇄 파동 3, tap=빈칸 true, 전부 터짐 true
+의미 B05: 알 4, 정답 칸 1, tap [3,1], 연쇄 파동 3, tap=빈칸 true, 전부 터짐 true
+의미 B06: 알 6, 정답 칸 1, tap [3,4], 연쇄 파동 5, tap=빈칸 true, 전부 터짐 true
+aha D2027-01-01: P [2] 순서
+aha D2027-01-02: Y [8,13] 순서
+aha D2027-01-03: Y [16] 순서
+결과: 시험 9 / 실패 0

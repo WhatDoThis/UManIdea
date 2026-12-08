@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<!--
+  목적: 덧칠 순서+ 클리어 순간 연출 시안 (메인 결정 D5 '클리어 화면 보상 부족' 대응), 오버프린트 판화 방향 v2
+  변형 수: 3 (A 판 맞춤 + 판 물결 1회 = 추천 / B 종이 위 잉크 도장 + 별 인쇄 / C 현행 동결본 재현 = 대조)
+  고정 예시 판: 동결본 b2 (6×6, 방울 6, 열쇠 방울 = 2번째 빨강) — 판·답·기호 경로 = 동결본 열람값 사본 (동결본 수정 없음)
+  사용 토큰 (m2 안B 확정본 m2_design-tokens.md 12장): --paper --surface --fg --fg-soft --on-ink --focus --plate --blank --plate-line
+             --ink-r~--ink-o --sym --hl-key-outer --hl-key-inner --op-alpha --op-blend --op-shift-x --op-shift-y --clear-first --clear-step --clear-tone
+  오버프린트 3요소: ① 반투명 잉크(--op-alpha .72 multiply) ② 판 어긋남(2px/-1px) = 별 도장·완성 문구·맞춤표·B 도장 (판 밖 전용)
+                   ③ 종이결 = Canvas 절차 생성 1회 렌더 (시드 712, 리소 입자 B·O 2판 + 섬유, 이미지 파일 0)
+  규칙: 혼합 없음, 나중 잉크가 덮음 → 칸 = 윗색 불투명. 판(먹판) 안 반투명·혼합 모드 0 (번짐 고리도 불투명)
+  소리: Web Audio 합성 (삼각파), 외부 음원 0. 사용자 탭 뒤에만 시작 (자동재생 정책)
+  작성: 2026-12-08 v2 (v1 임시 종이 #e8eae4·빈칸 #d9dcd4 폐기), 디자인 부서 팀장 1 소속 m4 / 외부 요청 0, 시스템 글꼴만
+-->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>판 완성 순간 시안 v2 (m4)</title>
+<style>
+  :root {
+    /* 색: m2 안B 확정본 (m2_design-tokens.md 12장 CSS 그대로) */
+    --paper: #f4efe4; --surface: #fffdf8; --fg: #1d1b18; --fg-soft: #5e574b; --on-ink: #fbf7ee; --focus: #1f64d8;
+    --plate: #1d1b18; --blank: #2b2824; --plate-line: #8f877a; --line: #cfc6b2;
+    --ink-r: #ff3d6e; --ink-b: #4a86ff; --ink-y: #fff04a; --ink-g: #2fd6b0; --ink-p: #e9a6ff; --ink-o: #ff8f1f; --sym: #1d1b18;
+    /* 열쇠 강조: 이중 고리 채택 (먹판 대비 16.90 > 노랑 #ffd54a 12.17, 노랑은 Y 칸과 1.20 로 구분 불가) */
+    --hl-key-outer: #fffdf8; --hl-key-inner: #1d1b18;
+    /* 오버프린트 장식 (판 밖 전용, 칸 안 0) */
+    --op-alpha: .72; --op-blend: multiply; --op-shift-x: 2px; --op-shift-y: -1px;
+    /* 시간: 동결본 823행 CLEAR_STEP_MS 220 · CLEAR_TONE_MS 180, 1069~1071행 첫 단계 120ms, 63행 spread .22s */
+    --dur-spread: 220ms; --clear-first: 120ms; --clear-step: 220ms; --clear-tone: 180ms;
+    --ease-ink: cubic-bezier(.3, 1.35, .5, 1);
+    --btn-next-h: 52px; --btn-next-gap: 12px;
+    --font: system-ui, -apple-system, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { position: relative; background: var(--paper); color: var(--fg); font: 16px/1.6 var(--font); }
+  /* 종이결 캔버스: 판 밖 화면 바탕, 1회 렌더 (가로 = 100% 로 늘림 → 가로 스크롤 없음) */
+  #grain { position: absolute; left: 0; top: 0; width: 100%; z-index: 0; pointer-events: none; display: block; }
+  #app { position: relative; z-index: 1; max-width: 760px; margin: 0 auto;
+    padding: 10px 12px calc(var(--btn-next-h) + var(--btn-next-gap) * 3 + env(safe-area-inset-bottom, 0px)); }
+  h1 { font-size: 19px; line-height: 1.5; margin: 0; font-weight: 800; }
+  .lede { margin: 0 0 8px; font-size: 14px; color: var(--fg-soft); }
+  button, select { font: inherit; color: var(--fg); }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  /* 대안 전환 */
+  .alts { display: flex; gap: 6px; margin: 0 0 8px; }
+  .alts button { flex: 1 1 0; min-height: 44px; padding: 4px 6px; border: 2px solid var(--fg); border-radius: 8px; background: var(--surface);
+    font-size: 14px; font-weight: 700; line-height: 1.25; cursor: pointer; }
+  .alts button[aria-pressed="true"] { background: var(--fg); color: var(--on-ink); }
+  .alts small { display: block; font-weight: 400; font-size: 12px; }
+  /* 재생 줄: 판 위에 둠 → 360px 고정 '다음 판' 버튼과 겹치지 않음 */
+  .playbar { display: flex; gap: 8px; margin: 0 0 4px; }
+  .playbar button { flex: 1 1 0; min-height: 44px; padding: 6px 12px; border: 2px solid var(--fg); border-radius: 10px; background: var(--surface); font-weight: 700; cursor: pointer; }
+  .playbar button.primary { background: var(--fg); color: var(--on-ink); }
+  .playbar button[hidden] { display: none; }
+
+  .layout { display: grid; gap: 12px; }
+  @media (min-width: 760px) { .layout { grid-template-columns: 336px 1fr; align-items: start; } }
+
+  /* 판 (먹판): 칸 = 불투명 단색, 판 안 반투명·혼합 모드 0 */
+  .press { position: relative; width: min(100%, 336px); padding: 18px; margin: 0 auto; }
+  .plate { --n: 6; position: relative; display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 3px; padding: 5px;
+    background: var(--plate); border-radius: 10px; }
+  .cell { position: relative; aspect-ratio: 1; min-width: 0; border-radius: 3px; background: var(--blank);
+    display: flex; align-items: center; justify-content: center; }
+  .plate .cell:not(.inked)::after { content: ""; width: 4px; height: 4px; border-radius: 50%; background: var(--plate-line); }   /* 빈칸 중앙 점 = m2 --plate-line */
+  .cell svg.sym { width: 52%; height: 52%; }
+  .cell.inked { background: var(--c); }
+  /* 번짐 고리: 같은 색 불투명 고리가 퍼지고 끝에 사라짐 (투명도 보간 없음, visibility 단계 전환) */
+  .cell .ghost { position: absolute; inset: -3px; border-radius: 5px; pointer-events: none; visibility: hidden; border: 3px solid var(--c); }
+  .alt-A .cell.fresh { animation: landA var(--dur-spread) ease-out both; }
+  .alt-A .cell.fresh .ghost { animation: ringA var(--dur-spread) ease-out both; }
+  @keyframes landA { from { transform: scale(.7); } to { transform: none; } }
+  @keyframes ringA { from { visibility: visible; transform: translate(4px, -3px); } 99% { visibility: visible; transform: none; } to { visibility: hidden; transform: none; } }
+  .alt-B .cell.fresh { animation: stampB var(--dur-spread) cubic-bezier(.2, .9, .3, 1) both; }
+  .alt-B .cell.fresh .ghost { inset: -5px; border-radius: 6px; animation: ringB var(--dur-spread) ease-out both; }
+  @keyframes stampB { 0% { transform: scale(1.18); } 100% { transform: none; } }
+  @keyframes ringB { from { visibility: visible; transform: scale(.85); } 99% { visibility: visible; transform: scale(1.08); } to { visibility: hidden; } }
+  .alt-C .cell.fresh { animation: spreadC .22s ease-out both; }      /* 동결본 63~64행 (투명도 .4→1 포함, 대조용 재현) */
+  @keyframes spreadC { from { transform: scale(.55); opacity: .4; } to { transform: none; opacity: 1; } }
+  /* A: 판 물결 1회 (대각선 지연) */
+  .alt-A .cell.ripple { animation: ripple 220ms ease-in-out both; animation-delay: var(--rd); }
+  @keyframes ripple { 0%, 100% { transform: none; } 50% { transform: scale(.9); } }
+
+  /* 방울 표식 (판 = 떨어진 자리, 순번) */
+  .marker { position: absolute; width: 60%; height: 60%; border-radius: 50%; background: var(--surface); z-index: 1;
+    box-shadow: 0 0 0 3px var(--m), 0 0 0 5px var(--plate); display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: clamp(12px, 3.6vw, 17px); line-height: 1; color: var(--fg); }
+  /* 열쇠 표식: --hl-key-inner(먹) → --hl-key-outer(백) 이중 고리 */
+  .marker.key { z-index: 2; box-shadow: 0 0 0 3px var(--m), 0 0 0 5px var(--hl-key-inner), 0 0 0 9px var(--hl-key-outer), 0 0 0 11px var(--hl-key-inner);
+    animation: keypop .5s ease-out both; }                          /* 동결본 147~148행: 튀어나옴 .5s */
+  @keyframes keypop { from { transform: scale(1.6); } to { transform: none; } }
+  /* A: 정합 맞춤 — 어긋난 둘째 판(백 고리)이 제자리로 들어와 바깥 고리와 겹침 (불투명) */
+  .alt-A .marker.key::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; border: 4px solid var(--hl-key-outer);
+    box-shadow: 0 0 0 2px var(--hl-key-inner); animation: snap 320ms var(--ease-ink) both; }
+  @keyframes snap { from { transform: translate(7px, -5px); visibility: visible; } 99% { transform: none; visibility: visible; } to { transform: none; visibility: hidden; } }
+
+  /* 맞춤표 (판 밖 장식, 반투명 잉크 2판): A 에서 어긋났다가 열쇠 방울 차례에 맞춰짐 */
+  .reg { position: absolute; width: 16px; height: 16px; pointer-events: none; }
+  .reg.tl { left: 0; top: 0; } .reg.tr { right: 0; top: 0; } .reg.bl { left: 0; bottom: 0; } .reg.br { right: 0; bottom: 0; }
+  .reg svg { position: absolute; inset: 0; overflow: visible; }
+  .reg .r1 { stroke: var(--ink-r); opacity: var(--op-alpha); } .reg .r2 { stroke: var(--ink-b); opacity: var(--op-alpha); mix-blend-mode: var(--op-blend); }
+  .reg .r2 { transition: transform 320ms var(--ease-ink), stroke 320ms; }
+  .alt-A .press.off .reg .r2 { transform: translate(3px, -2px); }
+  .alt-A .press.on .reg .r1, .alt-A .press.on .reg .r2 { stroke: var(--fg); }
+  .alt-B .reg, .alt-C .reg { display: none; }
+
+  /* 결과 카드 */
+  .result { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; background: var(--surface);
+    border: 2px solid var(--fg); border-radius: 12px; padding: 10px; }
+  .target { --n: 6; display: grid; grid-template-columns: repeat(6, 18px); gap: 2px; padding: 3px; background: var(--plate); border-radius: 6px; }
+  .target .cell { border-radius: 2px; }
+  .target .cell.keycell { box-shadow: inset 0 0 0 2px var(--hl-key-inner), inset 0 0 0 4px var(--hl-key-outer); }   /* 동결본 149행 위치, 색 = 이중 고리 */
+  .tlabel { font-size: 13px; margin: 2px 0 0; color: var(--fg-soft); }
+  .head { position: relative; isolation: isolate; font-size: 19px; font-weight: 800; line-height: 1.4; margin: 0; }
+  .sub { font-size: 14px; margin: 2px 0 0; }
+
+  /* 오버프린트 2판: 완성 문구·별 도장 (판 밖 전용) — 먹판 글자 위에 빨강 판이 2px/-1px 어긋나 곱하기 */
+  .op-on .head[data-op]::after { content: attr(data-op); position: absolute; left: 0; top: 0; right: 0; color: var(--ink-r);
+    opacity: var(--op-alpha); mix-blend-mode: var(--op-blend); transform: translate(var(--op-shift-x), var(--op-shift-y)); pointer-events: none; }
+  .op-on .head.reg-in[data-op]::after { animation: opIn 320ms var(--ease-ink) both; }
+  @keyframes opIn { from { transform: translate(8px, -5px); } to { transform: translate(var(--op-shift-x), var(--op-shift-y)); } }
+
+  .stars { display: inline-flex; gap: 3px; margin-left: 4px; vertical-align: -3px; isolation: isolate; }
+  .star { position: relative; display: inline-block; width: 22px; height: 22px; visibility: hidden; }
+  .star svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .star .p2 { display: none; }
+  .star.on { visibility: visible; }
+  .op-on .star.on.full .p2 { display: block; opacity: var(--op-alpha); mix-blend-mode: var(--op-blend); transform: translate(var(--op-shift-x), var(--op-shift-y)); }
+  .op-on .star.on.got .k { animation: starIn 160ms var(--ease-ink) both; }
+  .op-on .star.on.got .p2 { animation: plateIn 160ms var(--ease-ink) both; }
+  @keyframes starIn { from { transform: scale(1.7) rotate(-20deg); } to { transform: none; } }
+  @keyframes plateIn { from { transform: translate(7px, -5px) scale(1.4); } to { transform: translate(var(--op-shift-x), var(--op-shift-y)); } }
+  .alt-B .star.on.got .k { animation-name: starStamp; }
+  @keyframes starStamp { from { transform: scale(1.5); filter: blur(1px); } to { transform: none; filter: none; } }
+
+  /* B: 여백 도장 = 결과 카드 안 (v1 판 모서리 가림 해소) */
+  .seal { display: none; width: 64px; height: 64px; margin: 6px 0 0; isolation: isolate; }
+  .alt-B .seal.on { display: block; animation: sealIn 260ms cubic-bezier(.2, .9, .3, 1) both; }
+  .seal .p2 { opacity: var(--op-alpha); mix-blend-mode: var(--op-blend); transform: translate(var(--op-shift-x), var(--op-shift-y)); }
+  @keyframes sealIn { from { transform: scale(1.5) rotate(-18deg); visibility: visible; } to { transform: rotate(-8deg); } }
+  .alt-B .seal.on.rest { transform: rotate(-8deg); }
+  .edition { display: none; margin: 6px 0 0; padding-top: 4px; border-top: 1px dashed var(--line); font-size: 13px; color: var(--fg-soft); }
+  .alt-B .edition { display: block; }
+  .pending .result .msg { color: var(--fg-soft); }
+
+  /* 검토 도구 */
+  .tools { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 10px 0 0; align-items: center; }
+  .tools label { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; min-height: 44px; }
+  .tools select { min-height: 36px; border: 2px solid var(--fg); border-radius: 8px; background: var(--surface); }
+  .note { font-size: 13px; color: var(--fg-soft); margin: 6px 0 0; }
+  details { margin: 10px 0 0; font-size: 13px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; }
+  details table { border-collapse: collapse; width: 100%; }
+  details td, details th { border-bottom: 1px solid var(--line); padding: 2px 4px; text-align: right; }
+  details td:first-child, details th:first-child { text-align: left; }
+
+  #btn-next { display: block; width: 100%; margin: 10px 0 0; min-height: var(--btn-next-h); border: 2px solid var(--fg); border-radius: 10px;
+    background: var(--fg); color: var(--on-ink); font-weight: 800; font-size: 17px; cursor: pointer; }
+  @media (max-width: 759px) {
+    #btn-next { position: fixed; left: 12px; right: 12px; bottom: calc(var(--btn-next-gap) + env(safe-area-inset-bottom, 0px)); width: auto; margin: 0; z-index: 30;
+      box-shadow: 0 0 0 3px var(--paper); }
+  }
+  #toast { position: fixed; left: 50%; top: 10px; transform: translateX(-50%); background: var(--fg); color: var(--on-ink); padding: 6px 12px;
+    border-radius: 8px; font-size: 14px; z-index: 40; }
+  #toast[hidden] { display: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cell.fresh, .cell.fresh .ghost, .cell.ripple, .marker.key, .marker.key::after, .seal.on, .star .k, .star .p2, .head[data-op]::after { animation: none !important; }
+    .reg .r2 { transition: none; }
+  }
+  .rm .cell.fresh, .rm .cell.fresh .ghost, .rm .cell.ripple, .rm .marker.key, .rm .marker.key::after, .rm .seal.on, .rm .star .k, .rm .star .p2, .rm .head[data-op]::after { animation: none !important; }
+  .rm .reg .r2 { transition: none; }
+</style>
+</head>
+<body>
+<canvas id="grain" aria-hidden="true"></canvas>
+<div id="app" class="alt-A pending">
+  <h1 class="txt">판 완성 순간 시안</h1>
+  <p class="lede txt">예시 판 6×6 · 방울 6 · 열쇠 = 2번째 빨강</p>
+
+  <div class="alts" role="group" aria-label="연출 대안">
+    <button type="button" data-alt="A" aria-pressed="true">A 판 맞춤<small>추천 · 물결 1회</small></button>
+    <button type="button" data-alt="B" aria-pressed="false">B 잉크 도장<small>별 인쇄</small></button>
+    <button type="button" data-alt="C" aria-pressed="false">C 현행<small>동결본 재현</small></button>
+  </div>
+  <div class="playbar">
+    <button type="button" class="primary" id="btn-go" hidden>다시 재생</button>
+    <button type="button" id="btn-sound" aria-pressed="true">소리 켬</button>
+  </div>
+
+  <div class="layout">
+    <div class="press off" id="press">
+      <div class="plate" id="plate" aria-label="내 판"></div>
+      <div class="reg tl"></div><div class="reg tr"></div><div class="reg bl"></div><div class="reg br"></div>
+    </div>
+
+    <div>
+      <div class="result" aria-live="polite">
+        <div>
+          <div class="target" id="target" aria-label="목표판"></div>
+          <p class="tlabel">목표판</p>
+        </div>
+        <div class="msg">
+          <p class="head" id="head">마지막 방울을 놓으면 완성</p>
+          <p class="sub" id="starline">별 <span class="stars" id="stars" aria-label=""></span></p>
+          <p class="sub" id="rewline"></p>
+          <p class="sub" id="keyline"></p>
+          <svg class="seal" id="seal" viewBox="0 0 64 64" aria-hidden="true"></svg>
+          <p class="edition" id="edition"></p>
+        </div>
+      </div>
+      <button type="button" id="btn-next">마지막 방울 놓기</button>
+
+      <div class="tools">
+        <label class="txt">되감기 <select id="sel-u" aria-label="이번 시도 되감기 횟수"><option value="0">0번</option><option value="1">1번</option><option value="2">2번 이상</option></select></label>
+        <label class="txt"><input type="checkbox" id="chk-rm"> 움직임 줄이기 흉내</label>
+        <label class="txt"><input type="checkbox" id="chk-noaudio"> 소리 장치 없음 흉내</label>
+      </div>
+      <p class="note txt" id="note">소리는 버튼을 누른 뒤에만 남. 연출은 판을 처음 완성할 때 1회만, 새로고침 뒤에는 결과만 표시</p>
+
+      <details>
+        <summary>측정 기록 (소리 ↔ 화면 시각, 종이결)</summary>
+        <div id="measure">아직 재생 전</div>
+        <p id="grainInfo">종이결: -</p>
+      </details>
+    </div>
+  </div>
+</div>
+<div id="toast" hidden></div>
+<script>
+(function () {
+  'use strict';
+  function $(id) { return document.getElementById(id); }
+  function css(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+
+  // ---------- 고정 판: 동결본 b2 (865~867행 열람값 사본) ----------
+  var N = 6;
+  var TARGET = ['. . G . . .', 'O G G G . .', 'O R G B B .', 'O Y Y B . .', '. . P P P .', '. . . P . .'];
+  var DROPS = [['O', 3, 1], ['R', 3, 3], ['Y', 4, 3], ['P', 5, 4], ['B', 3, 4], ['G', 2, 3]].map(function (a) { return { c: a[0], r: a[1] - 1, k: a[2] - 1 }; });
+  var KEY = 2, KEY_COLOR = 'R';   // 열쇠 방울 = 2번째 빨강 [01 3.5 브라우저 기록, 동결본 ahaOf]
+  var NAME = { R: '빨강', B: '파랑', Y: '노랑', G: '초록', P: '보라', O: '주황' };
+  var HEX = {};   // 안B 6색 = :root --ink-* 에서 읽음 (단일 원본)
+  'RBYGPO'.split('').forEach(function (c) { HEX[c] = css('--ink-' + c.toLowerCase()); });
+  var SYMC = css('--sym');   // 기호색 = 먹 단일 (m2 8장: inkOn 분기 제거)
+  // 기호 경로 = 동결본 933~940행 SYMBOLS 사본
+  var SYM = {
+    R: { d: 'M12 3L21 12L12 21L3 12Z', f: 1 },
+    B: { d: 'M3 9c3-4 6-4 9 0s6 4 9 0M3 17c3-4 6-4 9 0s6 4 9 0', s: 3 },
+    Y: { d: 'M9 3h6v18h-6Z', f: 1 },
+    G: { d: 'M3 7h18a9 9 0 0 1-18 0Z', f: 1 },
+    P: { d: 'M3.8 7a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0ZM13.8 7a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0ZM3.8 17a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0ZM13.8 17a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0Z', f: 1 },
+    O: { d: 'M4 6h14v14', s: 4 }
+  };
+  function glyph(c) {
+    var m = SYM[c];
+    var paint = m.f ? 'fill="' + SYMC + '"' : 'fill="none" stroke="' + SYMC + '" stroke-width="' + m.s + '" stroke-linecap="round" stroke-linejoin="round"';
+    return '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="' + m.d + '" ' + paint + '/></svg>';
+  }
+  function cross(r, k) { return [[r, k], [r - 1, k], [r + 1, k], [r, k - 1], [r, k + 1]].filter(function (p) { return p[0] >= 0 && p[0] < N && p[1] >= 0 && p[1] < N; }); }
+  function paint(drops) { var g = []; for (var i = 0; i < N * N; i++) g.push(null); drops.forEach(function (d) { cross(d.r, d.k).forEach(function (p) { g[p[0] * N + p[1]] = d.c; }); }); return g; }
+  var TGRID = [].concat.apply([], TARGET.map(function (row) { return row.split(' ').map(function (x) { return x === '.' ? null : x; }); }));
+
+  // ---------- 종이결: 절차 생성 1회 렌더 (paper-ink-bg A 리소 입자형 경량판, 시드 712) ----------
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function makeNoise(rnd) {
+    var perm = new Uint8Array(512), val = new Float32Array(256), i, j, t;
+    for (i = 0; i < 256; i++) { perm[i] = i; val[i] = rnd(); }
+    for (i = 255; i > 0; i--) { j = Math.floor(rnd() * (i + 1)); t = perm[i]; perm[i] = perm[j]; perm[j] = t; }
+    for (i = 0; i < 256; i++) perm[i + 256] = perm[i];
+    function n2(x, y) {
+      var xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+      var u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+      xi &= 255; yi &= 255;
+      var a = val[perm[perm[xi] + yi]], b = val[perm[perm[xi + 1] + yi]];
+      var c = val[perm[perm[xi] + yi + 1]], d = val[perm[perm[xi + 1] + yi + 1]];
+      return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+    }
+    return function fbm(x, y, oct) {
+      var s = 0, amp = 0.5, f = 1, norm = 0;
+      for (var k = 0; k < oct; k++) { s += amp * n2(x * f, y * f); norm += amp; amp *= 0.5; f *= 2.03; }
+      return s / norm;
+    };
+  }
+  function hexRgb(h) { h = h.replace('#', ''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; }
+  function lin(c) { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+  function lumRgb(r, g, b) { return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b); }
+  function ratio(a, b) { return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); }
+  function smooth(e0, e1, x) { var t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); }
+  // 경량 파라미터: 해상도 1/2 (입자 = 2 CSS px), 판 2개 B·O, 어긋남 3px, 글자 상자 보호
+  var GRAIN = { seed: 712, scale: 0.5, plates: ['b', 'o'], grain: 0.55, density: 0.32, misreg: 3, field: 240, pad: 8, fall: 20 };
+  function renderGrain() {
+    var t0 = performance.now(), cv = $('grain');
+    var cssW = document.documentElement.clientWidth, cssH = Math.max(document.documentElement.scrollHeight, window.innerHeight);
+    var s = GRAIN.scale, W = Math.max(1, Math.round(cssW * s)), H = Math.max(1, Math.round(cssH * s));
+    cv.width = W; cv.height = H; cv.style.height = cssH + 'px';
+    var ctx = cv.getContext('2d', { willReadFrequently: true });
+    var rnd = mulberry32(GRAIN.seed >>> 0), fbm = makeNoise(rnd);
+    var paper = hexRgb(css('--paper')), ink1 = hexRgb(css('--ink-' + GRAIN.plates[0])), ink2 = hexRgb(css('--ink-' + GRAIN.plates[1]));
+    var g = GRAIN.grain, dens = GRAIN.density, sc = GRAIN.field * s, mis = GRAIN.misreg * s;
+    // 보호 영역: 종이 위에 바로 놓인 글자 (.txt), 문서 좌표 × s
+    var sy = window.scrollY, sx = window.scrollX;
+    var rects = Array.prototype.map.call(document.querySelectorAll('.txt'), function (e) {
+      var r = e.getBoundingClientRect(); return [(r.left + sx) * s, (r.top + sy) * s, (r.right + sx) * s, (r.bottom + sy) * s];
+    });
+    var pad = GRAIN.pad * s, fall = GRAIN.fall * s;
+    function safe(x, y) {
+      var m = 1;
+      for (var q = 0; q < rects.length; q++) {
+        var r = rects[q], dx = Math.max(r[0] - pad - x, 0, x - r[2] - pad), dy = Math.max(r[1] - pad - y, 0, y - r[3] - pad);
+        var v = smooth(0, fall, Math.sqrt(dx * dx + dy * dy)); if (v < m) m = v; if (m === 0) return 0;
+      }
+      return m;
+    }
+    var ox1 = rnd() * 100, oy1 = rnd() * 100, ox2 = rnd() * 100, oy2 = rnd() * 100;
+    // 판 1 = 오른쪽 위 / 판 2 = 왼쪽 아래 (화면 폭 기준, 문서 높이 무관하게 위·아래 끝에 몰림)
+    function field(which, x, y) {
+      var nx = x / W, ny = Math.min(1, y / (window.innerHeight * s)), by = Math.min(1, (H - y) / (window.innerHeight * s)), sweep;
+      if (which === 1) sweep = smooth(0.35, 1.0, nx * 0.7 + (1 - ny) * 0.6);
+      else sweep = smooth(0.35, 1.0, (1 - nx) * 0.6 + (1 - by) * 0.7);
+      var n = which === 1 ? fbm(x / sc + ox1, y / sc + oy1, 3) : fbm(x / sc + ox2, y / sc + oy2, 3);
+      return smooth(0.45, 0.65, n * 0.55 + sweep * 0.6);
+    }
+    var img = ctx.createImageData(W, H), d = img.data, mott = 1 / (160 * s), tooth = 1 / (3.2 * s);
+    var a1 = 0.78 * dens + 0.12, a2 = 0.72 * dens + 0.12, dots = 0;
+    for (var y = 0; y < H; y++) {
+      for (var x = 0; x < W; x++) {
+        var i = (y * W + x) * 4;
+        var m = fbm(x * mott, y * mott, 2) - 0.5, fib = fbm(x * tooth * 0.18, y * tooth, 2) - 0.5, tt = rnd() - 0.5;
+        var v = 1 + g * (m * 0.07 + fib * 0.05 + tt * 0.035);
+        var r = paper[0] * v, gg = paper[1] * v, b = paper[2] * v;
+        var sm = safe(x, y);
+        if (sm > 0) {
+          var f1 = field(1, x, y) * sm, f2 = field(2, x - mis, y - mis * 0.6) * sm;
+          if (f1 > 0 && rnd() < f1 * (0.55 + 0.45 * dens)) { r *= 1 - a1 + a1 * ink1[0] / 255; gg *= 1 - a1 + a1 * ink1[1] / 255; b *= 1 - a1 + a1 * ink1[2] / 255; dots++; }
+          if (f2 > 0 && rnd() < f2 * (0.55 + 0.45 * dens)) { r *= 1 - a2 + a2 * ink2[0] / 255; gg *= 1 - a2 + a2 * ink2[1] / 255; b *= 1 - a2 + a2 * ink2[2] / 255; dots++; }
+        }
+        d[i] = r; d[i + 1] = gg; d[i + 2] = b; d[i + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    var nFib = Math.min(900, Math.round(W * H / 2600 * g));
+    ctx.lineCap = 'round';
+    for (var k = 0; k < nFib; k++) {
+      var fx = rnd() * W, fy = rnd() * H, len = (6 + rnd() * 22) * s, a = (rnd() - 0.5) * 0.7;
+      if (safe(fx, fy) < 1) continue;
+      ctx.strokeStyle = rnd() < 0.5 ? 'rgba(120,104,80,' + (0.05 + 0.08 * g) + ')' : 'rgba(255,255,255,' + (0.12 + 0.2 * g) + ')';
+      ctx.lineWidth = (0.5 + rnd() * 0.7) * s * 2;
+      ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx + Math.cos(a) * len, fy + Math.sin(a) * len); ctx.stroke();
+    }
+    var ms = performance.now() - t0;
+    // 보호 글자 상자 안 최저 휘도 → 본문(--fg)·보조(--fg-soft) 대비
+    var minL = 1;
+    rects.forEach(function (r) {
+      var x0 = Math.max(0, Math.floor(r[0])), y0 = Math.max(0, Math.floor(r[1])), w = Math.min(W, Math.ceil(r[2])) - x0, h = Math.min(H, Math.ceil(r[3])) - y0;
+      if (w <= 0 || h <= 0) return;
+      var px = ctx.getImageData(x0, y0, w, h).data;
+      for (var q = 0; q < px.length; q += 4) { var L = lumRgb(px[q], px[q + 1], px[q + 2]); if (L < minL) minL = L; }
+    });
+    var info = { seed: GRAIN.seed, ms: Math.round(ms * 10) / 10, W: W, H: H, cssW: cssW, cssH: cssH, dots: dots, fibers: nFib,
+      fgContrast: Math.round(ratio(minL, lumRgb.apply(null, hexRgb(css('--fg')))) * 100) / 100,
+      softContrast: Math.round(ratio(minL, lumRgb.apply(null, hexRgb(css('--fg-soft')))) * 100) / 100 };
+    window.__grain = info;
+    $('grainInfo').textContent = '종이결: 시드 ' + info.seed + ' · ' + W + '×' + H + ' (1/2 해상도) · ' + info.ms + 'ms · 입자 ' + dots +
+      ' · 글자 상자 최저 대비 본문 ' + info.fgContrast + ':1 / 보조 ' + info.softContrast + ':1';
+  }
+
+  // ---------- 화면 요소 ----------
+  var app = $('app'), plate = $('plate'), press = $('press');
+  var cells = [];
+  (function build() {
+    var h = '';
+    for (var i = 0; i < N * N; i++) h += '<div class="cell" data-i="' + i + '"><span class="ghost"></span><span class="in"></span></div>';
+    plate.innerHTML = h;
+    cells = Array.prototype.slice.call(plate.children);
+    var t = '';
+    TGRID.forEach(function (c, i) { t += '<div class="cell' + (c ? ' inked' : '') + '" data-i="' + i + '"' + (c ? ' style="--c:' + HEX[c] + '"' : '') + ' aria-label="' + (c ? NAME[c] : '빈칸') + '"></div>'; });
+    $('target').innerHTML = t;
+    var reg = '<svg viewBox="0 0 16 16"><g class="r1" fill="none" stroke-width="1.5"><circle cx="8" cy="8" r="4.5"/><path d="M8 0v16M0 8h16"/></g>' +
+      '<g class="r2" fill="none" stroke-width="1.5"><circle cx="8" cy="8" r="4.5"/><path d="M8 0v16M0 8h16"/></g></svg>';
+    Array.prototype.forEach.call(document.querySelectorAll('.reg'), function (e) { e.innerHTML = reg; });
+    // B 도장: 빨강 판(반투명·어긋남) + 먹 판 (글자 = 먹, 대비 확보)
+    function sealPlate(col, cls) {
+      return '<g class="' + cls + '"><circle cx="32" cy="32" r="29" fill="none" stroke="' + col + '" stroke-width="3.5"/>' +
+        '<circle cx="32" cy="32" r="24" fill="none" stroke="' + col + '" stroke-width="1.2"/>' +
+        '<text x="32" y="30" text-anchor="middle" font-size="12.5" font-weight="800" fill="' + col + '" font-family="system-ui, sans-serif">열쇠</text>' +
+        '<text x="32" y="45" text-anchor="middle" font-size="13.5" font-weight="800" fill="' + col + '" font-family="system-ui, sans-serif">' + KEY + '번째</text></g>';
+    }
+    $('seal').innerHTML = sealPlate(css('--fg'), 'k') + sealPlate(HEX[KEY_COLOR], 'p2');
+  })();
+  var STAR_D = 'M12 2.5l2.9 6.2 6.6.7-4.9 4.5 1.4 6.6L12 17.2l-6 3.3 1.4-6.6L2.5 9.4l6.6-.7Z';
+  function starHtml() {
+    return '<span class="star"><svg class="k" viewBox="0 0 24 24" aria-hidden="true"><path d="' + STAR_D + '"/></svg>' +
+      '<svg class="p2" viewBox="0 0 24 24" aria-hidden="true"><path d="' + STAR_D + '" fill="' + HEX.R + '"/></svg></span>';
+  }
+
+  function setCell(i, c, fresh) {
+    var el = cells[i];
+    el.classList.remove('fresh', 'ripple');
+    if (c) { el.classList.add('inked'); el.style.setProperty('--c', HEX[c]); el.querySelector('.in').innerHTML = glyph(c); el.setAttribute('aria-label', NAME[c]); }
+    else { el.classList.remove('inked'); el.style.removeProperty('--c'); el.querySelector('.in').innerHTML = ''; el.setAttribute('aria-label', '빈칸'); }
+    if (fresh) { void el.offsetWidth; el.classList.add('fresh'); }
+  }
+  function addMarker(idx, keyed) {
+    var d = DROPS[idx], el = cells[d.r * N + d.k];
+    if (el.querySelector('.marker')) return;
+    var m = document.createElement('span');
+    m.dataset.k = String(idx);
+    m.className = 'marker' + (keyed ? ' key' : '');
+    m.style.setProperty('--m', HEX[d.c]);
+    m.textContent = String(idx + 1);
+    m.setAttribute('aria-label', (idx + 1) + '번째 방울 ' + NAME[d.c] + (keyed ? ', 열쇠 방울' : ''));
+    el.appendChild(m);
+  }
+  function showBoard(n, freshIdx) {   // 앞 n 방울을 칠한 상태 그리기
+    var g = paint(DROPS.slice(0, n));
+    var fr = {};
+    if (freshIdx !== undefined) cross(DROPS[freshIdx].r, DROPS[freshIdx].k).forEach(function (p) { fr[p[0] * N + p[1]] = 1; });
+    for (var i = 0; i < N * N; i++) setCell(i, g[i], !!fr[i]);
+    Array.prototype.forEach.call(plate.querySelectorAll('.marker'), function (m) { if (+m.dataset.k >= n) m.remove(); });
+    for (var k = 0; k < n; k++) addMarker(k, keyShown && k + 1 === KEY);
+  }
+
+  // ---------- 상태 ----------
+  var alt = 'A', soundOn = true, keyShown = false;
+  var STORE_KEY = 'm4-stage-clear-b2-cleared';
+  function starsOf(u) { return u === 0 ? 3 : (u === 1 ? 2 : 1); }   // 01 3.2 별 표: 되감기 횟수 기준, 시간 기준 금지
+  function uVal() { return parseInt($('sel-u').value, 10); }
+  function reduceMotion() {
+    if ($('chk-rm').checked) return true;
+    try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
+  }
+
+  // ---------- 소리 (Web Audio 합성, 외부 음원 0) ----------
+  var audio = null;
+  function getAudio() {
+    if ($('chk-noaudio').checked) return null;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try { if (!audio) audio = new AC(); if (audio.state === 'suspended' && audio.resume) audio.resume(); return audio; } catch (e) { return null; }
+  }
+  function tone(ac, atSec, f, peak, durMs) {
+    try {
+      var o = ac.createOscillator(), g = ac.createGain(), end = atSec + durMs / 1000;
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(f, atSec);
+      g.gain.setValueAtTime(0.0001, atSec);
+      g.gain.linearRampToValueAtTime(peak, atSec + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, end);
+      o.connect(g); g.connect(ac.destination);
+      o.start(atSec); o.stop(end + 0.02);
+    } catch (e) { /* 소리 실패 = 화면만 */ }
+  }
+  var PENTA = [0, 2, 4, 7, 9];   // 5음 음계 C5 부터 위로 (동결본 824·829~832행 계산식)
+  function pentaHz(i) { var semi = PENTA[i % 5] + 12 * Math.floor(i / 5); return Math.round(523.25 * Math.pow(2, semi / 12) * 100) / 100; }
+
+  // ---------- 타임라인 ----------
+  // 단일 시계: 소리가 켜져 동작하면 AudioContext.currentTime, 아니면 performance.now()
+  var run = null;
+  function plan(altName, rm) {
+    var ev = [], first = 120, step = 220, K = DROPS.length;
+    var lead = altName === 'C' ? -100 : 0;   // C = 동결본: 음 t0 = +20ms, 화면 = +120ms → 소리 100ms 선행
+    if (!rm) {
+      ev.push({ t: 0, kind: 'empty' });
+      for (var i = 0; i < K; i++) ev.push({ t: first + i * step, kind: 'drop', i: i, tone: { t: first + i * step + lead, f: pentaHz(i), peak: i + 1 === KEY ? 0.2 : 0.1, ms: 180 } });
+    } else {
+      ev.push({ t: 0, kind: 'final' });
+      for (var j = 0; j < K; j++) ev.push({ t: first + j * step, kind: 'silent', tone: { t: first + j * step, f: pentaHz(j), peak: j + 1 === KEY ? 0.2 : 0.1, ms: 180 } });
+    }
+    var afterDrops = first + (K - 1) * step + 220;   // 마지막 방울 번짐 끝 = 1440ms
+    var n = starsOf(uVal());
+    if (altName === 'C') {
+      ev.push({ t: rm ? 0 : afterDrops, kind: 'end' });
+    } else {
+      if (altName === 'A' && !rm) ev.push({ t: afterDrops, kind: 'ripple' });
+      for (var s = 0; s < 3; s++) {
+        var st = rm ? 0 : afterDrops + 20 + s * 140;
+        ev.push({ t: st, kind: 'star', s: s, got: s < n, tone: s < n ? { t: rm ? afterDrops + 20 + s * 140 : st, f: pentaHz(K + s), peak: 0.1, ms: 160 } : null });
+      }
+      ev.push({ t: rm ? 0 : afterDrops + 20 + 2 * 140 + 160, kind: 'end' });
+    }
+    if (altName === 'C' || rm) { ev.forEach(function (e) { if (e.kind === 'star') e.t = 0; }); }
+    return ev.sort(function (a, b) { return a.t - b.t; });
+  }
+  function nowMs() { return run && run.ac ? run.ac.currentTime * 1000 : performance.now(); }
+
+  function setHead(t, op, animate) {
+    var h = $('head');
+    h.textContent = t;
+    h.classList.remove('reg-in');
+    if (op) { h.setAttribute('data-op', t); if (animate) { void h.offsetWidth; h.classList.add('reg-in'); } }
+    else h.removeAttribute('data-op');
+  }
+  function resetResult() {
+    $('stars').innerHTML = starHtml() + starHtml() + starHtml();
+    setHead('완성', false);
+    $('starline').style.visibility = 'visible';
+    var n = starsOf(uVal()), u = uVal();
+    $('stars').setAttribute('aria-label', '별 3개 중 ' + n + '개');
+    $('rewline').textContent = '되감기 ' + (u === 2 ? '2번 이상' : u + '번') + ' → 별 ' + n + '개 (0번 = 3 · 1번 = 2 · 2번 이상 = 1)';
+    $('keyline').textContent = '';
+    $('edition').textContent = '';
+    Array.prototype.forEach.call(document.querySelectorAll('#target .cell'), function (c) { c.classList.remove('keycell'); });
+    $('seal').classList.remove('on', 'rest');
+    press.classList.remove('on'); press.classList.add('off');
+    app.classList.toggle('op-on', alt !== 'C');   // 오버프린트 장식 = A·B (C = 동결본 대조, 장식 없음)
+  }
+  function paintStar(s, got, animate) {
+    var el = $('stars').children[s], k = el.querySelector('.k path');
+    k.setAttribute('fill', got ? css('--fg') : 'none');
+    k.setAttribute('stroke', css('--fg'));
+    k.setAttribute('stroke-width', got ? '0' : '1.5');
+    el.classList.add('on');
+    el.classList.toggle('full', got);   // 얻은 별 = 먹 + 빨강 판 어긋남 / 못 얻은 별 = 윤곽만 (형태로 구분)
+    if (got && animate) el.classList.add('got'); else el.classList.remove('got');
+  }
+  function showKey() {
+    keyShown = true;
+    Array.prototype.forEach.call(document.querySelectorAll('#target .cell'), function (c) { if (TGRID[+c.dataset.i] === KEY_COLOR) c.classList.add('keycell'); });
+    $('keyline').textContent = '열쇠 방울: ' + KEY + '번째 ' + NAME[KEY_COLOR] + ' · 순서로 자리가 정해진 방울';
+    var km = plate.querySelector('.marker[data-k="' + (KEY - 1) + '"]');
+    if (km && !km.classList.contains('key')) { km.classList.add('key'); km.setAttribute('aria-label', KEY + '번째 방울 ' + NAME[KEY_COLOR] + ', 열쇠 방울'); }
+    press.classList.remove('off'); press.classList.add('on');
+    if (alt === 'B') $('seal').classList.add('on');
+  }
+  function editionText() { return '판 기재: b2 · 방울 6 · 되감기 ' + uVal() + (uVal() === 2 ? '+' : '') + ' · 별 ' + starsOf(uVal()); }
+  function finalStatic() {
+    keyShown = true;
+    showBoard(DROPS.length);
+    showKey();
+    var n = starsOf(uVal());
+    for (var s = 0; s < 3; s++) paintStar(s, s < n, false);
+    setHead('완성', alt !== 'C', false);
+    if (alt === 'B') { $('edition').textContent = editionText(); $('seal').classList.add('rest'); }
+  }
+
+  function fire(e) {
+    var rm = run.rm;
+    if (e.kind === 'empty') { keyShown = false; showBoard(0); }
+    else if (e.kind === 'final') { finalStatic(); }
+    else if (e.kind === 'drop') {
+      if (e.i + 1 === KEY) keyShown = true;
+      showBoard(e.i + 1, e.i);
+      if (e.i + 1 === KEY || e.i + 1 === DROPS.length) showKey();
+    } else if (e.kind === 'ripple') {
+      cells.forEach(function (el, i) { var r = Math.floor(i / N), k = i % N; el.classList.remove('fresh'); el.style.setProperty('--rd', ((r + k) * 25) + 'ms'); void el.offsetWidth; el.classList.add('ripple'); });
+    } else if (e.kind === 'star') {
+      paintStar(e.s, e.got, !rm);
+      if (e.s === 2) { setHead('완성', true, !rm); if (alt === 'B') $('edition').textContent = editionText(); }   // 마지막 별과 함께 완성 문구 판 맞춤 (끝 1900ms 안)
+    } else if (e.kind === 'end') {
+      if (alt === 'C') { finalStatic(); }
+      finish();
+      return;
+    }
+  }
+  function tick() {
+    if (!run) return;
+    var t = nowMs() - run.start;
+    while (run.idx < run.ev.length && run.ev[run.idx].t <= t) {
+      var e = run.ev[run.idx++];
+      var lag = t - e.t;
+      if (e.kind !== 'silent') run.log.push({ kind: e.kind + (e.i !== undefined ? ' ' + (e.i + 1) : e.s !== undefined ? ' ' + (e.s + 1) : ''), plan: e.t, fired: Math.round(t * 10) / 10, lag: Math.round(lag * 10) / 10, tone: e.tone ? e.tone.t : null });
+      fire(e);
+      if (!run) return;
+    }
+    run.raf = requestAnimationFrame(tick);
+  }
+  function finish() {
+    if (!run) return;
+    var r = run;
+    cancelAnimationFrame(r.raf); clearInterval(r.beat);
+    var end = nowMs() - r.start;
+    run = null;
+    cells.forEach(function (el) { el.classList.remove('fresh', 'ripple'); });   // 끝 프레임 = 번짐 층 제거 (마지막 화면 = 판독 상태)
+    app.classList.remove('pending');
+    renderMeasure(r, end);
+  }
+  function stop() {
+    if (!run) return;
+    cancelAnimationFrame(run.raf); clearInterval(run.beat);
+    run = null;
+  }
+  function start() {
+    stop();
+    $('btn-next').textContent = '다음 판'; $('btn-go').hidden = false; app.classList.remove('pending');
+    var rm = reduceMotion();
+    app.classList.toggle('rm', rm);
+    resetResult();
+    var ac = soundOn ? getAudio() : null;
+    var ev = plan(alt, rm);
+    var useAc = ac && ac.state === 'running' ? ac : null;   // 소리가 실제로 흐를 때만 소리 시계로 화면 구동
+    run = { ev: ev, idx: 0, rm: rm, ac: useAc, log: [], start: 0, raf: 0, beat: 0, alt: alt, sound: !!ac, audioState: ac ? ac.state : (soundOn ? '없음' : '끔') };
+    run.start = nowMs();
+    if (ac) {
+      var base = useAc ? run.start / 1000 : ac.currentTime;
+      ev.forEach(function (e) { if (e.tone) tone(ac, base + Math.max(0, e.tone.t) / 1000, e.tone.f, e.tone.peak, e.tone.ms); });
+    }
+    try { sessionStorage.setItem(STORE_KEY, '1'); } catch (e) { /* 저장 불가 환경 = 무시 */ }
+    tick();
+    if (run) run.beat = setInterval(tick, 50);   // 백그라운드 탭에서 rAF 정지 대비
+  }
+
+  function renderMeasure(r, end) {
+    var lags = r.log.map(function (x) { return x.lag; });
+    var max = Math.max.apply(null, lags), avg = lags.reduce(function (a, b) { return a + b; }, 0) / lags.length;
+    var off = r.log.filter(function (x) { return x.tone !== null && x.kind.indexOf('drop') === 0; }).map(function (x) { return x.tone - x.plan; });
+    var lat = '';
+    if (r.ac) lat = ' · 출력 지연 baseLatency ' + Math.round((r.ac.baseLatency || 0) * 1000) + 'ms / outputLatency ' + Math.round((r.ac.outputLatency || 0) * 1000) + 'ms';
+    var rows = r.log.map(function (x) { return '<tr><td>' + x.kind + '</td><td>' + x.plan + '</td><td>' + x.fired + '</td><td>' + x.lag + '</td><td>' + (x.tone === null ? '-' : Math.max(0, x.tone)) + '</td></tr>'; }).join('');
+    var chk = checkFinal();
+    $('measure').innerHTML = '<p>대안 ' + r.alt + ' · 시계 = ' + (r.ac ? '소리(AudioContext)' : '화면(performance)') + ' · 소리 상태 = ' + r.audioState +
+      (r.rm ? ' · 움직임 줄이기' : '') + lat + '</p><p>총 길이 ' + Math.round(end) + 'ms · 화면 지연 최대 ' + Math.round(max * 10) / 10 + 'ms · 평균 ' + Math.round(avg * 10) / 10 + 'ms · 계획상 음−화면 차 ' + (off.length ? off[0] : '-') + 'ms</p>' +
+      '<table><tr><th>단계</th><th>계획(ms)</th><th>실행(ms)</th><th>지연(ms)</th><th>음 계획(ms)</th></tr>' + rows + '</table>' +
+      '<p>끝 프레임 검사: ' + chk.text + '</p>';
+    window.__m4 = { alt: r.alt, end: Math.round(end), maxLag: max, avgLag: avg, offset: off.length ? off[0] : null, clock: r.ac ? 'audio' : 'perf', audioState: r.audioState, rm: r.rm, check: chk };
+  }
+  // 혼합 없음 검사: 칸 색 = 목표판, 칸 불투명도 1, 판 안 반투명·혼합 모드 층 0
+  function checkFinal() {
+    var match = 0, opaque = 0, layers = 0;
+    cells.forEach(function (el, i) {
+      var want = TGRID[i], has = el.classList.contains('inked') ? el.style.getPropertyValue('--c').trim() : null;
+      if ((want ? HEX[want] : null) === has) match++;
+      if (getComputedStyle(el).opacity === '1') opaque++;
+    });
+    Array.prototype.forEach.call(plate.querySelectorAll('*'), function (e) {
+      var cs = getComputedStyle(e);
+      if (cs.visibility === 'visible' && cs.display !== 'none' && (parseFloat(cs.opacity) < 1 || cs.mixBlendMode !== 'normal')) layers++;
+      var a = getComputedStyle(e, '::after');
+      if (a.content !== 'none' && a.content !== '' && a.visibility === 'visible' && (parseFloat(a.opacity) < 1 || a.mixBlendMode !== 'normal')) layers++;
+    });
+    return { match: match, opaque: opaque, layers: layers, text: '목표판 일치 ' + match + '/36 · 칸 불투명 ' + opaque + '/36 · 판 안 반투명·혼합 층 ' + layers };
+  }
+  window.__m4check = checkFinal;
+
+  // ---------- 조작 ----------
+  Array.prototype.forEach.call(document.querySelectorAll('.alts button'), function (b) {
+    b.addEventListener('click', function () {
+      alt = b.dataset.alt;
+      Array.prototype.forEach.call(document.querySelectorAll('.alts button'), function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      app.classList.remove('alt-A', 'alt-B', 'alt-C'); app.classList.add('alt-' + alt);
+      start();   // 대안 전환 = 사용자 탭 → 그 대안으로 재생
+    });
+  });
+  $('btn-go').addEventListener('click', function () { start(); });
+  $('btn-sound').addEventListener('click', function () {
+    soundOn = !soundOn;
+    this.setAttribute('aria-pressed', String(soundOn));
+    this.textContent = soundOn ? '소리 켬' : '소리 끔';
+    if (!soundOn && audio && audio.suspend) { try { audio.suspend(); } catch (e) { } }
+    if (soundOn && audio && audio.resume) { try { audio.resume(); } catch (e) { } }
+  });
+  $('sel-u').addEventListener('change', function () { if (!run && !app.classList.contains('pending')) { resetResult(); finalStatic(); } });
+  $('btn-next').addEventListener('click', function () {
+    if (app.classList.contains('pending')) { start(); return; }   // 마지막 방울 놓기 = 성공 판정 순간 → 연출 시작 (사용자 탭 뒤 소리)
+    stop();
+    resetResult(); finalStatic(); app.classList.remove('pending');
+    var t = $('toast'); t.textContent = '시안: 다음 판으로 이동 (연출 중이면 즉시 중단)'; t.hidden = false;
+    setTimeout(function () { t.hidden = true; }, 1600);
+  });
+
+  // ---------- 첫 화면: 1회 한정 ----------
+  var cleared = false;
+  try { cleared = sessionStorage.getItem(STORE_KEY) === '1'; } catch (e) { cleared = false; }
+  resetResult();
+  if (cleared) {   // 새로고침·재방문 = 연출·소리 없이 결과만
+    app.classList.remove('pending'); app.classList.add('rm');
+    finalStatic();
+    $('btn-go').hidden = false; $('btn-next').textContent = '다음 판';
+    $('note').textContent = '이미 완성한 판: 새로고침 뒤에는 연출 없이 결과만 표시 (1회 한정). 다시 재생 = 시안 검토용';
+  } else {
+    keyShown = false;
+    showBoard(DROPS.length - 1);
+    setHead('마지막 방울을 놓으면 완성', false);
+    $('starline').style.visibility = 'hidden';
+    $('rewline').textContent = '6번째 방울: 초록, 2행 3열';
+  }
+  // 종이결 1회 렌더 (배치 확정 뒤, 루프 없음)
+  try { renderGrain(); } catch (e) { $('grainInfo').textContent = '종이결: 생성 실패 → 단색 종이'; }
+})();
+</script>
+</body>
+</html>

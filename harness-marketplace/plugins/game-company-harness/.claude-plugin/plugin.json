@@ -1,0 +1,6 @@
+{
+  "name": "game-company-harness",
+  "version": "0.1.0",
+  "description": "게임 기획 회사 공통 하네스: 문서작성 표준, 팀장 운영, 검수 합의, 무료 자산 제작, 로컬 선필터",
+  "author": { "name": "UmanIdea Project" }
+}

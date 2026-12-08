@@ -1,0 +1,7 @@
+persona	seq	return_text
+P4	58	{   "btns": [     "◀:44x44",     "9 / 13금 :232x44",     "▶:44x44",     "목표판 크게:150x44",     "근거 보기:84x44",     "포기:84x44",     "6번:48x48",     "5번:48x48",     "3번:48x48",     "1번:48x48",     "4번:48x48",     "2번:48x48",     "다음 판:164x44",     "덧칠 다시 보기:164x44"   ],   "scrollH": 906,   "scrollW": 360,   "vh": 760,   "vw": 360 } 
+P4	59	{   "cls": "cell fresh",   "h": 56,   "nextTop": 771,   "tag": "DIV",   "w": 56 } 
+P4	85	{   "btns": [     "처음부터:95x48@720",     "소리 켬:85x48@720",     "결과 복사:100x48@412",     "처음 판으로:115x48@412"   ],   "cell": ":291x30@300",   "scrollH": 860,   "scrollW": 360,   "vw": 360 } 
+P4	87	[   "DIV.board:132x132@118",   "DIV.cell:23x23@122",   "DIV.cell:23x23@122",   "DIV.cell:23x23@122",   "DIV.cell:23x23@122",   "DIV.cell:23x23@122",   "DIV.cell:23x23@147",   "DIV.cell:23x23@147",   "DIV.cell:23x23@147",   "DIV.cell:23x23@147",   "DIV.cell:23x23@147",   "DIV.cell:23x23@172" ] 
+P4	88	[   "DIV.board:132x132@118",   "DIV.board shake:336x336@258",   "DIV.cell:23x23@122",   "DIV.cell:63x63@263",   "DIV.chip used:52x52@604",   "DIV.chip used:52x52@604",   "DIV.chip used:52x52@604",   "DIV.chip used:52x52@604" ] 
+P4	110	{   "boards": [],   "btns": [     "BUTTON.:136x48@641",     "BUTTON.:85x48@641",     "BUTTON.:100x48@412",     "BUTTON.primary:115x48@412"   ],   "cell": [     "DIV.cell hit:52x52@212"   ],   "scrollH": 782,   "scrollW": 360,   "vw": 360 } 

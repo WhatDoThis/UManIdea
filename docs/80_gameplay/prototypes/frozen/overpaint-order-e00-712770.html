@@ -1,0 +1,1497 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>덧칠 순서 시험판</title>
+<style>
+  :root {
+    --ink: #1d1b18; --paper: #f4efe4; --blank: #ece5d4; --line: #cfc6b2; --soft: #6b6457;
+    --warn: #b3261e; --ok: #1f6f43;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  }
+  button { font: inherit; color: inherit; }
+  #app { max-width: 860px; margin: 0 auto; padding: 8px 12px 28px; }
+
+  .top { display: grid; grid-template-columns: 44px 1fr 44px; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .top button {
+    min-height: 44px; border: 2px solid var(--ink); background: #fff; border-radius: 10px; cursor: pointer;
+    padding: 2px 8px; line-height: 1.25;
+  }
+  .top button:disabled { opacity: .35; cursor: default; }
+  #btn-levels { text-align: left; display: flex; gap: 8px; align-items: baseline; overflow: hidden; }
+  #level-no { font-weight: 800; white-space: nowrap; }
+  #level-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .stage {
+    display: grid; gap: 8px 12px;
+    grid-template-columns: minmax(0, 150px) minmax(0, 1fr);
+    grid-template-areas: "goal side" "mine mine" "chips chips" "fb fb" "act act";
+  }
+  .goal { grid-area: goal; } .side { grid-area: side; } .mine { grid-area: mine; }
+  #chips-wrap { grid-area: chips; } #feedback { grid-area: fb; } #actions { grid-area: act; }
+  h2 { font-size: 13px; margin: 0 0 3px; letter-spacing: .04em; color: var(--soft); font-weight: 700; }
+  h2 b { color: var(--ink); }
+
+  .board {
+    --n: 5; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 3px;
+    padding: 5px; background: var(--ink); border-radius: 10px; width: 100%; aspect-ratio: 1;
+    user-select: none; -webkit-user-select: none;
+  }
+  .board.small { gap: 2px; padding: 4px; border-radius: 8px; cursor: zoom-in; }
+  /* 목표판 크게 보기 (검수 1회차 Q8): 좁은 화면에서 목표판을 한 줄 전체로 → 6×6 칸 44px 이상 */
+  .stage.zoomgoal { grid-template-columns: minmax(0, 1fr); grid-template-areas: "goal" "side" "mine" "chips" "fb" "act"; }
+  .stage.zoomgoal #target-board { cursor: zoom-out; max-width: 460px; margin: 0 auto; }
+  #btn-zoom { width: 100%; margin-top: 4px; }
+  #my-board { touch-action: none; max-width: min(460px, calc(var(--n) * var(--cellmax, 60px))); margin: 0 auto; cursor: pointer; }
+  #my-board.readonly { cursor: default; outline: 3px dashed var(--soft); outline-offset: 3px; }
+  .cell {
+    position: relative; background: var(--blank); border-radius: 3px; min-width: 0; aspect-ratio: 1;
+    display: flex; align-items: center; justify-content: center;
+  }
+  /* 칸↔빈칸 경계 (검수 3회차 Q8): 노랑 1.49·주황 2.10·초록 2.83 : 1 (빈칸 #ece5d4 대비) 보완 → 색 칸에 잉크 외곽선 (잉크 대비 빈칸·6색 모두 3:1 이상, 테스트 C11) */
+  .cell[style^="background"] { outline: 2px solid var(--ink); outline-offset: -2px; }
+  .glyph { width: 52%; height: 52%; pointer-events: none; overflow: visible; } /* 기호 원본 = engine/symbols.js (검수 1회차 Q8) */
+  /* 불일치 칸 (검수 2회차 Q8): 색 기호는 불투명 그대로, 불일치 표식은 오른쪽 위 모서리 배지(칸 폭 40%) + 칸 테두리 */
+  .cell.mismatch { box-shadow: inset 0 0 0 2px var(--ink); }
+  .cell.pressing { box-shadow: inset 0 0 0 3px var(--ink), inset 0 0 0 6px #fff; }
+  .cell.fresh { animation: spread .22s ease-out both; }
+  @keyframes spread { from { transform: scale(.55); opacity: .4; } to { transform: none; opacity: 1; } }
+  .cell.hinted { box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 5px var(--ink); animation: blink .7s ease-in-out infinite alternate; }
+  @keyframes blink { from { filter: brightness(1); } to { filter: brightness(1.35); } }
+
+  .mark { position: absolute; right: 0; top: 0; width: 40%; height: 40%; pointer-events: none; fill: none;
+    stroke-linecap: round; stroke-linejoin: round; background: #fff; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--ink); }
+  .mark .halo { stroke: #fff; stroke-width: 7; }
+  .mark .line { stroke: #111; stroke-width: 3.2; }
+
+  .marker {
+    position: absolute; width: 64%; height: 64%; border-radius: 50%; border: 2px solid #fff;
+    box-shadow: 0 0 0 2px var(--ink); display: flex; align-items: center; justify-content: center; gap: 1px;
+    font-weight: 800; color: #fff; font-size: clamp(11px, 3.6vw, 19px); line-height: 1;
+    text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000; pointer-events: none;
+  }
+  .marker .glyph { width: 38%; height: 38%; }
+  .marker.returning { box-shadow: 0 0 0 2px var(--ink), 0 0 0 5px #fff, 0 0 0 8px var(--ink); animation: blink .5s ease-in-out infinite alternate; }
+  .marker.diverged { box-shadow: 0 0 0 2px var(--ink), 0 0 0 6px #ffd84a, 0 0 0 8px var(--ink); }
+
+  .side { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  #spare { font-weight: 700; line-height: 1.3; }
+  #spare .drops { display: inline-flex; gap: 4px; vertical-align: -3px; margin-left: 2px; }
+  #spare .ink { width: 16px; height: 16px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); border: 2px solid var(--ink); background: var(--ink); }
+  #spare .ink.used { background: transparent; border-style: dashed; }
+  #level-info { font-size: 13px; color: var(--soft); line-height: 1.35; }
+  .side .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: auto; }
+  .btn {
+    min-height: 44px; min-width: 44px; border: 2px solid var(--ink); background: #fff; border-radius: 10px;
+    cursor: pointer; padding: 4px 10px; font-weight: 700; line-height: 1.2;
+  }
+  .btn.primary { background: var(--ink); color: #fff; }
+  .btn.danger { border-color: var(--warn); color: var(--warn); }
+  .btn:disabled { opacity: .4; cursor: default; }
+  .btn.small-text { font-size: 14px; padding: 4px 4px; }
+
+  #chips { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .chip {
+    width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--ink); cursor: pointer; padding: 0;
+    display: flex; align-items: center; justify-content: center; position: relative; font-weight: 800; font-size: 13px;
+  }
+  .chip .glyph { width: 50%; height: 50%; }
+  .chip.sel { box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px var(--ink); transform: translateY(-3px); }
+  .chip.used { background: transparent !important; border-style: dashed; color: var(--soft); cursor: default; }
+  .chip.back { border-style: dashed; box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--ink); animation: blink .5s ease-in-out infinite alternate; }
+  .chips-label { text-align: center; font-size: 13px; color: var(--soft); margin-bottom: 4px; }
+
+  #feedback { min-height: 52px; background: #fff; border: 2px solid var(--ink); border-radius: 10px; padding: 8px 10px; }
+  #feedback .head { font-weight: 800; }
+  #feedback .head.bad { color: var(--warn); } #feedback .head.good { color: var(--ok); }
+  #feedback .sub { font-size: 14px; color: #3d3931; }
+  #feedback .legend { font-size: 13px; color: #3d3931; display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 2px; }
+  #feedback .legend b { font-size: 15px; }
+  .inline-btns { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+  #actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  #actions .btn { flex: 1 1 140px; }
+  [hidden] { display: none !important; }
+
+  #level-list { border: 2px solid var(--ink); border-radius: 10px; background: #fff; padding: 8px; margin-bottom: 8px; }
+  #level-list ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  #level-list .lv { width: 100%; min-height: 56px; text-align: left; border: 2px solid var(--line); background: var(--paper); border-radius: 8px; padding: 4px 8px; cursor: pointer; line-height: 1.3; }
+  #level-list .lv.cur { border-color: var(--ink); }
+  #level-list .lv small { display: block; color: var(--soft); }
+  #level-list .tools { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
+
+  details { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 6px; font-size: 14px; }
+  summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; }
+  details ul { margin: 0; padding-left: 18px; }
+
+  @media (min-width: 760px) {
+    .stage {
+      grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 10px 28px;
+      grid-template-areas: "goal mine" "side mine" "side chips" "fb fb" "act act";
+      grid-template-rows: auto auto 1fr;
+    }
+    h2 { font-size: 14px; }
+    #my-board { --cellmax: 76px; }
+    .side .btns { margin-top: 4px; }
+  }
+  #resume-note { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; padding: 8px 10px; border: 2px solid var(--ink);
+    border-radius: 8px; background: #fff8d6; font-size: 13px; }
+  #resume-note[hidden] { display: none; }
+  #resume-note span { flex: 1 1 200px; }
+  /* 클리어 순간 (메인 결정 D5): 열쇠 방울 강조, 별, 360px 다음 판 버튼 고정 */
+  .marker.key { outline: 3px solid var(--ink); outline-offset: 1px; box-shadow: 0 0 0 6px #ffd54a; z-index: 2; animation: keypop .5s ease-out both; }
+  @keyframes keypop { from { transform: scale(1.6); } to { transform: none; } }
+  .cell.keycell { box-shadow: inset 0 0 0 3px #ffd54a; }
+  .stars { font-size: 22px; letter-spacing: 2px; margin-left: 4px; }
+  @media (max-width: 759px) {
+    #btn-next { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 30; min-height: 52px; box-shadow: 0 0 0 3px #fff; }
+    #app.cleared { padding-bottom: 84px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .cell.fresh, .cell.hinted, .marker.returning, .chip.back, .marker.key { animation: none; } }
+</style>
+</head>
+<body>
+<main id="app">
+  <header class="top">
+    <button id="btn-prev" type="button" aria-label="이전 판">◀</button>
+    <button id="btn-levels" type="button" aria-expanded="false" aria-controls="level-list">
+      <span id="level-no"></span><span id="level-name"></span>
+    </button>
+    <button id="btn-nextlv" type="button" aria-label="다음 판으로 이동">▶</button>
+  </header>
+
+  <div id="resume-note" role="status" hidden>
+    <span id="resume-text"></span>
+    <button class="btn small-text" id="btn-fresh-start" type="button">처음부터</button>
+    <button class="btn small-text" id="btn-resume-close" type="button" aria-label="안내 닫기">닫기</button>
+  </div>
+
+  <section id="level-list" hidden>
+    <ol id="level-items"></ol>
+    <div class="tools">
+      <button class="btn small-text" id="btn-reset" type="button" hidden>이 판 처음부터 (시험용)</button>
+      <button class="btn small-text" id="btn-reset-all" type="button" hidden>전체 기록 지우기 (시험용)</button>
+    </div>
+  </section>
+
+  <section class="stage">
+    <div class="goal">
+      <h2><b>목표판</b> · 만들 무늬</h2>
+      <div id="target-board" class="board small" role="img" aria-label="목표판"></div>
+      <button class="btn small-text" id="btn-zoom" type="button" aria-pressed="false">목표판 크게</button>
+    </div>
+    <div class="side">
+      <div id="spare"></div>
+      <div id="level-info"></div>
+      <div class="btns">
+        <button class="btn small-text" id="btn-hint" type="button">근거 보기</button>
+        <button class="btn small-text danger" id="btn-giveup" type="button">포기</button>
+      </div>
+    </div>
+    <div class="mine">
+      <h2 id="mine-title"><b>내 판</b> · 칩을 고르고 칸에 떨어뜨리기</h2>
+      <div id="my-board" class="board" aria-label="내 판"></div>
+    </div>
+    <div id="chips-wrap">
+      <div class="chips-label">칩 · 색마다 한 방울</div>
+      <div id="chips"></div>
+    </div>
+    <div id="feedback" role="status" aria-live="polite"></div>
+    <div id="actions">
+      <button class="btn primary" id="btn-next" type="button" hidden>다음 판</button>
+      <button class="btn primary" id="btn-retry" type="button" hidden>재도전</button>
+      <button class="btn" id="btn-answer" type="button" hidden>정답 보기</button>
+      <button class="btn" id="btn-last" type="button" hidden>직전 시도 보기</button>
+    </div>
+  </section>
+
+  <details id="rules">
+    <summary>규칙 보기</summary>
+    <ul>
+      <li>방울은 떨어진 칸과 상하좌우 1칸에 번짐. 판 밖은 잘림</li>
+      <li>색은 섞이지 않음. 나중에 떨어뜨린 잉크가 덮음</li>
+      <li>색마다 방울 1개. 방울이 있는 칸에는 못 놓음</li>
+      <li>방울을 다 놓으면 자동 판정. 목표판과 같은 무늬면 성공</li>
+      <li>되감기: 내 판의 방울 표식을 누르면 그 방울과 그 뒤 방울이 칩으로 돌아옴. 1번에 여분 잉크 1개</li>
+      <li>여분 잉크가 0개인데 판정이 다르면 실패</li>
+      <li>기호: × 물들면 안 되는 칸 / ○ 물들어야 하는 칸 / △ 다른 색이 위에 있어야 하는 칸</li>
+      <li>풀이 규칙 4종: 모양 · 빈칸 · 점유 · 순서 (근거 보기에서 이름으로 알려 줌)</li>
+    </ul>
+  </details>
+</main>
+
+<script>
+/* ENGINE:BEGIN */
+/* 덧칠 순서 규칙 엔진 + 무추측 풀이기 (8팀 팀원 1, 2026-12-05)
+ * - 화면 요소를 쓰지 않는 순수 함수 모듈. Node: require(), 브라우저: 전역 OverpaintEngine
+ * - 좌표는 0부터 (r = 행, c = 열). 문서 표기 (3,1) = { r: 2, c: 0 }
+ * - 판 = { n, K, colors, target }  target: 길이 n*n 배열, 값은 색 글자 또는 null
+ * - 상태 = { S, s, u, drops, attempt, gaveUp, hintsLeft, hintUsed, answerViewed, last } (JSON 직렬화 가능)
+ *   S·s 가 null 이면 여분 무제한(연습 판)
+ * - 풀이기는 1팀 참조 구현(docs/10_idea/tools/board_check.py 의 solve_all·level_a·level_b)을 옮긴 것
+ */
+(function (root, factory) {
+  var api = factory();
+  if (typeof module === 'object' && module && module.exports) module.exports = api;
+  else root.OverpaintEngine = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  var RULES = { shape: '모양', blank: '빈칸', occupy: '점유', order: '순서' };
+  var RULE_TEXT = {
+    '모양': '방울의 십자는 그 색의 보이는 칸을 전부 덮어야 함',
+    '빈칸': '십자가 빈칸에 닿는 자리는 불가',
+    '점유': '다른 방울이 확정된 칸은 불가',
+    '순서': '내 십자 안에 다른 색이 보이면 그 색이 나보다 나중'
+  };
+  var PHASE = {
+    PROGRESS: '진행',
+    NOSPARE: '진행(여분 없음)',
+    MISMATCH: '불일치 표시',
+    SUCCESS: '성공',
+    FAIL: '실패'
+  };
+  var MARKS = { x: '×', o: '○', d: '△' };
+  var DIRS = [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]];
+
+  // ---------- 판과 칠하기 ----------
+  function cross(n, r, c) {
+    var out = [];
+    for (var i = 0; i < DIRS.length; i++) {
+      var rr = r + DIRS[i][0], cc = c + DIRS[i][1];
+      if (rr >= 0 && rr < n && cc >= 0 && cc < n) out.push([rr, cc]);
+    }
+    return out;
+  }
+
+  function crossIdx(n, r, c) {
+    return cross(n, r, c).map(function (p) { return p[0] * n + p[1]; });
+  }
+
+  function paint(n, drops) {
+    var g = new Array(n * n).fill(null);
+    for (var i = 0; i < drops.length; i++) {
+      var ids = crossIdx(n, drops[i].r, drops[i].c);
+      for (var j = 0; j < ids.length; j++) g[ids[j]] = drops[i].color;
+    }
+    return g;
+  }
+
+  function layerGrid(n, drops) {
+    var g = new Array(n * n).fill(0);
+    for (var i = 0; i < drops.length; i++) {
+      var ids = crossIdx(n, drops[i].r, drops[i].c);
+      for (var j = 0; j < ids.length; j++) g[ids[j]]++;
+    }
+    return g;
+  }
+
+  function maxLayers(n, drops) {
+    return Math.max.apply(null, layerGrid(n, drops).concat([0]));
+  }
+
+  function sameGrid(a, b) {
+    if (a.length !== b.length) return false;
+    for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+    return true;
+  }
+
+  function colorsOf(target) {
+    var seen = {};
+    for (var i = 0; i < target.length; i++) if (target[i]) seen[target[i]] = true;
+    return Object.keys(seen).sort();
+  }
+
+  function parseBoard(rows) {
+    var n = rows.length;
+    var target = [];
+    for (var r = 0; r < n; r++) {
+      var cells = rows[r].trim().split(/\s+/);
+      if (cells.length !== n) throw new Error('행 길이가 격자와 다름: ' + rows[r]);
+      for (var c = 0; c < n; c++) target.push(cells[c] === '.' ? null : cells[c]);
+    }
+    var colors = colorsOf(target);
+    return { n: n, K: colors.length, colors: colors, target: target };
+  }
+
+  // ---------- 불일치 기호와 갈린 지점 ----------
+  function mismatchMarks(n, target, mine) {
+    var out = [];
+    for (var i = 0; i < n * n; i++) {
+      var a = mine[i], b = target[i];
+      if (a === b) continue;
+      var mark = b === null ? 'x' : (a === null ? 'o' : 'd');
+      out.push({ r: Math.floor(i / n), c: i % n, mark: mark });
+    }
+    return out;
+  }
+
+  // 채택안: 다른 칸마다 책임 방울 = 내 판 그 칸에 보이는 색의 방울(내 판이 빈칸이면 목표판 그 칸 색의 방울).
+  // 갈린 지점 = 책임 방울 가운데 내가 가장 먼저 떨어뜨린 것의 순번(1부터)
+  function divergeBy(n, target, drops, pick) {
+    var mine = paint(n, drops);
+    var order = {};
+    for (var i = 0; i < drops.length; i++) order[drops[i].color] = i + 1;
+    var marks = mismatchMarks(n, target, mine);
+    var best = null, bestColor = null;
+    for (var k = 0; k < marks.length; k++) {
+      var idx = marks[k].r * n + marks[k].c;
+      var color = pick(mine[idx], target[idx], order);
+      if (color === null || order[color] === undefined) continue;
+      if (best === null || order[color] < best) { best = order[color]; bestColor = color; }
+    }
+    return { index: best, color: bestColor, marks: marks };
+  }
+
+  function diverge(n, target, drops) {
+    return divergeBy(n, target, drops, function (a, b) { return a !== null ? a : b; });
+  }
+
+  // 기각한 대안: 책임 방울 = 그 칸의 내 판 색·목표판 색 두 방울 중 먼저 떨어뜨린 것
+  function divergeAlt(n, target, drops) {
+    return divergeBy(n, target, drops, function (a, b, order) {
+      if (a === null) return b;
+      if (b === null) return a;
+      if (order[b] === undefined) return a;
+      return order[a] <= order[b] ? a : b;
+    });
+  }
+
+  // ---------- 한 판의 상태와 행동 ----------
+  function newGame(board, S) {
+    var cap = (S === null || S === undefined) ? null : S;
+    return { S: cap, s: cap, u: 0, drops: [], attempt: 1, gaveUp: false,
+      hintsLeft: 1, hintUsed: false, answerViewed: false, last: null };
+  }
+
+  function copyState(st) {
+    return { S: st.S, s: st.s, u: st.u,
+      drops: st.drops.map(function (d) { return { color: d.color, r: d.r, c: d.c }; }),
+      attempt: st.attempt, gaveUp: st.gaveUp, hintsLeft: st.hintsLeft, hintUsed: st.hintUsed,
+      answerViewed: st.answerViewed, last: st.last };
+  }
+
+  function hasSpare(st) { return st.s === null || st.s >= 1; }
+
+  // 실패 ⇔ (n = K 이고 내 판 ≠ 목표판 이고 s = 0) 또는 포기
+  function phase(board, st) {
+    if (st.gaveUp) return PHASE.FAIL;
+    var n = st.drops.length;
+    if (n < board.K) return hasSpare(st) ? PHASE.PROGRESS : PHASE.NOSPARE;
+    if (sameGrid(paint(board.n, st.drops), board.target)) return PHASE.SUCCESS;
+    return hasSpare(st) ? PHASE.MISMATCH : PHASE.FAIL;
+  }
+
+  function isTerminal(board, st) {
+    var ph = phase(board, st);
+    return ph === PHASE.SUCCESS || ph === PHASE.FAIL;
+  }
+
+  function allowedActions(board, st) {
+    var ph = phase(board, st);
+    if (ph === PHASE.SUCCESS) return ['next'];
+    if (ph === PHASE.FAIL) return ['retry', 'answer'];
+    if (ph === PHASE.MISMATCH) return ['rewind', 'giveup'];
+    var out = ['drop'];
+    if (ph === PHASE.PROGRESS && st.drops.length >= 1) out.push('rewind');
+    out.push('giveup');
+    if (st.hintsLeft >= 1) out.push('hint');
+    return out;
+  }
+
+  function chipsLeft(board, st) {
+    var used = {};
+    st.drops.forEach(function (d) { used[d.color] = true; });
+    return board.colors.filter(function (c) { return !used[c]; });
+  }
+
+  function fail(error) { return { ok: false, error: error }; }
+
+  function drop(board, st, color, r, c) {
+    var ph = phase(board, st);
+    if (ph !== PHASE.PROGRESS && ph !== PHASE.NOSPARE) return fail('지금은 방울을 놓을 수 없음 (' + ph + ')');
+    if (board.colors.indexOf(color) < 0) return fail('이 판에 없는 색');
+    if (!(r >= 0 && r < board.n && c >= 0 && c < board.n)) return fail('판 밖');
+    for (var i = 0; i < st.drops.length; i++) {
+      if (st.drops[i].color === color) return fail('색당 방울 1개');
+      if (st.drops[i].r === r && st.drops[i].c === c) return fail('방울이 있는 칸');
+    }
+    var next = copyState(st);
+    next.drops.push({ color: color, r: r, c: c });
+    return { ok: true, state: next };
+  }
+
+  // 되감기로 칩에 돌아올 색 목록(고른 방울과 그 뒤 방울 전부). 놓지 않은 색이면 빈 목록
+  function rewindPreview(st, color) {
+    for (var i = 0; i < st.drops.length; i++) {
+      if (st.drops[i].color === color) return st.drops.slice(i).map(function (d) { return d.color; });
+    }
+    return [];
+  }
+
+  function rewind(board, st, color) {
+    var ph = phase(board, st);
+    if (ph !== PHASE.PROGRESS && ph !== PHASE.MISMATCH) return fail('지금은 되감을 수 없음 (' + ph + ')');
+    var back = rewindPreview(st, color);
+    if (back.length === 0) return fail('놓지 않은 방울');
+    var next = copyState(st);
+    next.drops = next.drops.slice(0, next.drops.length - back.length);
+    if (next.s !== null) next.s -= 1;
+    next.u += 1;
+    return { ok: true, state: next, returned: back };
+  }
+
+  function giveUp(board, st) {
+    if (isTerminal(board, st)) return fail('이미 끝난 판');
+    var next = copyState(st);
+    next.gaveUp = true;
+    return { ok: true, state: next };
+  }
+
+  function retry(board, st) {
+    if (phase(board, st) !== PHASE.FAIL) return fail('실패한 판만 재도전');
+    var next = newGame(board, st.S);
+    next.attempt = st.attempt + 1;
+    next.hintUsed = st.hintUsed;
+    next.answerViewed = st.answerViewed;
+    next.last = { drops: copyState(st).drops, gaveUp: st.gaveUp };
+    return { ok: true, state: next };
+  }
+
+  function viewAnswer(board, st) {
+    if (phase(board, st) !== PHASE.FAIL) return fail('정답 보기는 실패 뒤에만');
+    var next = copyState(st);
+    next.answerViewed = true;
+    return { ok: true, state: next };
+  }
+
+  function usedSpare(st) { return st.u; }
+
+  function gradeOf(u) { return u <= 0 ? 1 : (u === 1 ? 2 : 3); }
+
+  function grade(board, st) {
+    if (phase(board, st) !== PHASE.SUCCESS) return null;
+    if (st.S === null) return { grade: null, label: '연습' };
+    if (st.answerViewed) return { grade: null, label: '정답 열람' };
+    if (st.attempt > 1) return { grade: null, label: '재도전 완료' };
+    var g = gradeOf(st.u);
+    return { grade: g, label: g + '등급', hint: st.hintUsed };
+  }
+
+  // 불일치 기호·갈린 지점은 n = K 판정 뒤에만
+  function feedback(board, st) {
+    if (st.drops.length !== board.K) return null;
+    var d = diverge(board.n, board.target, st.drops);
+    if (d.marks.length === 0) return null;
+    return { marks: d.marks, index: d.index, color: d.color, text: d.index + '번째 방울부터 달라짐' };
+  }
+
+  // ---------- 풀이기 ----------
+  function visibleCells(n, target, color) {
+    var out = [];
+    for (var i = 0; i < target.length; i++) if (target[i] === color) out.push(i);
+    return out;
+  }
+
+  function shapeCands(n, target, color) {
+    var vis = visibleCells(n, target, color);
+    var out = [];
+    for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) {
+      var ids = crossIdx(n, r, c);
+      if (vis.every(function (v) { return ids.indexOf(v) >= 0; })) out.push([r, c]);
+    }
+    return out;
+  }
+
+  function blankOk(n, target, r, c) {
+    return crossIdx(n, r, c).every(function (i) { return target[i] !== null; });
+  }
+
+  function firstBlank(n, target, r, c) {
+    var cs = cross(n, r, c);
+    for (var i = 0; i < cs.length; i++) if (target[cs[i][0] * n + cs[i][1]] === null) return cs[i];
+    return null;
+  }
+
+  function permutations(k) {
+    var out = [];
+    (function rec(cur, used) {
+      if (cur.length === k) { out.push(cur.slice()); return; }
+      for (var i = 0; i < k; i++) if (!used[i]) {
+        used[i] = true; cur.push(i); rec(cur, used); cur.pop(); used[i] = false;
+      }
+    })([], []);
+    return out;
+  }
+
+  // 전수 탐색. positions = 목표판을 만드는 위치 조합 수(limit 에서 멈춤), orders = 그 조합들의 순서 포함 해 수
+  function solveAll(n, target, limit) {
+    limit = limit || 3;
+    var cols = colorsOf(target);
+    var cand = cols.map(function (c) {
+      return shapeCands(n, target, c).filter(function (p) { return blankOk(n, target, p[0], p[1]); });
+    });
+    var perms = permutations(cols.length);
+    var combos = [], orders = 0, firstOrder = null;
+    var pick = new Array(cols.length);
+    var stop = false;
+    (function rec(i) {
+      if (stop) return;
+      if (i === cols.length) {
+        var hit = 0;
+        for (var p = 0; p < perms.length; p++) {
+          var seq = perms[p].map(function (j) { return { color: cols[j], r: pick[j][0], c: pick[j][1] }; });
+          if (sameGrid(paint(n, seq), target)) { hit++; if (!firstOrder) firstOrder = seq; }
+        }
+        if (hit) {
+          var combo = {};
+          cols.forEach(function (c, j) { combo[c] = [pick[j][0], pick[j][1]]; });
+          combos.push(combo);
+          orders += hit;
+          if (combos.length >= limit) stop = true;
+        }
+        return;
+      }
+      for (var a = 0; a < cand[i].length && !stop; a++) {
+        var q = cand[i][a], clash = false;
+        for (var b = 0; b < i; b++) if (pick[b][0] === q[0] && pick[b][1] === q[1]) { clash = true; break; }
+        if (clash) continue;
+        pick[i] = q;
+        rec(i + 1);
+      }
+    })(0);
+    return { positions: combos.length, orders: orders, combos: combos, firstOrder: firstOrder };
+  }
+
+  function samePos(p, q) { return p[0] === q[0] && p[1] === q[1]; }
+
+  // 모양 + 빈칸 + 점유만 반복 적용 (level_a)
+  function levelA(n, target) {
+    var cols = colorsOf(target);
+    var cand = {};
+    cols.forEach(function (c) {
+      cand[c] = shapeCands(n, target, c).filter(function (p) { return blankOk(n, target, p[0], p[1]); });
+    });
+    var changed = true;
+    while (changed) {
+      changed = false;
+      var fixed = [];
+      cols.forEach(function (c) { if (cand[c].length === 1) fixed.push(cand[c][0]); });
+      cols.forEach(function (c) {
+        if (cand[c].length > 1) {
+          var keep = cand[c].filter(function (p) { return !fixed.some(function (f) { return samePos(f, p); }); });
+          if (keep.length !== cand[c].length) { cand[c] = keep; changed = true; }
+        }
+      });
+    }
+    return cand;
+  }
+
+  function closure(rel) {
+    var set = {};
+    rel.forEach(function (k) { set[k] = true; });
+    var grown = true;
+    while (grown) {
+      grown = false;
+      var keys = Object.keys(set);
+      for (var i = 0; i < keys.length; i++) for (var j = 0; j < keys.length; j++) {
+        var a = keys[i].split('>'), b = keys[j].split('>');
+        if (a[1] === b[0]) {
+          var k = a[0] + '>' + b[1];
+          if (!set[k]) { set[k] = true; grown = true; }
+        }
+      }
+    }
+    return set;
+  }
+
+  // 확정된 방울만으로 얻는 순서 관계 ("a>b" = a 가 먼저, b 가 나중)와 그 추이 폐쇄
+  function fixedRelations(n, target, fixed) {
+    var rel = [];
+    var names = Object.keys(fixed);
+    names.forEach(function (x) {
+      var cx = crossIdx(n, fixed[x][0], fixed[x][1]);
+      cx.forEach(function (q) { if (target[q] !== x) rel.push(x + '>' + target[q]); });
+      names.forEach(function (z) {
+        if (z === x) return;
+        var cz = crossIdx(n, fixed[z][0], fixed[z][1]);
+        cx.forEach(function (q) { if (cz.indexOf(q) >= 0 && target[q] === x) rel.push(z + '>' + x); });
+      });
+    });
+    return closure(rel);
+  }
+
+  // 깊이 1 귀류: 후보 p 하나를 가정 → 규칙을 1번 적용 → 확정 사실(fixed, rel)과 바로 모순이면 그 칸을 반환
+  function contradiction(n, target, x, p, fixed, rel) {
+    var cp = cross(n, p[0], p[1]);
+    var need = [];
+    for (var i = 0; i < cp.length; i++) {
+      var q = cp[i][0] * n + cp[i][1];
+      var v = target[q];
+      if (v !== x) {
+        if (fixed[v] && crossIdx(n, fixed[v][0], fixed[v][1]).indexOf(q) < 0) return cp[i];
+        need.push({ a: x, b: v, cell: cp[i] });
+      }
+    }
+    Object.keys(fixed).forEach(function (z) {
+      var cz = crossIdx(n, fixed[z][0], fixed[z][1]);
+      for (var i = 0; i < cp.length; i++) {
+        var q = cp[i][0] * n + cp[i][1];
+        if (cz.indexOf(q) >= 0 && target[q] === x) need.push({ a: z, b: x, cell: cp[i] });
+      }
+    });
+    for (var k = 0; k < need.length; k++) if (rel[need[k].b + '>' + need[k].a]) return need[k].cell;
+    return null;
+  }
+
+  // level_a + 순서 규칙(깊이 1 귀류) (level_b)
+  function levelB(n, target) {
+    var cols = colorsOf(target);
+    var cand = levelA(n, target);
+    for (;;) {
+      var fixed = {};
+      cols.forEach(function (c) { if (cand[c].length === 1) fixed[c] = cand[c][0]; });
+      var rel = fixedRelations(n, target, fixed);
+      var changed = false;
+      cols.forEach(function (x) {
+        if (cand[x].length === 1) return;
+        var keep = cand[x].filter(function (p) {
+          for (var f in fixed) if (samePos(fixed[f], p)) return false;
+          return contradiction(n, target, x, p, fixed, rel) === null;
+        });
+        if (keep.length !== cand[x].length) { cand[x] = keep; changed = true; }
+      });
+      if (!changed) return cand;
+    }
+  }
+
+  function needOrderCount(n, target) {
+    var a = levelA(n, target), cnt = 0;
+    for (var c in a) if (a[c].length > 1) cnt++;
+    return cnt;
+  }
+
+  function candidateStages(n, target) {
+    var a = levelA(n, target), b = levelB(n, target), out = {};
+    colorsOf(target).forEach(function (c) {
+      var shape = shapeCands(n, target, c);
+      out[c] = { shape: shape.length,
+        blank: shape.filter(function (p) { return blankOk(n, target, p[0], p[1]); }).length,
+        occupy: a[c].length, order: b[c].length };
+    });
+    return out;
+  }
+
+  // 한 번에 후보 1개씩 지우며 근거를 남기는 풀이 기록. 힌트의 원천
+  // steps: { color, rule, cell(근거 칸), removed(지운 후보 또는 null), left(남은 후보 수) }
+  function solveTrace(n, target) {
+    var cols = colorsOf(target);
+    var cand = {}, steps = [], fixOrder = [];
+    var byFirstCell = cols.slice().sort(function (a, b) {
+      return visibleCells(n, target, a)[0] - visibleCells(n, target, b)[0];
+    });
+    function noteFixed(c) { if (cand[c].length === 1 && fixOrder.indexOf(c) < 0) fixOrder.push(c); }
+    function remove(c, p, rule, cell) {
+      cand[c] = cand[c].filter(function (q) { return !samePos(q, p); });
+      steps.push({ color: c, rule: rule, cell: cell, removed: [p[0], p[1]], left: cand[c].length });
+      noteFixed(c);
+    }
+    byFirstCell.forEach(function (c) {
+      cand[c] = shapeCands(n, target, c);
+      var v = visibleCells(n, target, c)[0];
+      steps.push({ color: c, rule: RULES.shape, cell: [Math.floor(v / n), v % n], removed: null, left: cand[c].length });
+      noteFixed(c);
+    });
+    byFirstCell.forEach(function (c) {
+      cand[c].slice().forEach(function (p) {
+        var b = firstBlank(n, target, p[0], p[1]);
+        if (b) remove(c, p, RULES.blank, b);
+      });
+    });
+    var changed = true;
+    while (changed) {
+      changed = false;
+      // 점유: 확정된 다른 방울의 칸
+      byFirstCell.forEach(function (c) {
+        if (cand[c].length <= 1) return;
+        cand[c].slice().forEach(function (p) {
+          var taken = cols.some(function (z) { return z !== c && cand[z].length === 1 && samePos(cand[z][0], p); });
+          if (taken && cand[c].length > 1) {
+            var v = visibleCells(n, target, c)[0];
+            remove(c, p, RULES.occupy, [Math.floor(v / n), v % n]);
+            changed = true;
+          }
+        });
+      });
+      if (changed) continue;
+      // 순서: 깊이 1 귀류. 이번 바퀴에 쓰는 확정 사실은 바퀴 시작 때의 것으로 고정
+      var fixed = {};
+      cols.forEach(function (c) { if (cand[c].length === 1) fixed[c] = cand[c][0]; });
+      var rel = fixedRelations(n, target, fixed);
+      byFirstCell.forEach(function (x) {
+        if (fixed[x] || cand[x].length <= 1) return;
+        cand[x].slice().forEach(function (p) {
+          var cell = contradiction(n, target, x, p, fixed, rel);
+          if (cell) { remove(x, p, RULES.order, cell); changed = true; }
+        });
+      });
+    }
+    var solved = cols.every(function (c) { return cand[c].length === 1; });
+    return { cands: cand, steps: steps, fixOrder: fixOrder, solved: solved, maxDepth: 1 };
+  }
+
+  function revealedPairs(n, drops) {
+    var g = paint(n, drops), shown = [], hidden = [];
+    for (var i = 0; i < drops.length; i++) for (var j = i + 1; j < drops.length; j++) {
+      var a = crossIdx(n, drops[i].r, drops[i].c), b = crossIdx(n, drops[j].r, drops[j].c);
+      var common = a.filter(function (q) { return b.indexOf(q) >= 0; });
+      if (common.length === 0) continue;
+      var pair = [drops[i].color, drops[j].color];
+      if (common.some(function (q) { return g[q] === pair[0] || g[q] === pair[1]; })) shown.push(pair);
+      else hidden.push(pair);
+    }
+    return { shown: shown, hidden: hidden };
+  }
+
+  // 출제 판정: 유일해(위치 조합 1개) + 무추측(깊이 1 귀류까지로 전 색 확정)
+  function verifyBoard(board) {
+    var all = solveAll(board.n, board.target, 2);
+    var b = levelB(board.n, board.target);
+    var noGuess = board.colors.every(function (c) { return b[c].length === 1; });
+    var unique = all.positions === 1;
+    return { positions: all.positions, orders: all.orders, unique: unique,
+      need: needOrderCount(board.n, board.target), noGuess: noGuess, pass: unique && noGuess };
+  }
+
+  function answerOf(board) {
+    var all = solveAll(board.n, board.target, 1);
+    return all.firstOrder ? all.firstOrder : [];
+  }
+
+  // 근거 보기: 아직 놓지 않은 색 가운데 풀이 순서가 가장 앞인 색의 확정 단계 → 칸 1개 + 규칙 이름
+  function hint(board, st) {
+    var t = solveTrace(board.n, board.target);
+    var left = chipsLeft(board, st);
+    for (var i = 0; i < t.fixOrder.length; i++) {
+      var color = t.fixOrder[i];
+      if (left.indexOf(color) < 0) continue;
+      var step = null;
+      for (var k = 0; k < t.steps.length; k++) if (t.steps[k].color === color) step = t.steps[k];
+      return { cell: [step.cell[0], step.cell[1]], rule: step.rule };
+    }
+    return null;
+  }
+
+  function useHint(board, st) {
+    var ph = phase(board, st);
+    if (ph !== PHASE.PROGRESS && ph !== PHASE.NOSPARE) return fail('힌트는 진행 중에만');
+    if (st.hintsLeft < 1) return fail('이번 시도의 힌트를 이미 씀');
+    var h = hint(board, st);
+    if (!h) return fail('풀이기가 다음 단계를 내지 못함');
+    var next = copyState(st);
+    next.hintsLeft -= 1;
+    next.hintUsed = true;
+    return { ok: true, state: next, hint: h };
+  }
+
+  // ---------- 클리어 순간 (메인 결정 D5, 1팀 05_verdict 3장 #2·#3, 4.1 #4) ----------
+  // 별 = 이번 시도의 되감기 횟수 기준 (시간 기준 금지). 0번 = 3, 1번 = 2, 2번 이상 = 1
+  function starsOf(board, st) {
+    if (phase(board, st) !== PHASE.SUCCESS) return null;
+    return st.u <= 0 ? 3 : (st.u === 1 ? 2 : 1);
+  }
+
+  // 열쇠 방울(aha_color) = 풀이 기록에서 규칙 "순서"로 후보가 1개가 된 첫 색.
+  // "순서" 단계가 없는 판(need 0)은 마지막으로 확정된 색 (rule = '마지막 확정'). cells = 목표판에 보이는 그 색 칸 (aha_cells)
+  function ahaOf(board) {
+    var t = solveTrace(board.n, board.target);
+    var color = null, rule = RULES.order;
+    for (var i = 0; i < t.steps.length && !color; i++) {
+      if (t.steps[i].rule === RULES.order && t.steps[i].left === 1) color = t.steps[i].color;
+    }
+    if (!color) { color = t.fixOrder[t.fixOrder.length - 1]; rule = '마지막 확정'; }
+    var cells = visibleCells(board.n, board.target, color).map(function (q) { return [Math.floor(q / board.n), q % board.n]; });
+    return { color: color, cells: cells, rule: rule };
+  }
+
+  // 클리어 순간 연출 자료: 떨어진 순서대로 재번짐 + 열쇠 방울 번호(1부터) + 별 + 상승 음계(5음 음계, C5 부터)
+  var CLEAR_STEP_MS = 220, CLEAR_TONE_MS = 180;
+  var PENTA = [0, 2, 4, 7, 9];
+  function clearMoment(board, st) {
+    if (phase(board, st) !== PHASE.SUCCESS) return null;
+    var aha = ahaOf(board), key = 0;
+    st.drops.forEach(function (d, i) { if (d.color === aha.color) key = i + 1; });
+    var tones = st.drops.map(function (d, i) {
+      var semi = PENTA[i % 5] + 12 * Math.floor(i / 5);
+      return Math.round(523.25 * Math.pow(2, semi / 12) * 100) / 100;
+    });
+    return { seq: st.drops.map(function (d) { return { color: d.color, r: d.r, c: d.c }; }),
+      key: key, keyColor: aha.color, keyRule: aha.rule, keyCells: aha.cells,
+      stars: starsOf(board, st), rewinds: st.u, tones: tones, stepMs: CLEAR_STEP_MS, toneMs: CLEAR_TONE_MS };
+  }
+
+  // ---------- 프로토타입 판 목록 ----------
+  // answer 는 [색, 행, 열] (1부터). source: 1팀 = docs/10_idea/tools/experiment_boards_output.txt 의 고정 판
+  var LEVELS = [
+    { id: 'p1', name: '연습 1: 한 방울', spec: '연습', n: 3, k: 1, need: 0, layers: 1, S: null,
+      rows: ['. R .', 'R R R', '. R .'], answer: [['R', 2, 2]], source: '8팀 손 제작',
+      tip: '잉크가 떨어진 자리를 눌러 보세요' },
+    { id: 'p2', name: '연습 2: 겹친 두 방울', spec: '연습', n: 3, k: 2, need: 0, layers: 2, S: null,
+      rows: ['. R B', 'R B B', '. R B'], answer: [['R', 2, 2], ['B', 2, 3]], source: '8팀 손 제작',
+      tip: '두 색을 떨어뜨려 같은 무늬를 만들어 보세요' },
+    { id: 'p3', name: '연습 3: 세 방울', spec: '연습', n: 4, k: 3, need: 0, layers: 2, S: null,
+      rows: ['. R . .', 'R R B .', 'G B B B', 'G G B .'],
+      answer: [['G', 4, 1], ['R', 2, 2], ['B', 3, 3]], source: '8팀 손 제작',
+      tip: '틀리면 방울 표식을 눌러 되감을 수 있어요' },
+    { id: 'a1', name: '5×5 방울 3', spec: '입문', n: 5, k: 3, need: 0, layers: 2, S: 3,
+      rows: ['. . . . B', '. . . B B', 'Y . R . B', 'Y R R R .', 'Y . R . .'],
+      answer: [['Y', 4, 1], ['R', 4, 3], ['B', 2, 5]], source: '1팀 E9 덧칠 쪽 판 #1',
+      tip: '여기부터 여분 잉크가 3개. 되감기 1번에 1개' },
+    { id: 'a2', name: '5×5 방울 4 (월·화)', spec: '월·화', n: 5, k: 4, need: 0, layers: 2, S: 3,
+      rows: ['. B B G .', '. . G G G', '. . . G R', '. . . R Y', '. . . Y Y'],
+      answer: [['R', 4, 5], ['B', 1, 3], ['G', 2, 4], ['Y', 5, 5]], source: '1팀 E1 가 묶음(월·화) 판 #1' },
+    { id: 'a3', name: '5×5 방울 4 (월·화) 둘째', spec: '월·화', n: 5, k: 4, need: 0, layers: 1, S: 3,
+      rows: ['Y Y Y . R', '. Y . R R', '. . B . R', 'G B B B .', 'G G B . .'],
+      answer: [['B', 4, 3], ['Y', 1, 2], ['G', 5, 1], ['R', 2, 5]], source: '1팀 E10 색당 1개 쪽 판 #2' },
+    { id: 'b1', name: '6×6 방울 6 (수·목)', spec: '수·목', n: 6, k: 6, need: 0, layers: 2, S: 3,
+      rows: ['B . . R . .', 'B B R R R .', 'B . . R . .', '. . P P P .', '. . O P . Y', '. O G G Y Y'],
+      answer: [['O', 6, 3], ['B', 2, 1], ['G', 6, 4], ['P', 4, 4], ['R', 2, 4], ['Y', 6, 6]],
+      source: '1팀 E1 가 묶음(수·목) 판 #1' },
+    { id: 'b2', name: '6×6 방울 6, 순서 추론 1', spec: '예시', n: 6, k: 6, need: 1, layers: 4, S: 3,
+      rows: ['. . G . . .', 'O G G G . .', 'O R G B B .', 'O Y Y B . .', '. . P P P .', '. . . P . .'],
+      answer: [['O', 3, 1], ['R', 3, 3], ['Y', 4, 3], ['P', 5, 4], ['B', 3, 4], ['G', 2, 3]],
+      source: '1팀 03 4장 예시 판', tip: '한 칸만 보이는 색은 순서로 자리를 좁혀요' },
+    { id: 'f1', name: '금 사양 1', spec: '금', n: 5, k: 6, need: 1, layers: 3, S: 2,
+      rows: ['. R R B .', '. . B B B', '. G G B O', '. P G O O', 'P P Y Y O'],
+      answer: [['P', 5, 2], ['G', 3, 3], ['Y', 5, 4], ['O', 4, 5], ['R', 1, 3], ['B', 2, 4]],
+      source: '1팀 E1 나 묶음(금) 판 #25' },
+    { id: 'f2', name: '금 사양 2', spec: '금', n: 5, k: 6, need: 1, layers: 3, S: 2,
+      rows: ['R R . . O', 'R . . O O', 'G B . Y O', 'B B Y Y Y', 'G P P Y .'],
+      answer: [['G', 4, 1], ['B', 4, 2], ['P', 5, 3], ['Y', 4, 4], ['R', 1, 1], ['O', 2, 5]],
+      source: '1팀 E1 나 묶음(금) 판 #44' },
+    { id: 'f3', name: '금 사양 3', spec: '금', n: 5, k: 6, need: 1, layers: 3, S: 2,
+      rows: ['. . . Y Y', '. . . R G', '. . R P R', 'B . P P P', 'B B O P O'],
+      answer: [['Y', 1, 5], ['B', 5, 1], ['G', 3, 5], ['O', 5, 4], ['R', 3, 4], ['P', 4, 4]],
+      source: '1팀 E8(금) 판 #4' },
+    { id: 's1', name: '토 사양', spec: '토', n: 5, k: 6, need: 1, layers: 4, S: 2,
+      rows: ['G G Y . .', 'G Y Y Y .', 'P R Y . .', 'P O R B .', 'O O O . .'],
+      answer: [['B', 4, 3], ['R', 4, 2], ['G', 1, 1], ['P', 4, 1], ['Y', 2, 3], ['O', 5, 2]],
+      source: '1팀 E12 토 사양 판 #2325' },
+    { id: 'u1', name: '일 사양', spec: '일', n: 5, k: 6, need: 2, layers: 3, S: 1,
+      rows: ['. R G G .', 'R R R . .', '. R . B .', 'P Y O B B', 'Y Y Y B .'],
+      answer: [['B', 4, 4], ['O', 4, 2], ['P', 5, 1], ['G', 1, 3], ['R', 2, 2], ['Y', 5, 2]],
+      source: '1팀 E12 일 사양 판 #273', tip: '여분 잉크 1개. 두 번 틀리면 실패' }
+  ];
+
+  function boardOf(level) { return parseBoard(level.rows); }
+
+  // 풀이기 판정의 통과·불통과 예시 (01 문서 4장·7장). 탐색 명령과 시드는 문서에 기재
+  var FIXTURES = {
+    // 3x3 방울 3, 시드 20261238 의 3번째 무작위 판: 위치 조합 2개 → 유일해 불통과
+    notUnique: { rows: ['R B .', 'B B B', 'R B Y'] },
+    // 유일해이면서 깊이 1 귀류로 안 풀리는 판: 무작위 63,000판(위치 유일 41,774판, 01 문서 4.5 탐색)에서 0건 → 예시 없음
+    uniqueButNotNoGuess: null
+  };
+
+  return {
+    RULES: RULES, RULE_TEXT: RULE_TEXT, PHASE: PHASE, MARKS: MARKS, LEVELS: LEVELS, FIXTURES: FIXTURES,
+    cross: cross, paint: paint, layerGrid: layerGrid, maxLayers: maxLayers, sameGrid: sameGrid,
+    parseBoard: parseBoard, boardOf: boardOf,
+    mismatchMarks: mismatchMarks, diverge: diverge, divergeAlt: divergeAlt, feedback: feedback,
+    newGame: newGame, phase: phase, isTerminal: isTerminal, allowedActions: allowedActions,
+    chipsLeft: chipsLeft, drop: drop, rewind: rewind, rewindPreview: rewindPreview, giveUp: giveUp,
+    retry: retry, viewAnswer: viewAnswer, usedSpare: usedSpare, gradeOf: gradeOf, grade: grade,
+    shapeCands: shapeCands, blankOk: blankOk, solveAll: solveAll, levelA: levelA, levelB: levelB,
+    needOrderCount: needOrderCount, candidateStages: candidateStages, solveTrace: solveTrace,
+    revealedPairs: revealedPairs, verifyBoard: verifyBoard, answerOf: answerOf,
+    fixedRelations: fixedRelations, contradiction: contradiction, hint: hint, useHint: useHint,
+    starsOf: starsOf, ahaOf: ahaOf, clearMoment: clearMoment
+  };
+});
+/* ENGINE:END */
+</script>
+<script>
+/* SYMBOLS:BEGIN */
+/* 색각 대비 기호 단일 원본 (검수 1회차 Q8, 01_core-rules-spec.md 4.2 표)
+ * - 24 단위 상자 안의 SVG 경로. f = 채움, s = 선 굵기(선 기호)
+ * - 사용처: overpaint-order.html (SYMBOLS 사본, 테스트 H8 이 글자 단위 대조),
+ *           mockups/e11-symbol-sheet.html (SYM, 테스트 H9 가 경로 대조),
+ *           test-sheets/boards-print.html 판 W (tools/sim_sheets.py 가 이 파일을 읽어 그림)
+ * - 채택 근거: 12px 래스터 겹침 최대 0.58 / 평균 0.31 (기존 덧칠 화면안 0.89 / 0.61), tools/output/symbol_overlap.txt
+ * - 상태: 잠정 (사람 변별 E11 전 [미검증])
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.InkSymbols = factory();
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+  var SYMBOLS = {
+    R: { d: 'M12 3L21 12L12 21L3 12Z', f: 1, label: '마름모' },
+    B: { d: 'M3 9c3-4 6-4 9 0s6 4 9 0M3 17c3-4 6-4 9 0s6 4 9 0', s: 3, label: '물결 두 줄' },
+    Y: { d: 'M9 3h6v18h-6Z', f: 1, label: '세로 막대' },
+    G: { d: 'M3 7h18a9 9 0 0 1-18 0Z', f: 1, label: '아래 반원' },
+    P: { d: 'M3.8 7a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0ZM13.8 7a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0ZM3.8 17a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0ZM13.8 17a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0Z', f: 1, label: '점 네 개' },
+    O: { d: 'M4 6h14v14', s: 4, label: '꺾쇠' }
+  };
+  var INK = '#1B1E28';
+  // 칸 색 위 기호 색: 흰색과 INK 중 대비가 큰 쪽 (WCAG 상대 휘도)
+  function lum(hex) {
+    var v = [1, 3, 5].map(function (i) {
+      var c = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+  }
+  function contrast(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+  function inkOn(bg) { return contrast(bg, '#FFFFFF') >= contrast(bg, INK) ? '#FFFFFF' : INK; }
+  function svgPath(k, color) {
+    var m = SYMBOLS[k];
+    var paint = m.f ? 'fill="' + color + '"' :
+      'fill="none" stroke="' + color + '" stroke-width="' + m.s + '" stroke-linecap="round" stroke-linejoin="round"';
+    return '<path d="' + m.d + '" ' + paint + '/>';
+  }
+  return { SYMBOLS: SYMBOLS, INK: INK, inkOn: inkOn, contrast: contrast, svgPath: svgPath };
+});
+/* SYMBOLS:END */
+</script>
+<script>
+(function () {
+  'use strict';
+  var E = OverpaintEngine;
+  var SY = InkSymbols;
+  var COLOR = {
+    R: { name: '빨강', hex: '#d6453a', shape: '마름모' },
+    B: { name: '파랑', hex: '#2c6bd6', shape: '물결 두 줄' },
+    Y: { name: '노랑', hex: '#e9b720', shape: '세로 막대' },
+    G: { name: '초록', hex: '#2a9a63', shape: '아래 반원' },
+    P: { name: '보라', hex: '#8552c4', shape: '점 네 개' },
+    O: { name: '주황', hex: '#ee8427', shape: '꺾쇠' }
+  };
+  // 기호 경로·글자색은 SYMBOLS 사본(engine/symbols.js)에서만 가져옴
+  var MARK = {
+    x: '<path d="M6 6 18 18M18 6 6 18"/>',
+    o: '<circle cx="12" cy="12" r="7.5"/>',
+    d: '<path d="M12 4.5 20 19H4Z"/>'
+  };
+  var MARK_TEXT = { x: '물들면 안 되는 칸', o: '물들어야 하는 칸', d: '다른 색이 위에 있어야 하는 칸' };
+  var KEY = 'overpaint-proto-v1';
+  // 저장 기록 판(검수 2회차 Q1): 판 목록이 바뀌면 옛 기록을 버림. 주소 ?fresh=1 / #fresh 이면 기록을 읽지 않고 처음부터
+  var SAVE_VERSION = 2;
+
+  function $(id) { return document.getElementById(id); }
+  function glyph(color) { return '<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">' + SY.svgPath(color, SY.inkOn(COLOR[color].hex)) + '</svg>'; }
+  function markSvg(m) {   // 모서리 배지 1종 (방울 표식 유무와 무관, 검수 2회차 Q8)
+    return '<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><g class="halo">' +
+      MARK[m] + '</g><g class="line">' + MARK[m] + '</g></svg>';
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); }
+
+  // ---------- 저장 (낙하 순서 목록, s, 시도 번호를 행동마다 기록) ----------
+  var LEVELS_SIG = E.LEVELS.map(function (x) { return x.id; }).join(',');
+  function emptyStore() { return { v: SAVE_VERSION, sig: LEVELS_SIG, cur: 0, games: {}, results: {} }; }
+  var store = emptyStore();
+  var resumeNote = null;   // 첫 화면 안내: null / 'resumed' / 'discarded' / 'fresh'
+  var wantFresh = /&fresh(=1)?&/.test('&' + String(location.search || '').replace(/^\?/, '') + '&' + String(location.hash || '').replace(/^#/, '') + '&');
+  try {
+    var raw = localStorage.getItem(KEY);
+    if (raw) {
+      var parsed = JSON.parse(raw);
+      if (wantFresh) resumeNote = 'fresh';
+      else if (!parsed || parsed.v !== SAVE_VERSION || parsed.sig !== LEVELS_SIG || !parsed.games || !parsed.results) resumeNote = 'discarded';
+      else { store = parsed; if (Object.keys(store.games).length) resumeNote = 'resumed'; }
+    }
+  } catch (e) { resumeNote = raw ? 'discarded' : null; /* 저장소를 못 쓰는 환경에서는 기록 없이 진행 */ }
+  if (!(store.cur >= 0 && store.cur < E.LEVELS.length)) store.cur = 0;
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { /* 무시 */ } }
+
+  var ui, lv, board, state, replayTimer = null, clearTimer = null, audio = null;
+  // 시험용 초기화 버튼 2개는 주소 ?debug=1 일 때만 표시 (검수 3회차 Q3·Q10, 01 2.2 '시험용 초기화' 행)
+  var DEBUG = /&debug=1&/.test('&' + String(location.search || '').replace(/^\?/, '') + '&');
+  function resetUi() {
+    if (replayTimer) { clearTimeout(replayTimer); replayTimer = null; }
+    if (clearTimer) { clearTimeout(clearTimer); clearTimer = null; }
+    ui = { chip: null, rewindSel: null, confirmGiveUp: false, hint: null, replay: null, viewLast: false,
+      fresh: false, msg: null, press: null, clear: null };
+  }
+  function openLevel(i) {
+    store.cur = i;
+    lv = E.LEVELS[i];
+    board = E.boardOf(lv);
+    state = store.games[lv.id] || E.newGame(board, lv.S);
+    resetUi();
+    save();
+    render();
+  }
+  function commit(next) {
+    var before = state ? E.phase(board, state) : null;
+    state = next;
+    store.games[lv.id] = state;
+    var ph = E.phase(board, state);
+    if (ph === E.PHASE.SUCCESS && before !== E.PHASE.SUCCESS) startClear();
+    if ((ph === E.PHASE.SUCCESS || ph === E.PHASE.FAIL) && !store.results[lv.id]) {
+      store.results[lv.id] = resultLabel();   // 기록은 첫 시도 결과로 고정
+    }
+    save();
+  }
+  // ---------- 클리어 순간 (메인 결정 D5): 떨어진 순서대로 재번짐 → 열쇠 방울 강조 + 상승음 + 별 ----------
+  function reduceMotion() {
+    try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
+  }
+  function playTones(m) {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;   // 소리 없는 환경 = 화면 연출만
+    try {
+      if (!audio) audio = new AC();
+      if (audio.state === 'suspended' && audio.resume) audio.resume();
+      var t0 = audio.currentTime + 0.02;
+      m.tones.forEach(function (f, i) {
+        var o = audio.createOscillator(), g = audio.createGain();
+        var t = t0 + i * m.stepMs / 1000, end = t + m.toneMs / 1000;
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(i + 1 === m.key ? 0.2 : 0.1, t + 0.02);   // 열쇠 방울 음만 크게
+        g.gain.exponentialRampToValueAtTime(0.0001, end);
+        o.connect(g); g.connect(audio.destination);
+        o.start(t); o.stop(end + 0.02);
+      });
+    } catch (e) { /* 소리 실패는 무시 */ }
+  }
+  function startClear() {
+    var m = E.clearMoment(board, state);
+    if (!m) return;
+    var skip = reduceMotion();
+    ui.clear = { m: m, shown: skip ? m.seq.length : 0, done: skip };
+    playTones(m);
+    if (!skip) clearTimer = setTimeout(stepClear, 120);
+  }
+  function stepClear() {
+    clearTimer = null;
+    if (!ui.clear || ui.clear.done) return;
+    ui.clear.shown++;
+    ui.fresh = true;
+    if (ui.clear.shown >= ui.clear.m.seq.length) ui.clear.done = true;
+    render();
+    if (!ui.clear.done) clearTimer = setTimeout(stepClear, ui.clear.m.stepMs);
+  }
+  function starText(n) { return '★★★'.slice(0, n) + '☆☆☆'.slice(0, 3 - n); }
+
+  function resultLabel() {
+    var g = E.grade(board, state);
+    if (!g) return '실패';
+    return g.label + (g.hint ? ' · 힌트 사용' : '');
+  }
+
+  // ---------- 그리기 ----------
+  function cellHtml(color, idx, inner, cls) {
+    var style = color ? ' style="background:' + COLOR[color].hex + '"' : '';
+    var label = (Math.floor(idx / board.n) + 1) + '행 ' + (idx % board.n + 1) + '열 ' + (color ? COLOR[color].name + ' ' + COLOR[color].shape : '빈칸');
+    return '<div class="cell' + (cls ? ' ' + cls : '') + '" data-i="' + idx + '"' + style + ' aria-label="' + label + '">' + inner + '</div>';
+  }
+
+  function renderTarget() {
+    var html = '';
+    for (var i = 0; i < board.target.length; i++) {
+      var c = board.target[i];
+      var hinted = ui.hint && ui.hint.cell[0] * board.n + ui.hint.cell[1] === i;
+      html += cellHtml(c, i, c ? glyph(c) : '', hinted ? 'hinted' : '');
+    }
+    var el = $('target-board');
+    el.style.setProperty('--n', board.n);
+    el.innerHTML = html;
+  }
+
+  function shownDrops() {
+    if (ui.replay) return ui.replay.seq.slice(0, ui.replay.shown);
+    if (ui.clear && !ui.clear.done) return ui.clear.m.seq.slice(0, ui.clear.shown);
+    if (ui.viewLast && state.last) return state.last.drops;
+    return state.drops;
+  }
+
+  function renderMine() {
+    var drops = shownDrops();
+    var grid = E.paint(board.n, drops);
+    var readonly = !!(ui.replay || ui.viewLast || (ui.clear && !ui.clear.done));
+    var cm = (ui.clear && !ui.replay && !ui.viewLast) ? ui.clear : null;   // 열쇠 방울: 그 방울이 다시 번진 뒤부터 강조
+    var fb = null;
+    if (!ui.replay && drops.length === board.K) {
+      var d = E.diverge(board.n, board.target, drops);
+      if (d.marks.length) fb = d;
+    }
+    var markAt = {};
+    if (fb) fb.marks.forEach(function (m) { markAt[m.r * board.n + m.c] = m.mark; });
+    var centerAt = {};
+    drops.forEach(function (dp, k) { centerAt[dp.r * board.n + dp.c] = k; });
+    var back = (!readonly && ui.rewindSel) ? E.rewindPreview(state, ui.rewindSel) : [];
+    var freshCells = {};
+    if (ui.fresh && drops.length) {
+      var lastDrop = drops[drops.length - 1];
+      E.cross(board.n, lastDrop.r, lastDrop.c).forEach(function (p) { freshCells[p[0] * board.n + p[1]] = true; });
+    }
+    var html = '';
+    for (var i = 0; i < grid.length; i++) {
+      var c = grid[i], inner = '', cls = [];
+      var hasMarker = centerAt[i] !== undefined;
+      if (c && !hasMarker) inner += glyph(c);
+      if (hasMarker) {
+        var dp = drops[centerAt[i]];
+        var mcls = 'marker';
+        if (back.indexOf(dp.color) >= 0) mcls += ' returning';
+        if (fb && fb.index === centerAt[i] + 1) mcls += ' diverged';
+        if (cm && centerAt[i] + 1 === cm.m.key && (cm.done || cm.shown >= cm.m.key)) mcls += ' key';
+        inner += '<span class="' + mcls + '" style="background:' + COLOR[dp.color].hex + '">' + glyph(dp.color) + (centerAt[i] + 1) + '</span>';
+      }
+      if (markAt[i]) { inner += markSvg(markAt[i]); cls.push('mismatch'); }
+      if (freshCells[i]) cls.push('fresh');
+      if (cm && cm.done && c === cm.m.keyColor) cls.push('keycell');
+      html += cellHtml(c, i, inner, cls.join(' '));
+    }
+    var el = $('my-board');
+    el.style.setProperty('--n', board.n);
+    el.classList.toggle('readonly', readonly);
+    el.innerHTML = html;
+    ui.fresh = false;
+    var title = '<b>내 판</b> · 칩을 고르고 칸에 떨어뜨리기';
+    if (ui.replay) title = '<b>' + (ui.replay.mine ? '내 덧칠 재생' : '정답 재생') + '</b> · ' + ui.replay.shown + ' / ' + ui.replay.seq.length + ' 방울';
+    else if (ui.viewLast) title = '<b>직전 시도</b> · 보기 전용';
+    else if (cm && !cm.done) title = '<b>클리어!</b> · 떨어진 순서대로 다시 번짐 ' + cm.shown + ' / ' + cm.m.seq.length;
+    else if (cm) title = '<b>내 판</b> · 완성 · 열쇠 방울 ' + cm.m.key + '번째';
+    $('mine-title').innerHTML = title;
+    return fb;
+  }
+
+  function renderChips() {
+    var left = E.chipsLeft(board, state);
+    var order = {};
+    state.drops.forEach(function (d, k) { order[d.color] = k + 1; });
+    var back = ui.rewindSel ? E.rewindPreview(state, ui.rewindSel) : [];
+    var html = '';
+    board.colors.forEach(function (c) {
+      var used = left.indexOf(c) < 0;
+      var cls = 'chip' + (used && back.indexOf(c) < 0 ? ' used' : '') + (ui.chip === c ? ' sel' : '') + (back.indexOf(c) >= 0 ? ' back' : '');
+      var label = COLOR[c].name + ' ' + COLOR[c].shape + (used ? ' (' + order[c] + '번째로 놓음)' : ' 칩');
+      var body = used && back.indexOf(c) < 0 ? order[c] + '번' : glyph(c);
+      var style = (used && back.indexOf(c) < 0) ? '' : ' style="background:' + COLOR[c].hex + '"';
+      html += '<button type="button" class="' + cls + '" data-color="' + c + '" aria-label="' + label + '" aria-pressed="' + (ui.chip === c) + '"' + style + '>' + body + '</button>';
+    });
+    $('chips').innerHTML = html;
+  }
+
+  function renderSpare() {
+    var html;
+    if (state.S === null) html = '여분 잉크 무제한 <span style="font-weight:400">(연습)</span>';
+    else {
+      html = '여분 잉크 ' + state.s + ' / ' + state.S + ' <span class="drops">';
+      for (var i = 0; i < state.S; i++) html += '<span class="ink' + (i < state.s ? '' : ' used') + '"></span>';
+      html += '</span>';
+    }
+    $('spare').innerHTML = html;
+    $('level-info').textContent = lv.n + '×' + lv.n + ' · 방울 ' + lv.k + ' · ' + lv.spec + (state.attempt > 1 ? ' · ' + state.attempt + '번째 시도' : '') +
+      (state.hintUsed ? ' · 힌트 사용' : '');
+  }
+
+  function legendHtml(marks) {
+    var seen = {};
+    marks.forEach(function (m) { seen[m.mark] = (seen[m.mark] || 0) + 1; });
+    var out = '<div class="legend">';
+    ['x', 'o', 'd'].forEach(function (k) {
+      if (seen[k]) out += '<span><b>' + E.MARKS[k] + '</b> ' + MARK_TEXT[k] + ' ' + seen[k] + '칸</span>';
+    });
+    return out + '</div>';
+  }
+
+  function renderFeedback(fb, ph) {
+    var h = '';
+    if (ui.replay) {
+      h = '<div class="head">' + (ui.replay.mine ? '내 덧칠 다시 보기' : '정답 덧칠 재생') + '</div><div class="sub">한 방울씩 순서대로 보여 줌 · ' + ui.replay.shown + ' / ' + ui.replay.seq.length + '</div>';
+    } else if (ui.viewLast) {
+      h = '<div class="head">직전 시도 (보기 전용)</div>';
+      if (fb) h += '<div class="sub">' + fb.index + '번째 방울부터 달라짐</div>' + legendHtml(fb.marks);
+      else h += '<div class="sub">포기로 끝난 시도 · 방울 ' + state.last.drops.length + '개</div>';
+    } else if (ui.confirmGiveUp) {
+      h = '<div class="head bad">이 판을 포기할까요?</div><div class="sub">포기하면 실패로 처리됨</div>' +
+        '<div class="inline-btns"><button class="btn danger" id="btn-giveup-yes" type="button">포기 확정</button>' +
+        '<button class="btn" id="btn-giveup-no" type="button">계속하기</button></div>';
+    } else if (ui.rewindSel) {
+      var back = E.rewindPreview(state, ui.rewindSel);
+      var from = state.drops.length - back.length + 1;
+      h = '<div class="head">' + from + '번째 방울부터 ' + back.length + '개가 칩으로 돌아옴</div>' +
+        '<div class="sub">' + (state.S === null ? '연습 판이라 여분 잉크는 줄지 않음' : '여분 잉크 1개 사용 (' + state.s + ' → ' + (state.s - 1) + ')') +
+        ' · 같은 표식을 한 번 더 누르면 확정, 다른 방울 표식을 누르면 그 방울로 바꿈, 그 밖의 칸을 누르면 취소</div>';
+    } else if (ph === E.PHASE.SUCCESS) {
+      var g = E.grade(board, state);
+      var detail = g.grade ? '여분 잉크 ' + E.usedSpare(state) + '개 사용' + (g.hint ? ' · 힌트 사용' : '') :
+        (g.label === '연습' ? '연습 판은 등급 없음 · 되감기 ' + E.usedSpare(state) + '번' : '첫 시도 기록: ' + (store.results[lv.id] || '-'));
+      var mo = E.clearMoment(board, state);
+      h = '<div class="head good">성공 · ' + g.label + ' <span class="stars" aria-label="별 3개 중 ' + mo.stars + '개">' + starText(mo.stars) + '</span></div>' +
+        '<div class="sub">되감기 ' + mo.rewinds + '번 → 별 ' + mo.stars + '개 (되감기 0번 = 3 · 1번 = 2 · 2번 이상 = 1)</div>' +
+        '<div class="sub">열쇠 방울: ' + mo.key + '번째 ' + COLOR[mo.keyColor].name + ' · ' +
+        (mo.keyRule === E.RULES.order ? '순서로 자리가 정해진 방울' : '마지막으로 자리가 정해진 방울') + '</div>' +
+        '<div class="sub">' + detail + '</div>';
+    } else if (ph === E.PHASE.FAIL) {
+      h = '<div class="head bad">실패 · ' + (state.gaveUp ? '포기' : '여분 잉크 0개에서 불일치') + '</div>';
+      if (fb) h += '<div class="sub">' + fb.index + '번째 방울부터 달라짐</div>' + legendHtml(fb.marks);
+      h += '<div class="sub">재도전하면 여분 잉크가 ' + (state.S === null ? '무제한' : state.S + '개') + '로 돌아옴</div>';
+    } else if (ph === E.PHASE.MISMATCH) {
+      h = '<div class="head bad">불일치 · ' + fb.index + '번째 방울부터 달라짐</div>' + legendHtml(fb.marks) +
+        '<div class="sub">방울 표식을 눌러 되감기' + (state.S === null ? '' : ' (여분 잉크 ' + state.s + '개 남음)') + '</div>';
+    } else if (ui.hint) {
+      h = '<div class="head">근거 보기 · 규칙 "' + ui.hint.rule + '"</div><div class="sub">목표판 ' + (ui.hint.cell[0] + 1) + '행 ' +
+        (ui.hint.cell[1] + 1) + '열(깜박이는 칸)을 보세요 · ' + E.RULE_TEXT[ui.hint.rule] + '</div>';
+    } else if (ui.msg) {
+      h = '<div class="sub">' + esc(ui.msg) + '</div>';
+    } else if (ph === E.PHASE.NOSPARE) {
+      h = '<div class="head">여분 잉크 0개</div><div class="sub">이제 되감을 수 없음. 남은 방울을 놓으면 판정</div>';
+    } else if (ui.chip) {
+      h = '<div class="sub">' + COLOR[ui.chip].name + ' 칩 선택됨 · 내 판의 칸을 눌렀다 떼면 떨어짐 (칸 밖에서 떼면 취소)</div>';
+    } else {
+      h = '<div class="sub">' + esc(state.drops.length === 0 && lv.tip ? lv.tip : '칩을 고른 뒤 내 판의 칸을 누르세요') + '</div>';
+    }
+    $('feedback').innerHTML = h;
+  }
+
+  function renderActions(ph) {
+    var allowed = E.allowedActions(board, state);
+    var busy = !!ui.replay;
+    $('btn-next').hidden = !(ph === E.PHASE.SUCCESS && store.cur < E.LEVELS.length - 1);
+    $('btn-retry').hidden = allowed.indexOf('retry') < 0;
+    $('btn-retry').textContent = '재도전 (여분 잉크 ' + (state.S === null ? '무제한' : state.S + '개') + ')';
+    $('btn-answer').hidden = !(ph === E.PHASE.FAIL || ph === E.PHASE.SUCCESS);
+    $('btn-answer').textContent = ph === E.PHASE.SUCCESS ? '덧칠 다시 보기' : (busy ? '정답 다시 재생' : '정답 보기 (한 방울씩)');
+    $('btn-last').hidden = !(state.last && (ph === E.PHASE.PROGRESS || ph === E.PHASE.NOSPARE));
+    $('btn-last').textContent = ui.viewLast ? '내 판으로 돌아가기' : '직전 시도 보기';
+    $('btn-hint').disabled = allowed.indexOf('hint') < 0 || busy || ui.viewLast;
+    $('btn-hint').textContent = state.hintsLeft < 1 ? '근거 보기 (씀)' : '근거 보기';   // 종료 국면에서도 유지 (검수 1회차 Q4)
+    $('btn-giveup').disabled = allowed.indexOf('giveup') < 0 || busy;
+  }
+
+  function renderHeader() {
+    $('level-no').textContent = (store.cur + 1) + ' / ' + E.LEVELS.length;
+    $('level-name').textContent = lv.name;
+    $('btn-prev').disabled = store.cur === 0;
+    $('btn-nextlv').disabled = store.cur === E.LEVELS.length - 1;
+    var html = '';
+    E.LEVELS.forEach(function (x, i) {
+      html += '<li><button type="button" class="lv' + (i === store.cur ? ' cur' : '') + '" data-lv="' + i + '"><b>' + (i + 1) + '. ' + esc(x.name) +
+        '</b><small>' + x.n + '×' + x.n + ' · 방울 ' + x.k + ' · 여분 ' + (x.S === null ? '무제한' : x.S) + ' · ' + esc(store.results[x.id] || '기록 없음') + '</small></button></li>';
+    });
+    $('level-items').innerHTML = html;
+  }
+
+  function renderResume() {
+    var el = $('resume-note');
+    if (!resumeNote) { el.hidden = true; return; }
+    var t = resumeNote === 'resumed' ? '이전 기록에서 이어서 진행 중 (' + (store.cur + 1) + '번째 판). 처음부터 하려면 오른쪽 버튼'
+      : resumeNote === 'discarded' ? '저장 기록의 판 목록이 달라 기록을 버리고 처음부터 시작함'
+      : '주소의 fresh 지정으로 저장 기록을 읽지 않고 처음부터 시작함';
+    el.hidden = false;
+    $('resume-text').textContent = t;
+    $('btn-fresh-start').hidden = resumeNote !== 'resumed';
+  }
+  function render() {
+    renderResume();
+    var ph = E.phase(board, state);
+    if (!ui.replay && !ui.viewLast && (ph === E.PHASE.PROGRESS || ph === E.PHASE.NOSPARE)) {
+      var left = E.chipsLeft(board, state);
+      if (left.length === 1 && !ui.rewindSel) ui.chip = left[0];
+      if (ui.chip && left.indexOf(ui.chip) < 0) ui.chip = null;
+    } else {
+      ui.chip = null;
+    }
+    $('app').classList.toggle('cleared', ph === E.PHASE.SUCCESS && store.cur < E.LEVELS.length - 1);
+    $('btn-reset').hidden = !DEBUG;
+    $('btn-reset-all').hidden = !DEBUG;
+    renderHeader();
+    renderTarget();
+    var fb = renderMine();
+    renderChips();
+    renderSpare();
+    renderFeedback(fb, ph);
+    renderActions(ph);
+  }
+
+  // ---------- 행동 ----------
+  function tapCell(idx) {
+    if (ui.replay || ui.viewLast) return;
+    var ph = E.phase(board, state);
+    var r = Math.floor(idx / board.n), c = idx % board.n;
+    var dropHere = null;
+    state.drops.forEach(function (d) { if (d.r === r && d.c === c) dropHere = d; });
+    ui.msg = null;
+    ui.confirmGiveUp = false;
+    if (dropHere) {
+      if (ph === E.PHASE.NOSPARE) ui.msg = '여분 잉크가 0개라 되감을 수 없음';
+      else if (ph === E.PHASE.PROGRESS || ph === E.PHASE.MISMATCH) {
+        if (ui.rewindSel === dropHere.color) {
+          var res = E.rewind(board, state, dropHere.color);
+          ui.rewindSel = null;
+          if (res.ok) { ui.hint = null; commit(res.state); } else ui.msg = res.error;
+        } else {
+          ui.rewindSel = dropHere.color;   // 선택 없음 → 선택 / 다른 방울 선택 중 → 선택 전환 (01 3.1, 검수 2회차 Q4)
+        }
+      }
+      render();
+      return;
+    }
+    if (ui.rewindSel) { ui.rewindSel = null; render(); return; }
+    if (ph === E.PHASE.MISMATCH) { ui.msg = null; render(); return; }
+    if (ph !== E.PHASE.PROGRESS && ph !== E.PHASE.NOSPARE) return;
+    if (!ui.chip) { ui.msg = '먼저 아래에서 칩을 고르세요'; render(); return; }
+    var out = E.drop(board, state, ui.chip, r, c);
+    if (out.ok) { ui.chip = null; ui.hint = null; ui.fresh = true; commit(out.state); }
+    else ui.msg = out.error;
+    render();
+  }
+
+  function cellFromPoint(x, y) {
+    var el = document.elementFromPoint(x, y);
+    var cell = el && el.closest ? el.closest('#my-board .cell') : null;
+    return cell ? +cell.getAttribute('data-i') : null;
+  }
+  function setPressing(idx, on) {
+    var el = $('my-board').children[idx];
+    if (el) el.classList.toggle('pressing', on);
+  }
+  var myBoard = $('my-board');
+  // 누르는 동안은 테두리만 강조(번짐 미리보기 없음), 손을 뗄 때 확정, 칸 밖에서 떼면 취소
+  myBoard.addEventListener('pointerdown', function (e) {
+    if (e.button !== undefined && e.button > 0) return;
+    var idx = cellFromPoint(e.clientX, e.clientY);
+    if (idx === null) return;
+    e.preventDefault();
+    ui.press = { idx: idx, id: e.pointerId };
+    setPressing(idx, true);
+  });
+  window.addEventListener('pointermove', function (e) {
+    if (!ui.press || ui.press.id !== e.pointerId) return;
+    setPressing(ui.press.idx, cellFromPoint(e.clientX, e.clientY) === ui.press.idx);
+  });
+  window.addEventListener('pointerup', function (e) {
+    if (!ui.press || ui.press.id !== e.pointerId) return;
+    var idx = ui.press.idx;
+    ui.press = null;
+    setPressing(idx, false);
+    if (cellFromPoint(e.clientX, e.clientY) === idx) tapCell(idx);
+  });
+  window.addEventListener('pointercancel', function (e) {
+    if (!ui.press || ui.press.id !== e.pointerId) return;
+    setPressing(ui.press.idx, false);
+    ui.press = null;
+  });
+  myBoard.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  $('chips').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.chip') : null;
+    if (!b || ui.replay || ui.viewLast) return;
+    var color = b.getAttribute('data-color');
+    ui.rewindSel = null;
+    ui.confirmGiveUp = false;
+    ui.msg = null;
+    if (E.chipsLeft(board, state).indexOf(color) < 0) ui.msg = '이미 놓은 색. 고치려면 내 판의 방울 표식을 눌러 되감기';
+    else if (E.allowedActions(board, state).indexOf('drop') >= 0) ui.chip = (ui.chip === color ? null : color);
+    render();
+  });
+
+  $('feedback').addEventListener('click', function (e) {
+    var id = e.target && e.target.id;
+    if (id === 'btn-giveup-yes') {
+      var res = E.giveUp(board, state);
+      ui.confirmGiveUp = false;
+      if (res.ok) { ui.rewindSel = null; ui.hint = null; commit(res.state); }
+      render();
+    } else if (id === 'btn-giveup-no') {
+      ui.confirmGiveUp = false;
+      render();
+    }
+  });
+  function toggleZoom() {
+    var st = document.querySelector('.stage');
+    var on = !st.classList.contains('zoomgoal');
+    st.classList.toggle('zoomgoal', on);
+    $('btn-zoom').setAttribute('aria-pressed', on ? 'true' : 'false');
+    $('btn-zoom').textContent = on ? '목표판 작게' : '목표판 크게';
+  }
+  $('btn-zoom').addEventListener('click', toggleZoom);
+  $('target-board').addEventListener('click', toggleZoom);
+  $('btn-giveup').addEventListener('click', function () { ui.confirmGiveUp = true; ui.rewindSel = null; render(); });
+  $('btn-hint').addEventListener('click', function () {
+    var res = E.useHint(board, state);
+    if (res.ok) { ui.hint = res.hint; ui.rewindSel = null; ui.confirmGiveUp = false; commit(res.state); }
+    else ui.msg = res.error;
+    render();
+  });
+  $('btn-retry').addEventListener('click', function () {
+    var res = E.retry(board, state);
+    if (res.ok) { resetUi(); commit(res.state); }
+    render();
+  });
+  function stepReplay() {
+    replayTimer = null;
+    if (!ui.replay) return;
+    if (ui.replay.shown < ui.replay.seq.length) {
+      ui.replay.shown++;
+      ui.fresh = true;
+      render();
+      replayTimer = setTimeout(stepReplay, 800);
+    }
+  }
+  $('btn-answer').addEventListener('click', function () {
+    // 성공 뒤 "덧칠 다시 보기" = 내가 놓은 낙하 순서 재생 / 실패 뒤 "정답 보기" = 풀이기 정답 재생 (검수 2회차 Q4)
+    var mine = E.phase(board, state) === E.PHASE.SUCCESS;
+    var res = mine ? { ok: false } : E.viewAnswer(board, state);
+    if (res.ok) commit(res.state);     // 실패 뒤 정답 보기 = "정답 열람" 기록
+    resetUi();
+    ui.replay = { seq: mine ? state.drops.slice() : E.answerOf(board), shown: 0, mine: mine };
+    render();
+    replayTimer = setTimeout(stepReplay, 500);
+  });
+  $('btn-last').addEventListener('click', function () {
+    ui.viewLast = !ui.viewLast;
+    ui.rewindSel = null;
+    render();
+  });
+  $('btn-next').addEventListener('click', function () { if (store.cur < E.LEVELS.length - 1) openLevel(store.cur + 1); });
+  $('btn-prev').addEventListener('click', function () { if (store.cur > 0) openLevel(store.cur - 1); });
+  $('btn-nextlv').addEventListener('click', function () { if (store.cur < E.LEVELS.length - 1) openLevel(store.cur + 1); });
+  $('btn-levels').addEventListener('click', function () {
+    var list = $('level-list');
+    list.hidden = !list.hidden;
+    $('btn-levels').setAttribute('aria-expanded', String(!list.hidden));
+  });
+  $('level-items').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.lv') : null;
+    if (!b) return;
+    $('level-list').hidden = true;
+    $('btn-levels').setAttribute('aria-expanded', 'false');
+    openLevel(+b.getAttribute('data-lv'));
+  });
+  $('btn-reset').addEventListener('click', function () {
+    delete store.games[lv.id];
+    delete store.results[lv.id];
+    openLevel(store.cur);
+  });
+  $('btn-reset-all').addEventListener('click', function () {
+    store = emptyStore();
+    resumeNote = null;
+    openLevel(0);
+  });
+  $('btn-fresh-start').addEventListener('click', function () {
+    store = emptyStore();
+    resumeNote = null;
+    openLevel(0);
+  });
+  $('btn-resume-close').addEventListener('click', function () { resumeNote = null; render(); });
+
+  // 시험·기록용 읽기 전용 창구 (상태를 바꾸지 않음)
+  window.__overpaint = { snapshot: function () { return JSON.parse(JSON.stringify({ level: lv.id, phase: E.phase(board, state), state: state, results: store.results })); } };
+
+  openLevel(store.cur);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+{
+ "date": "2026-12-08T03:23:45.058Z",
+ "lead-1/samples/tokens.html": {
+  "W": 360,
+  "clippedBy": {
+   "DIV.tbl-wrap#:auto:right348": 198
+  },
+  "unclipped": [],
+  "unclippedN": 0
+ },
+ "lead-2/samples/tokens.html": {
+  "W": 360,
+  "clippedBy": {
+   "DIV.scroll#:auto:right344": 191
+  },
+  "unclipped": [],
+  "unclippedN": 0
+ },
+ "lead-2/samples/drop-bloom.html": {
+  "W": 360,
+  "clippedBy": {
+   "DIV.tbl-wrap#:auto:right348": 23
+  },
+  "unclipped": [],
+  "unclippedN": 0
+ },
+ "lead-1/samples/chain-bloom-tokens.html": {
+  "W": 360,
+  "clippedBy": {},
+  "unclipped": [],
+  "unclippedN": 0
+ }
+}

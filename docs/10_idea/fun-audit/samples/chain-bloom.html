@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>연쇄 번짐 (방향 대안 B 샘플)</title>
+<!-- m07 방향 대안 B 실행 샘플. 외부 요청 0. 한 번 탭 → 잉크가 번지며 알을 터뜨리고, 알은 색마다 다른 모양으로 번짐 -->
+<style>
+  :root { --ink: #1d1b18; --paper: #f4efe4; --blank: #e9e1cf; --line: #cfc6b2; --soft: #5e574b; --warn: #b3261e; --ok: #1f6f43; --gold: #e0a419; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--paper); color: var(--ink); overflow-x: hidden; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  #app { width: 100%; max-width: 460px; margin: 0 auto; padding: 10px 12px 24px; }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  h1 { font-size: 17px; margin: 0; }
+  #stage-dots { display: flex; gap: 4px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--ink); }
+  .dot.done { background: var(--ink); } .dot.now { background: var(--gold); }
+  #goal { font-size: 16px; font-weight: 800; margin: 8px 0 2px; }
+  #status { display: flex; justify-content: space-between; font-size: 14px; margin: 4px 0 8px; min-height: 22px; }
+  #tries { font-size: 18px; letter-spacing: 2px; }
+  #legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-bottom: 8px; font-size: 12px; color: var(--soft); }
+  #legend .lg { display: flex; align-items: center; gap: 4px; }
+  #legend svg { width: 30px; height: 30px; }
+  #board { width: 100%; display: grid; gap: 3px; background: var(--line); padding: 3px; border-radius: 10px; border: 2px solid var(--ink); touch-action: none; user-select: none; position: relative; }
+  .cell { position: relative; aspect-ratio: 1; background: var(--blank); border-radius: 5px; transition: background-color .15s; display: flex; align-items: center; justify-content: center; }
+  .cell.hit { animation: hit .3s ease-out; }
+  @keyframes hit { 0% { transform: scale(.55); } 70% { transform: scale(1.1); } 100% { transform: scale(1); } }
+  .egg { width: 74%; height: 74%; border-radius: 50%; border: 3px solid var(--ink); display: flex; align-items: center; justify-content: center; box-shadow: inset -4px -5px 0 rgba(0,0,0,.18); animation: bob 1.8s ease-in-out infinite; }
+  .egg svg { width: 70%; height: 70%; }
+  .egg.pop { animation: pop .32s ease-in forwards; }
+  @keyframes bob { 50% { transform: translateY(-2px) scale(1.03); } }
+  @keyframes pop { 0% { transform: scale(1); } 50% { transform: scale(1.35); } 100% { transform: scale(0); opacity: 0; } }
+  .combo { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); font-size: 34px; font-weight: 900; color: #fff; -webkit-text-stroke: 2px var(--ink);
+    pointer-events: none; animation: rise .7s ease-out forwards; z-index: 3; }
+  @keyframes rise { 0% { opacity: 0; transform: translate(-50%, -20%) scale(.6); } 30% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); } 100% { opacity: 0; transform: translate(-50%, -110%) scale(1); } }
+  .cell.left { box-shadow: inset 0 0 0 4px var(--ink), inset 0 0 0 7px #ffd84a; }
+  .cell.tap::before { content: ""; position: absolute; width: 36%; height: 36%; border-radius: 50%; border: 3px dashed var(--ink); }
+  #msg { min-height: 46px; margin-top: 8px; padding: 8px 10px; border: 2px solid var(--ink); border-radius: 10px; background: #fff; font-size: 14px; line-height: 1.45; }
+  #msg b.good { color: var(--ok); } #msg b.bad { color: var(--warn); }
+  .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  button { font: inherit; font-weight: 800; font-size: 15px; min-height: 48px; padding: 0 16px; border-radius: 10px; border: 2px solid var(--ink); background: #fff; color: var(--ink); cursor: pointer; }
+  button.primary { background: var(--ink); color: #fff; }
+  #over { position: fixed; inset: 0; background: rgba(29,27,24,.55); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 5; }
+  #over .card { background: var(--paper); border: 3px solid var(--ink); border-radius: 14px; padding: 18px 16px; width: 100%; max-width: 360px; text-align: center; }
+  #over h2 { margin: 0 0 4px; font-size: 22px; }
+  #stars { font-size: 34px; color: var(--gold); letter-spacing: 4px; min-height: 42px; text-shadow: 0 1px 0 var(--ink); }
+  #over p { margin: 6px 0; font-size: 14px; }
+  #share-box { width: 100%; font: inherit; font-size: 13px; min-height: 60px; margin-top: 6px; display: none; }
+  footer { margin-top: 14px; font-size: 12px; color: var(--soft); line-height: 1.5; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header><h1>연쇄 번짐</h1><div id="stage-dots"></div></header>
+  <div id="goal"></div>
+  <div id="status"><span id="tries"></span><span id="count"></span></div>
+  <div id="legend"></div>
+  <div id="board"></div>
+  <div id="msg"></div>
+  <div class="row"><button id="btn-retry">이 판 처음부터</button><button id="btn-sound">소리 켬</button></div>
+  <footer>방향 대안 B 샘플 · 6판 · 규칙: 빈 칸을 한 번 누르면 먹물이 십자로 번짐 → 닿은 알이 터지며 제 색 모양으로 번짐 → 연쇄. 한 판에 시도 3회, 판마다 정답 칸 수는 docs/10_idea/fun-audit/04_direction-options.md 4.2 표 · members/tools/output/m07_check_samples.txt</footer>
+</div>
+<div id="over"><div class="card">
+  <h2 id="ov-title"></h2><div id="stars"></div><p id="ov-sub"></p>
+  <div class="row" style="justify-content:center"><button id="btn-share">결과 복사</button><button id="btn-next" class="primary">다음 판</button></div>
+  <textarea id="share-box" readonly></textarea>
+</div></div>
+<script>
+(function () {
+  'use strict';
+  var N = 6;
+  // 색·기호: symbols.js 사본. shape = 터질 때 번지는 모양 (가운데 포함 5칸)
+  var COL = {
+    K: { name: '먹물', hex: '#1d1b18', shape: [[0,0],[-1,0],[1,0],[0,-1],[0,1]] },
+    R: { name: '빨강', hex: '#d6453a', d: 'M12 3L21 12L12 21L3 12Z', f: 1, shape: [[0,0],[-1,0],[1,0],[0,-1],[0,1]], how: '십자' },
+    B: { name: '파랑', hex: '#2c6bd6', d: 'M3 9c3-4 6-4 9 0s6 4 9 0M3 17c3-4 6-4 9 0s6 4 9 0', s: 3, shape: [[0,0],[0,-1],[0,-2],[0,1],[0,2]], how: '가로 2칸씩' },
+    Y: { name: '노랑', hex: '#e9b720', d: 'M9 3h6v18h-6Z', f: 1, shape: [[0,0],[-1,0],[-2,0],[1,0],[2,0]], how: '세로 2칸씩' },
+    G: { name: '초록', hex: '#2a9a63', d: 'M3 7h18a9 9 0 0 1-18 0Z', f: 1, shape: [[0,0],[-1,-1],[-1,1],[1,-1],[1,1]], how: '대각 1칸' }
+  };
+  function symSvg(k) {
+    var m = COL[k], c = k === 'Y' ? '#1B1E28' : '#FFFFFF';
+    var p = m.f ? 'fill="' + c + '"' : 'fill="none" stroke="' + c + '" stroke-width="' + m.s + '" stroke-linecap="round" stroke-linejoin="round"';
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + m.d + '" ' + p + '/></svg>';
+  }
+  function shapeSvg(k) {
+    var h = '<svg viewBox="0 0 25 25" aria-hidden="true"><rect x="0" y="0" width="25" height="25" fill="#e9e1cf"/>';
+    COL[k].shape.forEach(function (d) { h += '<rect x="' + ((d[1] + 2) * 5 + .5) + '" y="' + ((d[0] + 2) * 5 + .5) + '" width="4" height="4" fill="' + COL[k].hex + '"/>'; });
+    return h + '<rect x="10.5" y="10.5" width="4" height="4" fill="none" stroke="#1d1b18" stroke-width="1"/></svg>';
+  }
+  // 판: [행, 열, 색]. 정답 칸 수 = 스크립트 전수 계산(04_direction-options.md 4.2, m07_check_samples.txt)
+  var STAGES = [
+    { blobs: [[2,2,'R'],[3,3,'R']], goal: '한 번 눌러 알 2개를 모두 터뜨리기', tip: '두 알에 동시에 닿는 칸이 있습니다' },
+    { blobs: [[2,1,'R'],[2,3,'B'],[2,5,'B']], goal: '파랑은 가로로 멀리 번집니다', tip: '파랑을 터뜨리면 가로 2칸까지 닿습니다' },
+    { blobs: [[1,4,'R'],[3,0,'B'],[3,2,'Y'],[1,2,'B']], goal: '노랑은 세로로 번집니다', tip: '연쇄는 짧은 쪽에서 긴 쪽으로 이어 보세요' },
+    { blobs: [[2,3,'R'],[2,5,'Y'],[0,5,'B'],[0,3,'R']], goal: '딱 한 칸만 정답', tip: '알 하나로는 끊깁니다. 두 알 사이를 보세요' },
+    { blobs: [[4,5,'R'],[4,3,'B'],[2,1,'R'],[4,1,'B']], goal: '끝에서부터 거꾸로 생각하기', tip: '멀리 있는 빨강(2,1)에 닿을 수 있는 것은 무엇?' },
+    { blobs: [[4,2,'B'],[2,0,'Y'],[0,0,'G'],[2,4,'R'],[4,4,'B'],[4,0,'Y']], goal: '여섯 알, 한 번에', tip: '초록은 대각으로만 번집니다. 초록에 닿는 길은 하나뿐' }
+  ];
+  var $ = function (id) { return document.getElementById(id); };
+  var boardEl = $('board'), si = 0, st = null, results = [];
+  // 소리
+  var ac = null, soundOn = true;
+  function audio() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ac = null; } } return ac; }
+  function tone(f, dur, type, vol, delay) {
+    if (!soundOn) return; var a = audio(); if (!a) return;
+    var t = a.currentTime + (delay || 0), o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'triangle'; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || .18, t + .012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + .05);
+  }
+  var SCALE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5];
+  function popSnd(i) { tone(SCALE[Math.min(i, 7)], .22, 'triangle', .2); tone(SCALE[Math.min(i, 7)] * 2, .08, 'sine', .06); }
+  function dripSnd() { tone(260, .1, 'sine', .14); }
+  function bad() { tone(196, .18, 'square', .07); tone(147, .25, 'square', .06, .09); }
+  function fanfare() { [0, 2, 4, 7].forEach(function (k, j) { tone(SCALE[k], .45, 'triangle', .15, j * .08); }); tone(SCALE[7], .9, 'sine', .18, .34); }
+
+  function dots() { var h = ''; STAGES.forEach(function (s, i) { h += '<span class="dot ' + (i < si ? 'done' : (i === si ? 'now' : '')) + '"></span>'; }); $('stage-dots').innerHTML = h; }
+  function msg(h) { $('msg').innerHTML = h; }
+  function startStage(keepTries) {
+    var S = STAGES[si];
+    st = { S: S, tries: keepTries ? st.tries : 3, busy: false, used: keepTries ? st.used : 0 };
+    st.blob = {}; S.blobs.forEach(function (b) { st.blob[b[0] * N + b[1]] = b[2]; });
+    st.burst = {}; st.paint = new Array(N * N).fill(null);
+    dots(); $('goal').textContent = (si + 1) + '판 · ' + S.goal;
+    var kinds = []; S.blobs.forEach(function (b) { if (kinds.indexOf(b[2]) < 0) kinds.push(b[2]); });
+    var lg = '<span class="lg">' + shapeSvg('K') + '누른 칸: 십자</span>';
+    kinds.forEach(function (k) { lg += '<span class="lg">' + shapeSvg(k) + COL[k].name + ': ' + COL[k].how + '</span>'; });
+    $('legend').innerHTML = lg;
+    boardEl.innerHTML = ''; boardEl.style.gridTemplateColumns = 'repeat(' + N + ', 1fr)';
+    for (var i = 0; i < N * N; i++) { var c = document.createElement('div'); c.className = 'cell'; c.dataset.i = i; boardEl.appendChild(c); }
+    draw(); status();
+    if (!keepTries) msg('빈 칸을 <b>한 번</b> 누르세요. 먹물이 십자로 번지고, 닿은 알이 터지며 연쇄됩니다.');
+  }
+  function status() {
+    $('tries').textContent = '시도 ' + '●'.repeat(st.tries) + '○'.repeat(3 - st.tries);
+    var left = st.S.blobs.length - Object.keys(st.burst).length;
+    $('count').textContent = '남은 알 ' + left;
+  }
+  function draw() {
+    for (var i = 0; i < N * N; i++) {
+      var c = boardEl.children[i], k = st.paint[i];
+      c.style.backgroundColor = k ? COL[k].hex : '';
+      var egg = c.querySelector('.egg');
+      if (st.blob[i] && !st.burst[i]) {
+        if (!egg) { egg = document.createElement('div'); egg.className = 'egg'; egg.style.background = COL[st.blob[i]].hex; egg.innerHTML = symSvg(st.blob[i]); c.appendChild(egg); }
+      } else if (egg && !egg.classList.contains('pop')) egg.remove();
+    }
+  }
+  function spreadCells(r, c, k) {
+    var out = [];
+    COL[k].shape.forEach(function (d) { var rr = r + d[0], cc = c + d[1]; if (rr >= 0 && rr < N && cc >= 0 && cc < N) out.push(rr * N + cc); });
+    return out;
+  }
+  function run(r, c) {
+    st.busy = true; st.tries--; st.used++;
+    boardEl.children[r * N + c].classList.add('tap');
+    var wave = [[r, c, 'K']], combo = 0, w = 0;
+    dripSnd();
+    function tick() {
+      var next = [];
+      wave.forEach(function (s) {
+        spreadCells(s[0], s[1], s[2]).forEach(function (id) {
+          st.paint[id] = s[2];
+          var el = boardEl.children[id]; el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit');
+          if (st.blob[id] && !st.burst[id]) {
+            st.burst[id] = true; combo++;
+            var egg = el.querySelector('.egg'); if (egg) { egg.classList.add('pop'); setTimeout(function () { egg.remove(); }, 330); }
+            popSnd(combo - 1);
+            next.push([Math.floor(id / N), id % N, st.blob[id]]);
+          }
+        });
+      });
+      if (combo >= 2 && next.length) {
+        var prev = boardEl.querySelector('.combo'); if (prev) prev.remove();
+        var cb = document.createElement('div'); cb.className = 'combo'; cb.textContent = '연쇄 ×' + combo; boardEl.appendChild(cb); setTimeout(function () { cb.remove(); }, 720);
+      }
+      draw(); status(); w++;
+      wave = next;
+      if (wave.length) setTimeout(tick, 260); else setTimeout(done, 380);
+    }
+    setTimeout(tick, 60);
+  }
+  function done() {
+    var total = st.S.blobs.length, got = Object.keys(st.burst).length;
+    if (got === total) { win(); return; }
+    bad();
+    var left = []; Object.keys(st.blob).forEach(function (id) { if (!st.burst[id]) left.push(+id); });
+    left.forEach(function (id) { boardEl.children[id].classList.add('left'); });
+    var head = (total - got === 1) ? '<b class="bad">아깝다! 1개 남았어요.</b> ' : '<b class="bad">' + (total - got) + '개 남음.</b> ';
+    if (st.tries <= 0) { msg(head + '시도를 다 썼습니다.'); setTimeout(fail, 900); return; }
+    msg(head + '노란 테두리 알까지 닿지 못했습니다. ' + (st.used >= 1 ? '도움말: ' + st.S.tip : ''));
+    setTimeout(function () { var t = st.tries, u = st.used; startStage(true); st.tries = t; st.used = u; status();
+      left.forEach(function (id) { boardEl.children[id].classList.add('left'); }); setTimeout(function () { left.forEach(function (id) { boardEl.children[id].classList.remove('left'); }); }, 1400); }, 1100);
+  }
+  function win() {
+    st.busy = true;
+    // 완성 연출: 칠해진 칸이 가운데부터 차례로 튀어오름
+    var order = []; for (var i = 0; i < N * N; i++) order.push(i);
+    order.sort(function (a, b) { var da = Math.abs(a / N - 2.5) + Math.abs(a % N - 2.5), db = Math.abs(b / N - 2.5) + Math.abs(b % N - 2.5); return da - db; });
+    order.forEach(function (id, j) { setTimeout(function () { var el = boardEl.children[id]; if (!st.paint[id]) el.style.backgroundColor = '#f7e7b0'; el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); }, j * 18); });
+    fanfare();
+    var stars = st.used === 1 ? 3 : (st.used === 2 ? 2 : 1); results[si] = st.used;
+    setTimeout(function () {
+      $('ov-title').textContent = (si + 1) + '판 · 연쇄 완성!';
+      $('stars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+      $('ov-sub').textContent = st.used === 1 ? '한 번에 성공' : st.used + '번째 시도에 성공';
+      $('btn-next').textContent = si === STAGES.length - 1 ? '처음 판으로' : '다음 판'; $('share-box').style.display = 'none';
+      $('over').style.display = 'flex'; st.failed = false;
+    }, N * N * 18 + 300);
+  }
+  function fail() {
+    results[si] = 0;
+    $('ov-title').textContent = '다시 해 볼까요?'; $('stars').textContent = '';
+    $('ov-sub').textContent = '도움말: ' + st.S.tip; $('btn-next').textContent = '다시 하기'; $('share-box').style.display = 'none';
+    $('over').style.display = 'flex'; st.failed = true;
+  }
+  $('btn-next').addEventListener('click', function () { $('over').style.display = 'none'; if (!st.failed) si = (si + 1) % STAGES.length; startStage(); });
+  $('btn-retry').addEventListener('click', function () { startStage(); });
+  $('btn-sound').addEventListener('click', function () { soundOn = !soundOn; this.textContent = soundOn ? '소리 켬' : '소리 끔'; });
+  $('btn-share').addEventListener('click', function () {
+    var line = STAGES.map(function (s, i) { var v = results[i]; return v === undefined ? '□' : (v === 0 ? '×' : ['', '①', '②', '③'][v]); }).join('');
+    var text = '연쇄 번짐 ' + line + ' (숫자 = 성공한 시도)';
+    var box = $('share-box'); box.value = text; box.style.display = 'block'; box.select();
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(function () {});
+  });
+  boardEl.addEventListener('pointerdown', function (e) {
+    var c = e.target.closest('.cell'); if (!c || st.busy) return; e.preventDefault(); audio();
+    var i = +c.dataset.i;
+    if (st.blob[i]) { msg('알이 아닌 <b>빈 칸</b>을 눌러 먹물을 떨어뜨리세요.'); dripSnd(); return; }
+    run(Math.floor(i / N), i % N);
+  });
+  window.__sample = { stages: STAGES, state: function () { return st; }, go: function (k) { si = k; startStage(); } };
+  startStage();
+})();
+</script>
+</body>
+</html>

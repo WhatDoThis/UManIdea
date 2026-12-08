@@ -1,0 +1,554 @@
+{
+ "date": "2026-12-08T03:16:42.095Z",
+ "tool": "stage.mjs (검수 3회차: h640 카드 맞춤·--audio-offset)",
+ "first": {
+  "sw": 360,
+  "pending": true
+ },
+ "firstRun": {
+  "alt": "A",
+  "end": 1901,
+  "maxLag": 12,
+  "avgLag": 4.216666666666666,
+  "offset": 0,
+  "clock": "audio",
+  "audioState": "running",
+  "rm": false,
+  "tones": 9,
+  "check": {
+   "match": 36,
+   "opaque": 36,
+   "layers": 0,
+   "text": "목표판 일치 36/36 · 칸 불투명 36/36 · 판 안 반투명·혼합 층 0"
+  }
+ },
+ "keys": [
+  {
+   "key": 1,
+   "color": "O",
+   "dropCell": 12,
+   "targetKeyCells": [
+    12
+   ],
+   "plateKeyRing": [
+    12
+   ],
+   "plateKeyBadge": [
+    12
+   ],
+   "ringEqTarget": true,
+   "lede": "예시 판 6×6 · 방울 6 · 열쇠 = 1번째 주황 (아래 \"열쇠 방울\"에서 전환)",
+   "store": "m4-stage-clear-b2-cleared-adopted",
+   "check": "목표판 일치 36/36 · 칸 불투명 36/36 · 판 안 반투명·혼합 층 0",
+   "badge": {
+    "markers": 6,
+    "points": 171,
+    "covered": 0,
+    "by": []
+   }
+  },
+  {
+   "key": 2,
+   "color": "R",
+   "dropCell": 14,
+   "targetKeyCells": [
+    13
+   ],
+   "plateKeyRing": [
+    13
+   ],
+   "plateKeyBadge": [
+    14
+   ],
+   "ringEqTarget": true,
+   "lede": "예시 판 6×6 · 방울 6 · 열쇠 = 2번째 빨강 (아래 \"열쇠 방울\"에서 전환)",
+   "store": "m4-stage-clear-b2-cleared-adopted",
+   "check": "목표판 일치 36/36 · 칸 불투명 36/36 · 판 안 반투명·혼합 층 0",
+   "badge": {
+    "markers": 6,
+    "points": 171,
+    "covered": 0,
+    "by": []
+   }
+  },
+  {
+   "key": 3,
+   "color": "Y",
+   "dropCell": 20,
+   "targetKeyCells": [
+    20
+   ],
+   "plateKeyRing": [
+    20
+   ],
+   "plateKeyBadge": [
+    20
+   ],
+   "ringEqTarget": true,
+   "lede": "예시 판 6×6 · 방울 6 · 열쇠 = 3번째 노랑 (아래 \"열쇠 방울\"에서 전환)",
+   "store": "m4-stage-clear-b2-cleared-adopted",
+   "check": "목표판 일치 36/36 · 칸 불투명 36/36 · 판 안 반투명·혼합 층 0",
+   "badge": {
+    "markers": 6,
+    "points": 171,
+    "covered": 0,
+    "by": []
+   }
+  },
+  {
+   "key": 4,
+   "color": "P",
+   "dropCell": 27,
+   "targetKeyCells": [
+    27
+   ],
+   "plateKeyRing": [
+    27
+   ],
+   "plateKeyBadge": [
+    27
+   ],
+   "ringEqTarget": true,
+   "lede": "예시 판 6×6 · 방울 6 · 열쇠 = 4번째 보라 (아래 \"열쇠 방울\"에서 전환)",
+   "store": "m4-stage-clear-b2-cleared-adopted",
+   "check": "목표판 일치 36/36 · 칸 불투명 36/36 · 판 안 반투명·혼합 층 0",
+   "badge": {
+    "markers": 6,
+    "points": 171,
+    "covered": 0,
+    "by": []
+   }
+  },
+  {
+   "key": 5,
+   "color": "B",
+   "dropCell": 15,
+   "targetKeyCells": [
+    15
+   ],
+   "plateKeyRing": [
+    15
+   ],
+   "plateKeyBadge": [
+    15
+   ],
+   "ringEqTarget": true,
+   "lede": "예시 판 6×6 · 방울 6 · 열쇠 = 5번째 파랑 (아래 \"열쇠 방울\"에서 전환)",
+   "store": "m4-stage-clear-b2-cleared-adopted",
+   "check": "목표판 일치 36/36 · 칸 불투명 36/36 · 판 안 반투명·혼합 층 0",
+   "badge": {
+    "markers": 6,
+    "points": 171,
+    "covered": 0,
+    "by": []
+   }
+  },
+  {
+   "key": 6,
+   "color": "G",
+   "dropCell": 8,
+   "targetKeyCells": [
+    8
+   ],
+   "plateKeyRing": [
+    8
+   ],
+   "plateKeyBadge": [
+    8
+   ],
+   "ringEqTarget": true,
+   "lede": "예시 판 6×6 · 방울 6 · 열쇠 = 6번째 초록 (아래 \"열쇠 방울\"에서 전환)",
+   "store": "m4-stage-clear-b2-cleared-adopted",
+   "check": "목표판 일치 36/36 · 칸 불투명 36/36 · 판 안 반투명·혼합 층 0",
+   "badge": {
+    "markers": 6,
+    "points": 171,
+    "covered": 0,
+    "by": []
+   }
+  }
+ ],
+ "key2Run": {
+  "alt": "A",
+  "end": 1920,
+  "maxLag": 20,
+  "avgLag": 7.766666666666666,
+  "offset": 0,
+  "clock": "audio",
+  "audioState": "running",
+  "rm": false,
+  "tones": 9,
+  "check": {
+   "match": 36,
+   "opaque": 36,
+   "layers": 0,
+   "text": "목표판 일치 36/36 · 칸 불투명 36/36 · 판 안 반투명·혼합 층 0"
+  }
+ },
+ "key2Badge": {
+  "markers": 6,
+  "points": 174,
+  "covered": 0,
+  "by": []
+ },
+ "key2BadgeMid": [
+  {
+   "approxMs": 560,
+   "markers": 3,
+   "points": 85,
+   "covered": 0,
+   "by": []
+  },
+  {
+   "approxMs": 1560,
+   "markers": 6,
+   "points": 163,
+   "covered": 0,
+   "by": []
+  },
+  {
+   "approxMs": 1700,
+   "markers": 6,
+   "points": 168,
+   "covered": 0,
+   "by": []
+  }
+ ],
+ "yellowRun": {
+  "alt": "A",
+  "end": 1901,
+  "maxLag": 21.3,
+  "avgLag": 8.424999999999999,
+  "offset": 0,
+  "clock": "audio",
+  "audioState": "running",
+  "rm": false,
+  "tones": 9,
+  "check": {
+   "match": 36,
+   "opaque": 36,
+   "layers": 0,
+   "text": "목표판 일치 36/36 · 칸 불투명 36/36 · 판 안 반투명·혼합 층 0"
+  }
+ },
+ "normal360": [
+  {
+   "n": 10,
+   "key": 2,
+   "min": 1901,
+   "max": 1920,
+   "ends": "1901,1920,1909,1901,1909,1909,1901,1901,1909,1909",
+   "maxLag": 21.3,
+   "maxLagEach": "10.7,20,20,12,21.3,20,12,21.3,20,20",
+   "avgLag": "3.3~8.4",
+   "clock": "audio",
+   "planOffset": "0",
+   "tones": "9",
+   "check": "목표판 일치 36/36 · 칸 불투명 36/36 · 판 안 반투명·혼합 층 0"
+  },
+  {
+   "n": 5,
+   "key": 3,
+   "min": 1901,
+   "max": 1909,
+   "ends": "1901,1901,1909,1901,1901",
+   "maxLag": 20,
+   "maxLagEach": "12,12,20,12,9.3",
+   "avgLag": "2~8.2",
+   "clock": "audio",
+   "planOffset": "0",
+   "tones": "9",
+   "check": "목표판 일치 36/36 · 칸 불투명 36/36 · 판 안 반투명·혼합 층 0"
+  }
+ ],
+ "cpu4_360": [
+  {
+   "n": 5,
+   "key": 2,
+   "min": 1901,
+   "max": 1912,
+   "ends": "1909,1909,1912,1912,1901",
+   "maxLag": 30.7,
+   "maxLagEach": "28,28,30.7,30.7,30.7",
+   "avgLag": "7.3~10.9",
+   "clock": "audio",
+   "planOffset": "0",
+   "tones": "9",
+   "check": "목표판 일치 36/36 · 칸 불투명 36/36 · 판 안 반투명·혼합 층 0"
+  }
+ ],
+ "reducedMotion": {
+  "mq": true,
+  "chk": false,
+  "run": {
+   "n": 3,
+   "key": 2,
+   "min": 0,
+   "max": 0,
+   "ends": "0,0,0",
+   "maxLag": 0,
+   "maxLagEach": "0,0,0",
+   "avgLag": "0~0",
+   "clock": "audio",
+   "planOffset": "",
+   "tones": "9",
+   "check": "목표판 일치 36/36 · 칸 불투명 36/36 · 판 안 반투명·혼합 층 0"
+  },
+  "last": {
+   "alt": "A",
+   "end": 0,
+   "maxLag": 0,
+   "avgLag": 0,
+   "offset": null,
+   "clock": "audio",
+   "audioState": "running",
+   "rm": true,
+   "tones": 9,
+   "check": {
+    "match": 36,
+    "opaque": 36,
+    "layers": 0,
+    "text": "목표판 일치 36/36 · 칸 불투명 36/36 · 판 안 반투명·혼합 층 0"
+   }
+  }
+ },
+ "reload": {
+  "store": "1",
+  "pending": false,
+  "rmClass": true,
+  "m4": "undefined(재생 0)",
+  "note": "이미 완성한 판: 새로고침 뒤에는 연출 없이 결과만 표시 (1회 한정). 다시 재생 = 시안 검토용",
+  "check": "목표판 일치 36/36 · 칸 불투명 36/36 · 판 안 반투명·혼합 층 0",
+  "key": {
+   "key": 2,
+   "color": "R",
+   "dropCell": 14,
+   "targetKeyCells": [
+    13
+   ],
+   "plateKeyRing": [
+    13
+   ],
+   "plateKeyBadge": [
+    14
+   ],
+   "ringEqTarget": true,
+   "lede": "예시 판 6×6 · 방울 6 · 열쇠 = 2번째 빨강 (아래 \"열쇠 방울\"에서 전환)",
+   "store": "m4-stage-clear-b2-cleared-adopted"
+  },
+  "after2500": "undefined(재생 0)"
+ },
+ "grain360": {
+  "seed": 712,
+  "ms": 164.9,
+  "W": 180,
+  "H": 506,
+  "cssW": 360,
+  "cssH": 1011,
+  "dots": 39172,
+  "fibers": 19,
+  "fgContrast": 14.03,
+  "softContrast": 5.83
+ },
+ "errs360": [],
+ "reqs360": [],
+ "h640": {
+  "innerH": 640,
+  "scrollY": 169,
+  "fit": {
+   "dy": 169,
+   "need": 169,
+   "limit": 564
+  },
+  "pressTop": 23,
+  "pressBottom": 359,
+  "cardTop": 371,
+  "cardBottom": 564,
+  "starsBottom": 433,
+  "rewlineBottom": 505,
+  "keylineTop": 507,
+  "keylineBottom": 552,
+  "keylineText": "열쇠 방울: 2번째 빨강 · 순서로 자리가 정해진 방울",
+  "headTop": 383,
+  "btnTop": 576,
+  "btnH": 52,
+  "limit576": 576,
+  "pass": true,
+  "end": {
+   "end": 1901,
+   "check": "목표판 일치 36/36 · 칸 불투명 36/36 · 판 안 반투명·혼합 층 0"
+  }
+ },
+ "h640_final": {
+  "innerH": 640,
+  "scrollY": 169,
+  "fit": {
+   "dy": 169,
+   "need": 169,
+   "limit": 564
+  },
+  "pressTop": 23,
+  "pressBottom": 359,
+  "cardTop": 371,
+  "cardBottom": 564,
+  "starsBottom": 433,
+  "rewlineBottom": 505,
+  "keylineTop": 507,
+  "keylineBottom": 552,
+  "keylineText": "열쇠 방울: 2번째 빨강 · 순서로 자리가 정해진 방울",
+  "headTop": 383,
+  "btnTop": 576,
+  "btnH": 52,
+  "limit576": 576,
+  "pass": true
+ },
+ "h640_replays": [
+  {
+   "key": 2,
+   "mid1700": {
+    "cardBottom": 564,
+    "keylineBottom": 552,
+    "pressTop": 23,
+    "scrollY": 169,
+    "pass": true
+   },
+   "end": 1920
+  },
+  {
+   "key": 2,
+   "mid1700": {
+    "cardBottom": 564,
+    "keylineBottom": 552,
+    "pressTop": 23,
+    "scrollY": 169,
+    "pass": true
+   },
+   "end": 1920
+  },
+  {
+   "key": 2,
+   "mid1700": {
+    "cardBottom": 564,
+    "keylineBottom": 552,
+    "pressTop": 23,
+    "scrollY": 169,
+    "pass": true
+   },
+   "end": 1920
+  },
+  {
+   "key": 1,
+   "mid1700": {
+    "cardBottom": 564,
+    "keylineBottom": 552,
+    "pressTop": 23,
+    "scrollY": 169,
+    "pass": true
+   },
+   "end": 1901
+  },
+  {
+   "key": 3,
+   "mid1700": {
+    "cardBottom": 564,
+    "keylineBottom": 552,
+    "pressTop": 23,
+    "scrollY": 169,
+    "pass": true
+   },
+   "end": 1901
+  },
+  {
+   "key": 4,
+   "mid1700": {
+    "cardBottom": 564,
+    "keylineBottom": 552,
+    "pressTop": 23,
+    "scrollY": 169,
+    "pass": true
+   },
+   "end": 1909
+  },
+  {
+   "key": 5,
+   "mid1700": {
+    "cardBottom": 564,
+    "keylineBottom": 552,
+    "pressTop": 23,
+    "scrollY": 169,
+    "pass": true
+   },
+   "end": 1912
+  },
+  {
+   "key": 6,
+   "mid1700": {
+    "cardBottom": 564,
+    "keylineBottom": 552,
+    "pressTop": 23,
+    "scrollY": 169,
+    "pass": true
+   },
+   "end": 1901
+  }
+ ],
+ "h900": {
+  "innerH": 900,
+  "scrollY": 0,
+  "fit": {
+   "dy": 0,
+   "need": -91,
+   "limit": 824
+  },
+  "pressTop": 192,
+  "pressBottom": 528,
+  "cardTop": 540,
+  "cardBottom": 733,
+  "starsBottom": 602,
+  "rewlineBottom": 674,
+  "keylineTop": 676,
+  "keylineBottom": 721,
+  "keylineText": "열쇠 방울: 2번째 빨강 · 순서로 자리가 정해진 방울",
+  "headTop": 552,
+  "btnTop": 836,
+  "btnH": 52,
+  "limit576": 836,
+  "pass": true,
+  "end": 1909
+ },
+ "sw1280": 1280,
+ "normal1280": [
+  {
+   "n": 5,
+   "key": 2,
+   "min": 1901,
+   "max": 1920,
+   "ends": "1901,1920,1901,1901,1909",
+   "maxLag": 20,
+   "maxLagEach": "12,20,12,10.7,20",
+   "avgLag": "3.3~7.8",
+   "clock": "audio",
+   "planOffset": "0",
+   "tones": "9",
+   "check": "목표판 일치 36/36 · 칸 불투명 36/36 · 판 안 반투명·혼합 층 0"
+  }
+ ],
+ "cpu4_1280": [
+  {
+   "n": 3,
+   "key": 2,
+   "min": 1909,
+   "max": 1909,
+   "ends": "1909,1909,1909",
+   "maxLag": 30.7,
+   "maxLagEach": "9.3,30.7,10.7",
+   "avgLag": "4.6~8.2",
+   "clock": "audio",
+   "planOffset": "0",
+   "tones": "9",
+   "check": "목표판 일치 36/36 · 칸 불투명 36/36 · 판 안 반투명·혼합 층 0"
+  }
+ ],
+ "errs1280": [],
+ "reqs1280": []
+}

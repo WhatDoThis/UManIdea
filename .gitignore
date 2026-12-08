@@ -1,0 +1,14 @@
+# 실행 기록과 임시 파일
+.claude/hooks/logs/
+.claude/settings.local.json
+*.log
+__pycache__/
+*.pyc
+
+# 빌드와 의존성 (구현 중 단계부터 사용)
+node_modules/
+dist/
+
+# 운영체제
+Thumbs.db
+.DS_Store

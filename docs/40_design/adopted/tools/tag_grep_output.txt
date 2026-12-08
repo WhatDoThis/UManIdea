@@ -1,0 +1,94 @@
+# 검수 2회차 Q13 비표준 태그 grep 출력 (보존본)
+# 명령: grep -rn -E '\[(계산|제안)' 40_design --include=*.md --include=*.html --include=*.svg (작업 폴더 docs/)
+# 판정 대상 = 부서 확정 문서: _*.md, lead-1/*.md, lead-1/samples/_index.md, adopted/** (lead-1/members·lead-2 = 원자료 보존, 수정 안 함)
+# 인용 판별: 백틱(`) 안 표기 = 태그 사용 아님 (과거 표기를 설명하는 문장)
+
+## 1. 수정 전 (2회차 작업 시작 시점)
+### 전체 결과
+40_design/lead-1/design-tokens.md:172:- 360px 칸 크기 (토큰 5/3px 적용): 5×5 62.8px · 6×6 51.8px [계산: m3 11장 3)]
+40_design/lead-1/members/m1_art-direction.md:126:| 짧은 세션 | 클리어 연출 총 ≤ 2.0초 [제안] = 재번짐 1.22초 + 맞춤 ≤ 0.4초 + 도장 ≤ 0.3초 | K=6 마지막 방울 1.22초 [확인: 01 3.5] |
+40_design/lead-1/members/m1_art-direction.md:177:- 클리어 연출 상한: 총 ≤ 2.0초, 1회 한정, 움직임 줄이기 = 정렬된 최종 정지 화면 [제안, 상세 = m4]
+40_design/lead-1/members/m3_paper-board-bloom.md:201:- 해석: 그리기 95% ≤ 0.4 ms (16.7 ms 예산의 2.4%) → 프레임 지연 원인 = 브라우저 창 스케줄링 [계산]
+40_design/lead-1/members/m3_paper-board-bloom.md:240:3) 판 여백·간격 6/4px ↔ m2 `--board-pad` 5 / `--board-gap` 3 차이 → 채택 시 360px 칸 5×5 62.8px·6×6 51.8px [계산]
+40_design/lead-1/members/m4_stage-clear.md:130:| 총 길이 상한 | **2.0초** | m1 7.2 '클리어 연출 상한 총 ≤ 2.0초' [제안 값, m1 문서 확인] |
+40_design/lead-1/members/m4_stage-clear.md:131:| A 계획 길이 | 1.90초 (동결본 1.44초 + 0.46초, 32% ↑) | 4장 표 [계산] |
+40_design/lead-2/design-tokens.md:232:| `--dur-fall` / `--ease-fall` | 320ms / `cubic-bezier(.55,0,1,.45)` | 260ms / `cubic-bezier(.7,0,1,.5)` | 방울 낙하 (가속) | [제안: 미검증] |
+40_design/lead-2/design-tokens.md:233:| `--dur-squash` | 90ms (가로 1.32 × 세로 0.66) | 120ms (1.42 × 0.56) | 착지 눌림 | [제안] |
+40_design/lead-2/design-tokens.md:234:| `--dur-rebound` / `--ease-rebound` | 360ms / `cubic-bezier(.34,1.56,.64,1)` | 180ms (튐 없음, 판 3px 눌림) | 반동 1회, 높이 = 지름 × 0.22 | [제안] |
+40_design/lead-2/design-tokens.md:235:| `--delay-bloom` | 40ms (착지 후) | 0ms | 번짐 시작 지연 | [제안] |
+40_design/lead-2/design-tokens.md:237:| `--stagger-bloom` / `--dur-bloom-arm` | 60ms / 260ms | 0 / 200ms | 상하좌우 칸 | [제안] |
+40_design/lead-2/design-tokens.md:238:| 합계 (탭 → 확정) | 770ms | 580ms (25% ↓) | 연속 입력 대기 | [계산] |
+40_design/lead-2/design-tokens.md:241:| `--clear-fall` | 100ms (착지 전) | - | 클리어 재번짐 낙하 | [제안] |
+40_design/lead-2/design-tokens.md:242:| `--clear-star-gap` / `--dur-star` | 130ms / 280ms | 160ms / 240ms + 반동 | 별 튀어나옴 | [제안] |
+40_design/lead-2/design-tokens.md:243:| `--dur-key-pop` | 260ms | - | 열쇠 방울 튐 + 고리 되튐 | [제안] |
+40_design/lead-2/design-tokens.md:245:| `--dur-press` | 90ms | - | 버튼 눌림 | [제안] |
+40_design/lead-2/design-tokens.md:246:| `--dur-ui` / `--ease-ui` | 150ms / `cubic-bezier(.2,0,0,1)` | - | 일반 화면 전환 | [제안] |
+40_design/lead-2/design-tokens.md:277:| 4 | 움직임 [제안] 값 체감 검증 | 5부서·E0 | 같음 |
+40_design/lead-2/members/m1-art-tokens.md:30:| 8 | 반동 | 1회 (600ms/방울) | 2회 (860ms) | 입력 대기 최소 [제안: 미검증] |
+40_design/lead-2/members/m2-board-bloom.md:37:| 칠한 면적 | 칸 전체 | 원 → 사각 대비 약 79% (π/4) [계산] |
+40_design/lead-2/members/m2-board-bloom.md:97:| 연속 낙하 템포 | 770ms | 580ms (25% ↓) [계산] |
+40_design/_adoption.md:58:| K13 | 결론 먼저·표 / 결함 3: D10 직접 인용 `art-direction.md` 70·117행, `design-tokens.md` 132행 비표준 `[계산]`, 360px 칸 크기 62.8·51.8 ↔ `art-direction.md` 112행 61.6·50.7 기준 미표기 | [확인: 원문 행] |
+40_design/_adoption.md:77:| K13 | D9 적용 범위 명시 우수 / 결함 2: D10 직접 인용 `lead-2/art-direction.md` 48·70행, 비표준 `[제안]`·`[계산]` `lead-2/design-tokens.md` 233~238행 | [확인: 원문 행] |
+40_design/_summary.md:82:| Q13 | 샘플 수·끝 시각 표기·비표준 태그 | "채택 8 + 대체 보존 원본 1" (_index·_summary·K14 통일), 끝 시각 "계획 1,900ms / 실측 1,900~1,968ms", `[제안]`·`[계산]` → `[추정]`·`[확인: 계산]`, `_adoption` 1장 근거 1.1·1.2 분리 | `adopted/samples/_index.md`, `_adoption.md`, `lead-1/samples/_index.md`, 이 파일 |
+### 건수 (파일별)
+40_design/lead-1/design-tokens.md:1
+40_design/lead-1/members/m1_art-direction.md:2
+40_design/lead-1/members/m3_paper-board-bloom.md:2
+40_design/lead-1/members/m4_stage-clear.md:2
+40_design/lead-2/design-tokens.md:12
+40_design/lead-2/members/m1-art-tokens.md:1
+40_design/lead-2/members/m2-board-bloom.md:2
+40_design/_adoption.md:2
+40_design/_summary.md:1
+
+## 2. 수정 후 (실행 2026-12-08 11:13:23 +0900)
+### 전체 결과
+40_design/lead-1/members/m1_art-direction.md:126:| 짧은 세션 | 클리어 연출 총 ≤ 2.0초 [제안] = 재번짐 1.22초 + 맞춤 ≤ 0.4초 + 도장 ≤ 0.3초 | K=6 마지막 방울 1.22초 [확인: 01 3.5] |
+40_design/lead-1/members/m1_art-direction.md:177:- 클리어 연출 상한: 총 ≤ 2.0초, 1회 한정, 움직임 줄이기 = 정렬된 최종 정지 화면 [제안, 상세 = m4]
+40_design/lead-1/members/m3_paper-board-bloom.md:201:- 해석: 그리기 95% ≤ 0.4 ms (16.7 ms 예산의 2.4%) → 프레임 지연 원인 = 브라우저 창 스케줄링 [계산]
+40_design/lead-1/members/m3_paper-board-bloom.md:240:3) 판 여백·간격 6/4px ↔ m2 `--board-pad` 5 / `--board-gap` 3 차이 → 채택 시 360px 칸 5×5 62.8px·6×6 51.8px [계산]
+40_design/lead-1/members/m4_stage-clear.md:130:| 총 길이 상한 | **2.0초** | m1 7.2 '클리어 연출 상한 총 ≤ 2.0초' [제안 값, m1 문서 확인] |
+40_design/lead-1/members/m4_stage-clear.md:131:| A 계획 길이 | 1.90초 (동결본 1.44초 + 0.46초, 32% ↑) | 4장 표 [계산] |
+40_design/lead-2/design-tokens.md:232:| `--dur-fall` / `--ease-fall` | 320ms / `cubic-bezier(.55,0,1,.45)` | 260ms / `cubic-bezier(.7,0,1,.5)` | 방울 낙하 (가속) | [제안: 미검증] |
+40_design/lead-2/design-tokens.md:233:| `--dur-squash` | 90ms (가로 1.32 × 세로 0.66) | 120ms (1.42 × 0.56) | 착지 눌림 | [제안] |
+40_design/lead-2/design-tokens.md:234:| `--dur-rebound` / `--ease-rebound` | 360ms / `cubic-bezier(.34,1.56,.64,1)` | 180ms (튐 없음, 판 3px 눌림) | 반동 1회, 높이 = 지름 × 0.22 | [제안] |
+40_design/lead-2/design-tokens.md:235:| `--delay-bloom` | 40ms (착지 후) | 0ms | 번짐 시작 지연 | [제안] |
+40_design/lead-2/design-tokens.md:237:| `--stagger-bloom` / `--dur-bloom-arm` | 60ms / 260ms | 0 / 200ms | 상하좌우 칸 | [제안] |
+40_design/lead-2/design-tokens.md:238:| 합계 (탭 → 확정) | 770ms | 580ms (25% ↓) | 연속 입력 대기 | [계산] |
+40_design/lead-2/design-tokens.md:241:| `--clear-fall` | 100ms (착지 전) | - | 클리어 재번짐 낙하 | [제안] |
+40_design/lead-2/design-tokens.md:242:| `--clear-star-gap` / `--dur-star` | 130ms / 280ms | 160ms / 240ms + 반동 | 별 튀어나옴 | [제안] |
+40_design/lead-2/design-tokens.md:243:| `--dur-key-pop` | 260ms | - | 열쇠 방울 튐 + 고리 되튐 | [제안] |
+40_design/lead-2/design-tokens.md:245:| `--dur-press` | 90ms | - | 버튼 눌림 | [제안] |
+40_design/lead-2/design-tokens.md:246:| `--dur-ui` / `--ease-ui` | 150ms / `cubic-bezier(.2,0,0,1)` | - | 일반 화면 전환 | [제안] |
+40_design/lead-2/design-tokens.md:277:| 4 | 움직임 [제안] 값 체감 검증 | 5부서·E0 | 같음 |
+40_design/lead-2/members/m1-art-tokens.md:30:| 8 | 반동 | 1회 (600ms/방울) | 2회 (860ms) | 입력 대기 최소 [제안: 미검증] |
+40_design/lead-2/members/m2-board-bloom.md:37:| 칠한 면적 | 칸 전체 | 원 → 사각 대비 약 79% (π/4) [계산] |
+40_design/lead-2/members/m2-board-bloom.md:97:| 연속 낙하 템포 | 770ms | 580ms (25% ↓) [계산] |
+40_design/_adoption.md:62:| K13 | 결론 먼저·표 / 결함 3: D10 직접 인용 `art-direction.md` 70·117행, `design-tokens.md` 132행 비표준 `[계산]`, 360px 칸 크기 62.8·51.8 ↔ `art-direction.md` 112행 61.6·50.7 기준 미표기 | [확인: 원문 행] |
+40_design/_adoption.md:81:| K13 | D9 적용 범위 명시 우수 / 결함 2: D10 직접 인용 `lead-2/art-direction.md` 48·70행, 비표준 `[제안]`·`[계산]` `lead-2/design-tokens.md` 233~238행 | [확인: 원문 행] |
+40_design/_summary.md:92:| Q13 | 샘플 수·끝 시각 표기·비표준 태그 | "채택 8 + 대체 보존 원본 1" (_index·_summary·K14 통일), 끝 시각 "계획 1,900ms / 실측 1,900~1,968ms", `[제안]`·`[계산]` → `[추정]`·`[확인: 계산]`, `_adoption` 1장 근거 1.1·1.2 분리 | `adopted/samples/_index.md`, `_adoption.md`, `lead-1/samples/_index.md`, 이 파일 |
+40_design/_summary.md:108:| Q13 | ~~5~~ → **3** (2회차 정정) | 9파일 표기 3곳 일치 [확인] / 비표준 태그 = `design-tokens.md` 172행 `[계산:` 1건 잔존 → "0 [확인: grep]" = 거짓 확인 (grep 미실행), 1회차 Q13-3 미이행 [확인: `adopted/tools/tag_grep_output.txt` 수정 전 절] |
+### 건수 (파일별)
+40_design/lead-1/members/m1_art-direction.md:2
+40_design/lead-1/members/m3_paper-board-bloom.md:2
+40_design/lead-1/members/m4_stage-clear.md:2
+40_design/lead-2/design-tokens.md:12
+40_design/lead-2/members/m1-art-tokens.md:1
+40_design/lead-2/members/m2-board-bloom.md:2
+40_design/_adoption.md:2
+40_design/_summary.md:2
+### 부서 확정 문서 중 백틱 밖 태그 사용
+0건
+
+## 검수 3회차 (2026-12-08 수정 팀장, PowerShell Select-String, 대상 = docs/40_design/**/*.md 중 lead-2·members 제외)
+
+패턴: 65 > 60 | 8파일 | E11 | 9.4~ | 18,542 | R1~R7 | 2~5칸 | 지적 원형
+
+_adoption.md:284: | 1.1 K01 | "열쇠 전환 시 2~5칸" | 규칙상 열쇠색 칸 전부 (KEY 2 고정 → 실제 1칸), 6색 검증 불가 / 점수 4 유지 → 1.3 |
+_adoption.md:285: | 1.1 K12 | 8파일 | 9파일 (채택 8 + 원본 1) |
+_adoption.md:287: | 2.2 1) | 총점 65 > 60 | 65 > 62 |
+_adoption.md:295: - 잔존 grep: `65 > 60`·`8파일`·`E11` → `adopted/tools/tag_grep_output.txt` 3회차 절
+_summary.md:96: | Q8 | D10 인용 교체·판본·견본 반동·확인 수준 | 80_gameplay·30_legal·동결본 행 직접 인용 → 기준값 장 인용 + 등재 요청 R1~R
+_summary.md:112: | Q8 | ~~4~~ → **3** (2회차 정정) | R1~R7 [확인] / `design-tokens.md` 8장 동결본 행 인용·D5 직접 인용 잔존 (2
+
+판정: 잔존 = 정정 기록 표의 '원 기재' 열(_adoption.md 9장)·잔존 grep 안내 1행·1회차 반영 기록(_summary.md 96·112행, 이력) 뿐 → 현행 서술 잔존 0

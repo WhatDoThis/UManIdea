@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>덧칠 순서+ 와이어프레임 (S00~S16 · S01-a/b, 360×640 · 360×740 · 1280×800)</title>
+<!--
+  목적: 덧칠 순서+ (대조군 연쇄 번짐 포함) 전 화면 와이어프레임 + 배치 자동 검사
+  작성: UI/UX 부서 팀장 2 · 팀원 02 (화면 명세·와이어프레임), 2026-12-08
+  명세: ../02_screen-spec.md (화면 ID·치수·터치 크기 = 이 파일 SCREENS 데이터와 1:1)
+  변형 수: 화면 24틀 종류 (S00~S16 중 S01 → S01-a·S01-a 이어하기 띠·S01-b = 19 + S03 하위 상태 3 + S03 배치 대안 2) × 폭 3종 (360×640 · 360×740 · 1280×800) = 72틀
+  2차 수정 (팀장 _scorecard 3장 T1·T2·T3·T5): S01-a/S01-b 분리, 입문 건너뛰기·이어하기 띠, S13 = ?arm=chain 직행(지도 0·스트릭 0), 놓친 날 = 회색 빈 원 + "지난 판"
+  대안: S03 360px 배치 = 안A 위아래 분리 + 확대 토글 (권장) / 안B 겹쳐 보기 / 안C 탭 전환
+  사용 토큰: --ink #1d1b18 · --paper #f4efe4 · --frame #e3d8c3 (목표판 액자) · --soft #6b6457 · --white #ffffff · --key #ffd54a
+            (ink·paper·soft·blank 값 = E0-0 동결본 712770cedb8e 의 :root 값, 열람만, 수정 0)
+  외부 요청 0: 원격 폰트·CDN·이미지·fetch 없음 (시스템 폰트 스택)
+  자동 검사: 각 틀마다 ① 터치 요소 ≥ 44×44 ② 틀 밖 넘침 0 (가로 스크롤 0) ③ 같은 층 터치 요소 겹침 0 → 하단 표 + console
+-->
+<style>
+  :root {
+    --ink: #1d1b18; --paper: #f4efe4; --frame: #e3d8c3; --soft: #6b6457; --white: #ffffff; --key: #ffd54a; --blank: #ece5d4;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #d9d2c3; color: var(--ink);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; }
+  header.page { position: sticky; top: 0; z-index: 10; background: var(--paper); border-bottom: 3px solid var(--ink); padding: 8px 12px; }
+  header.page h1 { font-size: 18px; margin: 0 0 6px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .bar button { min-height: 44px; min-width: 44px; padding: 0 14px; border: 2px solid var(--ink); background: var(--white); border-radius: 8px; font: inherit; cursor: pointer; }
+  .bar button[aria-pressed="true"] { background: var(--ink); color: var(--white); }
+  button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 5px var(--white); }
+  #summary { font-size: 14px; margin-top: 4px; }
+  main { padding: 16px 12px 40px; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+  figure.fr { margin: 0; }
+  figure.fr figcaption { font-size: 13px; font-weight: 700; margin-bottom: 4px; max-width: 360px; }
+  figure.fr figcaption small { font-weight: 400; display: block; color: #3d3a33; }
+  .holder { position: relative; overflow: hidden; outline: 2px solid var(--ink); background: var(--paper); }
+  .screen { position: absolute; left: 0; top: 0; transform-origin: 0 0; background: var(--paper); }
+  .r { position: absolute; display: flex; align-items: center; justify-content: center; text-align: center;
+       font-size: 11px; line-height: 1.25; padding: 2px; overflow: hidden; }
+  .k-info { border: 1px dashed var(--soft); color: var(--ink); background: rgba(255,255,255,.35); }
+  .k-label { color: var(--ink); justify-content: flex-start; font-weight: 700; }
+  .k-tap { border: 2px solid var(--ink); background: var(--white); border-radius: 8px; font-weight: 700; }
+  .k-tapP { border: 2px solid var(--ink); background: var(--ink); color: var(--white); border-radius: 8px; font-weight: 700; }
+  .k-tapW { border: 2px solid var(--ink); background: var(--white); color: #b3261e; border-radius: 8px; font-weight: 700; }
+  .k-fixed { border: 2px solid var(--ink); background: var(--ink); color: var(--white); border-radius: 10px; font-weight: 800;
+             box-shadow: 0 0 0 3px var(--white); }
+  .k-sheet { background: var(--paper); border-top: 3px solid var(--ink); box-shadow: 0 -4px 0 rgba(29,27,24,.15); }
+  .k-card { background: var(--paper); border: 3px solid var(--ink); border-radius: 12px; }
+  .k-dim { background: rgba(29,27,24,.55); }
+  .k-ad { background: repeating-linear-gradient(45deg, #fff 0 10px, #e9e2d3 10px 20px); border: 3px dashed var(--ink); font-size: 13px; font-weight: 700; }
+  .k-chip { border: 2px solid var(--ink); background: var(--white); border-radius: 50%; font-weight: 800; }
+  .k-chipU { border: 2px dashed var(--soft); background: var(--blank); border-radius: 50%; color: var(--ink); }
+  .k-node { border: 2px solid var(--ink); background: var(--white); border-radius: 50%; font-weight: 800; }
+  .k-nodeG { border: 3px solid var(--soft); background: var(--paper); border-radius: 50%; color: var(--ink); font-weight: 700; }
+  .k-band { background: var(--white); border: 2px solid var(--ink); border-left: 8px solid var(--ink); justify-content: flex-start; text-align: left; padding-left: 8px; font-weight: 700; }
+  .k-tgt, .k-mine { display: grid; gap: 2px; padding: 4px; }
+  .k-tgt { background: var(--frame); border: 2px dashed var(--soft); border-radius: 4px; }
+  .k-mine { background: var(--ink); border-radius: 10px; }
+  .k-tgt i, .k-mine i { display: block; background: var(--blank); border-radius: 2px; aspect-ratio: 1; min-width: 0; }
+  .k-tgt, .k-mine { align-content: start; }
+  .k-mine i { background: #f6f1e6; }
+  .k-tgt i.c, .k-mine i.c { background: #b9ae98; outline: 2px solid var(--ink); outline-offset: -2px; }
+  .k-mine i.g { opacity: .35; }
+  .k-tgt i.h { box-shadow: inset 0 0 0 3px var(--key), inset 0 0 0 5px var(--ink); }
+  .k-mine i.x::after { content: "×"; font-size: 10px; font-weight: 900; display: block; text-align: right; padding-right: 2px; }
+  .k-mine i.d { box-shadow: inset 0 0 0 3px var(--key); }
+  .k-tab { font-size: 11px; font-weight: 800; justify-content: flex-start; padding-left: 6px; border-radius: 6px 6px 0 0; }
+  .k-tab.t { background: var(--frame); border: 2px dashed var(--soft); border-bottom: 0; }
+  .k-tab.m { background: var(--ink); color: var(--white); }
+  .idtag { position: absolute; right: 0; top: 0; background: var(--ink); color: var(--white); font: 700 11px/1 system-ui, sans-serif; padding: 3px 5px; z-index: 50; }
+  .ok { color: #1f6f43; font-weight: 800; } .bad { color: #b3261e; font-weight: 800; }
+  table.chk { border-collapse: collapse; font-size: 13px; background: var(--white); margin: 0 12px 24px; }
+  table.chk th, table.chk td { border: 1px solid var(--soft); padding: 4px 8px; text-align: left; }
+  section.chkwrap h2 { font-size: 16px; margin: 0 12px 6px; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>덧칠 순서+ 와이어프레임 · 화면 ID S00~S16 (S01 = S01-a·S01-b)</h1>
+  <div class="bar" role="group" aria-label="보기 크기">
+    <button type="button" data-size="m640" aria-pressed="true">360×640</button>
+    <button type="button" data-size="m740" aria-pressed="false">360×740</button>
+    <button type="button" data-size="d" aria-pressed="false">1280×800 (50% 축소 표시)</button>
+    <button type="button" data-size="all" aria-pressed="false">세 크기 모두</button>
+  </div>
+  <div id="summary" aria-live="polite"></div>
+</header>
+<main id="frames"></main>
+<section class="chkwrap"><h2>자동 검사 결과 (터치 ≥ 44×44 · 틀 밖 넘침 · 같은 층 겹침)</h2><table class="chk" id="chk"></table></section>
+<script>
+(function () {
+  'use strict';
+  // R(x, y, w, h, 글, 종류, 옵션{layer, n, cells}) — 종류: tap/tapP/tapW/fixed/chip/node = 터치 요소 (검사 대상)
+  var NL = String.fromCharCode(10);
+  var TAPS = { tap: 1, tapP: 1, tapW: 1, fixed: 1, chip: 1, node: 1, nodeG: 1, mineTap: 1 };
+  function R(x, y, w, h, t, k, o) { o = o || {}; return { x: x, y: y, w: w, h: h, t: t || '', k: k || 'info', layer: o.layer || 0, n: o.n, cells: o.cells, cls: o.cls, cell: o.cell }; }
+
+  // ---------- 360px 공통 기하 (명세 5장 표와 같은 식) ----------
+  function geo(W, H, N) {
+    N = N || 6;
+    var tall = H >= 740;
+    var cT = tall ? 32 : 28;                         // 목표판 칸 (B2: ≥ 28)
+    var tb = N * cT + (N - 1) * 2 + 8;
+    var tY = 60, sideX = 12 + tb + 12, sideW = W - 12 - sideX;
+    var tabY = tY + tb + 8, mineY = tabY + 18, chipsY = H - 12 - 52;
+    var avail = chipsY - 8 - mineY - (tall ? 40 : 0);
+    var size = Math.min(W - 24, avail);
+    var cM = Math.floor((size - 8 - (N - 1) * 2) / N);
+    var mb = N * cM + (N - 1) * 2 + 8;
+    return { N: N, cT: cT, tb: tb, tY: tY, sideX: sideX, sideW: sideW, tabY: tabY, mineY: mineY, mineX: Math.round((W - mb) / 2), mb: mb, cM: cM, chipsY: chipsY, tall: tall, chipW: tall ? 48 : 44 };
+  }
+  function topBar(W, title, opt) {
+    opt = opt || {};
+    var a = [];
+    if (opt.back !== false) a.push(R(12, 8, 44, 44, '◀ 지도', 'tap'));
+    var tx = opt.back === false ? 12 : 64;
+    var tEnd = opt.skip ? 192 : (opt.help !== false ? 248 : 296);
+    a.push(R(tx, 8, tEnd - tx, 44, title, opt.titleTap ? 'tap' : 'info'));
+    if (opt.skip) a.push(R(200, 8, 96, 44, '입문 건너뛰기', 'tap'));
+    else if (opt.help !== false) a.push(R(256, 8, 44, 44, '? 규칙', 'tap'));
+    a.push(R(304, 8, 44, 44, '⚙ 설정', 'tap'));
+    return a;
+  }
+  function boards(g, st) {
+    st = st || {};
+    var a = [];
+    a.push(R(12, g.tY - 18 + 18 - 18, 0, 0, '', 'info')); // 자리표시 (없음)
+    a.pop();
+    a.push(R(12, g.tY, g.tb, g.tb, '', 'tgt', { n: g.N, cells: st.tcells || [0, 3, 7, 8, 14, 20, 21, 27], cls: st.tcls }));
+    a.push(R(12, g.tY + g.tb - 22, 64, 20, '⚑ 목표', 'tab', { cls: 't' }));
+    a.push(R(g.mineX, g.tabY, 84, 18, '✎ 내 판', 'tab', { cls: 'm' }));
+    a.push(R(g.mineX, g.mineY, g.mb, g.mb, '', 'mine', { n: g.N, cells: st.mcells || [7, 8, 14], cls: st.mcls, cell: g.cM }));
+    return a;
+  }
+  function chips(g, used, cnt) {
+    cnt = cnt || 6;
+    var a = [], w = g.chipW, gap = 8, tot = cnt * w + (cnt - 1) * gap, x0 = Math.round((360 - tot) / 2);
+    var names = ['◆빨', '≈파', '▮노', '◡초', '⁘보', '›주'];
+    for (var i = 0; i < cnt; i++) {
+      var u = used && used.indexOf(i) >= 0;
+      a.push(R(x0 + i * (w + gap), g.chipsY + (52 - w) / 2, w, w, u ? (used.indexOf(i) + 1) + '번' : names[i], u ? 'chipU' : 'chip', { layer: 0 }));
+      if (u) a[a.length - 1].k = 'chip', a[a.length - 1].cls = 'used';
+    }
+    return a;
+  }
+  function side(g, mode) {
+    var a = [], h = g.tall ? 48 : 44, gp = g.tall ? 8 : 8;
+    a.push(R(g.sideX, 60, g.sideW, 28, mode === 'intro' ? '여분 잉크 ∞ (연습)' : '여분 잉크 ●●○', 'info'));
+    if (mode === 'hint') {
+      a.push(R(g.sideX, 96, g.sideW, g.tb - 36, '근거 (빈칸 규칙): 표시 칸 = 비어 있음 → 그 색 방울은 이 십자 밖', 'info'));
+      return a;
+    }
+    a.push(R(g.sideX, 96, g.sideW, h, mode === 'hintUsed' ? '근거 보기 (씀)' : '근거 보기', 'tap'));
+    a.push(R(g.sideX, 96 + h + gp, g.sideW, h, '목표판 크게', 'tap'));
+    if (mode === 'intro') { a.push(R(g.sideX, 96 + 2 * (h + gp), g.sideW, g.tb - 36 - 2 * (h + gp), '별·기록 없음', 'info')); return a; }
+    a.push(R(g.sideX, 96 + 2 * (h + gp), g.sideW, h, '포기', 'tapW'));
+    return a;
+  }
+  function fixedNext(W, H, t) { return R(12, H - 64, W - 24, 52, t || '다음 판 ▶', 'fixed', { layer: 2 }); }
+
+  // ---------- 1280×800 공통 기하 ----------
+  var D = { L: 160, R: 1120, tgtX: 160, cT: 44, mineX: 520, cM: 64 };
+  function dTop(title, opt) {
+    opt = opt || {};
+    var a = [];
+    if (opt.back !== false) a.push(R(160, 16, 120, 48, '◀ 지도', 'tap'));
+    var dx = opt.back === false ? 160 : 296;
+    a.push(R(dx, 16, 864 - dx, 48, title, opt.titleTap ? 'tap' : 'info'));
+    if (opt.skip) a.push(R(880, 16, 112, 48, '입문 건너뛰기', 'tap'));
+    else if (opt.help !== false) a.push(R(880, 16, 112, 48, '? 규칙', 'tap'));
+    a.push(R(1008, 16, 112, 48, '⚙ 설정', 'tap'));
+    return a;
+  }
+  function dBoards(st) {
+    st = st || {};
+    var n = st.n || 6, tb = n * 44 + (n - 1) * 2 + 8, mb = n * 64 + (n - 1) * 2 + 8;
+    return [
+      R(160, 88, 160, 24, '⚑ 목표 (만들 무늬)', 'tab', { cls: 't' }),
+      R(160, 112, tb, tb, '', 'tgt', { n: n, cells: st.tcells || [0, 3, 7, 8, 14, 20, 21, 27], cls: st.tcls }),
+      R(520, 88, 120, 24, '✎ 내 판', 'tab', { cls: 'm' }),
+      R(520, 112, mb, mb, '', 'mine', { n: n, cells: st.mcells || [7, 8, 14], cls: st.mcls, cell: 64 })
+    ];
+  }
+  function dChips(used, cnt) {
+    var a = [], names = ['◆빨 1', '≈파 2', '▮노 3', '◡초 4', '⁘보 5', '›주 6'];
+    for (var i = 0; i < (cnt || 6); i++) {
+      var u = used && used.indexOf(i) >= 0;
+      a.push(R(520 + i * 68, 530, 56, 56, u ? (used.indexOf(i) + 1) + '번 놓음' : names[i], 'chip', { cls: u ? 'used' : '' }));
+    }
+    return a;
+  }
+  function dSide(mode) {
+    var a = [R(160, 410, 282, 32, '여분 잉크 ●●○ (목: 3개)', 'info')];
+    if (mode === 'hint') { a.push(R(160, 452, 282, 104, '근거 (빈칸 규칙): 표시 칸이 비어 있음 → 그 색 방울은 이 십자 밖', 'info')); return a; }
+    a.push(R(160, 452, 282, 48, mode === 'hintUsed' ? '근거 보기 (씀)  H' : '근거 보기  H', 'tap'));
+    a.push(R(160, 508, 282, 48, '목표판 크게  T', 'tap'));
+    a.push(R(160, 564, 282, 48, '포기', 'tapW'));
+    return a;
+  }
+
+  // ---------- S01-a 입문 벗기기 (이어하기 띠 여부) ----------
+  function introA(W, H, resume) {
+    var a = topBar(W, resume ? '입문 2/4 · 벗기기' : '입문 1/4 · 벗기기', { back: false, help: false, skip: true });
+    if (resume) {
+      a.push(R(12, 60, 232, 72, '입문 2/4부터 이어서 해요 (지난번 멈춘 곳)', 'band'));
+      a.push(R(252, 60, 96, 72, '처음부터', 'tap'));
+    } else {
+      a.push(R(12, 60, 336, 72, '① 방울은 십자로 번짐 ② 나중 방울이 덮음 ③ 맨 위 색을 골라 벗기기', 'info'));
+    }
+    a.push(R(28, 140, 304, 304, '', 'mine', { n: 5, cells: [6, 7, 8, 11, 12, 13, 16, 17, 18], cell: 56 }));
+    var x0 = Math.round((360 - (5 * 48 + 4 * 10)) / 2);
+    for (var i = 0; i < 5; i++) a.push(R(x0 + i * 58, 456, 48, 48, ['◆', '≈', '▮', '◡', '⁘'][i], 'chip'));
+    a.push(R(12, 512, 336, 44, '벗긴 순서: ◆ → ≈ (2/5)', 'info'));
+    a.push(fixedNext(W, H, '다음 입문판 ▶ (클리어 뒤)'));
+    return a;
+  }
+  function introAd(resume) {
+    var a = dTop(resume ? '입문 2/4 · 벗기기' : '입문 1/4 · 위에 덮인 색부터 벗기기', { back: false, help: false, skip: true });
+    if (resume) {
+      a.push(R(160, 88, 360, 96, '입문 2/4부터 이어서 해요\n(지난번 멈춘 곳)', 'band'));
+      a.push(R(160, 192, 360, 48, '처음부터', 'tap'));
+    } else {
+      a.push(R(160, 88, 360, 160, '① 방울은 십자로 번짐\n② 나중 방울이 덮음\n③ 맨 위 색을 골라 벗기기', 'info'));
+    }
+    a.push(R(560, 88, 400, 400, '', 'mine', { n: 5, cells: [6, 7, 8, 11, 12, 13, 16, 17, 18], cell: 72 }));
+    for (var i = 0; i < 5; i++) a.push(R(560 + i * 72, 504, 56, 56, ['◆ 1', '≈ 2', '▮ 3', '◡ 4', '⁘ 5'][i], 'chip'));
+    a.push(R(160, 264, 360, 48, '벗긴 순서: ◆ → ≈ (2/5)', 'info'));
+    a.push(R(160, 330, 360, 56, '다음 입문판 ▶ (클리어 뒤)', 'tapP'));
+    return a;
+  }
+
+  // ---------- 화면 정의 ----------
+  var SCREENS = [
+    { id: 'S00', name: '로딩', note: '포털 SDK 초기화 → 판 묶음 내장 로드. 버튼 0',
+      m: function (W, H) { return [R(80, H * 0.32, 200, 56, '덧칠 순서+ (글자 표지)', 'info'), R(60, H * 0.5, 240, 10, '', 'info'), R(60, H * 0.5 + 18, 240, 24, '불러오는 중 64%', 'info')]; },
+      d: function (W, H) { return [R(490, 300, 300, 64, '덧칠 순서+ (글자 표지)', 'info'), R(440, 400, 400, 12, '', 'info'), R(440, 420, 400, 28, '불러오는 중 64%', 'info')]; } },
+
+    { id: 'S01-a', name: '입문 벗기기 (I1~I3)', note: '첫 방문·저장 소실 자동 진입. 3줄 규칙 카드(G4) + 벗길 색 칩 + 입문 건너뛰기(96×44, 상단). 광고 0',
+      m: function (W, H) { return introA(W, H, false); },
+      d: function () { return introAd(false); } },
+
+    { id: 'S01-a', name: '입문 벗기기 · 이어하기 띠 상태', note: '재방문 + 입문 미완료 → 저장된 단계로 진입, 규칙 카드 자리 = 이어하기 띠 + 처음부터(96×72)',
+      m: function (W, H) { return introA(W, H, true); },
+      d: function () { return introAd(true); } },
+
+    { id: 'S01-b', name: '입문 같은 그림 칠하기 (I4, 여분 무제한 연습)', note: 'I3 그림을 직접 칠하기. 배치 = S03 geo() 재사용(5×5), 측면 = 여분 ∞·근거·목표판 크게(포기 자리 = 별·기록 없음). 광고 0',
+      m: function (W, H) {
+        var g = geo(W, H, 5);
+        var a = topBar(W, '입문 4/4 · 같은 그림 칠하기', { back: false, help: false, skip: true })
+          .concat(boards(g, { tcells: [6, 7, 8, 11, 12, 13, 16, 17, 18], mcells: [7, 11, 12] }), side(g, 'intro'), chips(g, [0], 5));
+        if (g.tall) a.push(R(12, g.chipsY - 44, 336, 32, '벗긴 순서 반대로 칠하면 같은 그림', 'info'));
+        return a;
+      },
+      d: function () {
+        return dTop('입문 4/4 · 같은 그림 칠하기 (여분 잉크 무제한 연습)', { back: false, help: false, skip: true })
+          .concat(dBoards({ n: 5, tcells: [6, 7, 8, 11, 12, 13, 16, 17, 18], mcells: [7, 11, 12] }),
+            [R(160, 410, 282, 32, '여분 잉크 ∞ (연습 · 별·기록 없음)', 'info'), R(160, 452, 282, 48, '근거 보기  H', 'tap'), R(160, 508, 282, 48, '목표판 크게  T', 'tap')],
+            dChips([0], 5), [R(520, 602, 600, 56, '벗긴 순서 반대로 칠하면 같은 그림 (방향키 + Enter)', 'info')]);
+      } },
+
+    { id: 'S02', name: '진행 지도 (입문 압축 + 날짜 경로)', note: '노드 5상태 = 기호+글자, 놓친 날 = 회색 빈 원 + "지난 판"(T5). 입문 줄 1개. 오늘 판 시작 = 하단 고정. 판 진입 직전 = 광고 휴식점 ②. 연쇄 번짐 방식 진입 0',
+      m: function (W, H) {
+        var a = [R(12, 8, 124, 44, '연속 4일', 'info'), R(144, 8, 104, 44, '★ 17', 'info'), R(256, 8, 44, 44, '♪ 소리', 'tap'), R(304, 8, 44, 44, '⚙ 설정', 'tap')];
+        a.push(R(12, 60, 336, 24, '이번 주 12-07 ~ 12-13', 'label'));
+        a.push(R(12, 92, 336, 48, '입문 4판 완료 ✓ (다시 하기)', 'tap'));
+        var xs = [24, 104, 184, 264], d = ['월 ●', '화 ●', '수 ○' + NL + '지난 판', '목 ◐'];
+        for (var i = 0; i < 4; i++) { a.push(R(xs[i], 156, 56, 56, d[i], i === 2 ? 'nodeG' : 'node')); }
+        a.push(R(12, 214, 336, 18, '클리어 ★★★ · 클리어 ★★☆ · 지난 판 · 진행 중(오늘)', 'info'));
+        var xs2 = [24, 104, 184], d2 = ['금 ⊘', '토 ⊘', '일 ⊘'];
+        for (var j = 0; j < 3; j++) { a.push(R(xs2[j], 244, 56, 56, d2[j], 'node')); }
+        a.push(R(12, 304, 336, 18, '잠김 (해당 날짜에 열림)', 'info'));
+        a.push(R(12, 332, 336, 64, '범례: ● 클리어 · ◐ 진행 중 · ○ 열림(잉크 테) · 회색 ○ 지난 판 · ⊘ 잠김', 'info'));
+        a.push(R(12, 404, 336, 48, '지난 주 보기 (클리어 5)', 'tap'));
+        a.push(R(12, 460, 336, 100, '목 12-10 · 6×6 · 방울 6 · 여분 잉크 3 · 진행 중 (방울 3/6)', 'info'));
+        a.push(fixedNext(W, H, '오늘 판 이어 하기 ▶'));
+        return a;
+      },
+      d: function () {
+        var a = [R(160, 16, 240, 48, '연속 4일', 'info'), R(416, 16, 200, 48, '★ 17', 'info'), R(880, 16, 112, 48, '♪ 소리', 'tap'), R(1008, 16, 112, 48, '⚙ 설정', 'tap')];
+        a.push(R(160, 96, 400, 56, '입문 4판 완료 ✓ (다시 하기)', 'tap'));
+        a.push(R(160, 176, 960, 24, '이번 주 12-07 ~ 12-13', 'label'));
+        var d = ['월 ●★3', '화 ●★2', '수 ○' + NL + '지난 판', '목 ◐오늘', '금 ⊘', '토 ⊘', '일 ⊘'];
+        for (var i = 0; i < 7; i++) a.push(R(184 + i * 136, 216, 72, 72, d[i], i === 2 ? 'nodeG' : 'node'));
+        a.push(R(160, 312, 960, 32, '범례: ● 클리어 · ◐ 진행 중 · ○ 열림(잉크 테) · 회색 ○ 지난 판 · ⊘ 잠김', 'info'));
+        a.push(R(160, 360, 320, 48, '지난 주 보기 (클리어 5)', 'tap'));
+        a.push(R(160, 424, 640, 96, '목 12-10 · 6×6 · 방울 6 · 여분 잉크 3 · 진행 중 (방울 3/6)', 'info'));
+        a.push(R(160, 540, 320, 56, '오늘 판 이어 하기 ▶  Enter', 'tapP'));
+        return a;
+      } },
+
+    { id: 'S03', name: '판 · 진행 (권장 안A)', note: '목표 = 왼쪽 위 액자(점선·⚑) / 내 판 = 아래 잉크 틀(실선·✎). 360×640 목표 칸 28 · 내 판 칸 46',
+      m: function (W, H) { var g = geo(W, H); var a = topBar(W, '목 12-10 · 6×6').concat(boards(g), side(g), chips(g, [0, 1, 2])); if (g.tall) a.push(R(12, g.chipsY - 44, 336, 32, '칩 고르기 → 내 판 칸 누르기', 'info')); return a; },
+      d: function () { return dTop('목 12-10 · 6×6 · 방울 3/6').concat(dBoards(), dSide(), dChips([0, 1, 2]), [R(520, 602, 600, 56, '칩(1~6) 고르기 → 내 판 칸 누르기 (방향키 + Enter)', 'info')]); } },
+
+    { id: 'S03-b', name: '판 · 되감기 선택 (G3 대응)', note: '1탭 = 돌아갈 방울 흐리게 미리보기 + 하단 확정 막대(엄지 영역). 2탭/확정 = 되감기',
+      m: function (W, H) {
+        var g = geo(W, H);
+        var a = topBar(W, '2번째부터 2개 돌아감').concat(boards(g, { mcls: 'g' }), side(g));
+        a.push(R(12, g.chipsY, 214, 52, '되감기 확정 (여분 2→1)', 'tapP', { layer: 1 }));
+        a.push(R(238, g.chipsY, 110, 52, '취소', 'tap', { layer: 1 }));
+        return a;
+      },
+      d: function () { return dTop('2번째 방울부터 2개가 칩으로 돌아감 · 여분 잉크 2→1').concat(dBoards({ mcls: 'g' }), dSide(), [R(520, 602, 260, 56, '되감기 확정  Enter', 'tapP'), R(792, 602, 160, 56, '취소  Esc', 'tap')]); } },
+
+    { id: 'S03-c', name: '판 · 불일치 표시', note: '칩 줄 자리 → 결과 줄 (다른 칸 n개 + 갈린 지점). × ○ △ 배지 = 색 외 기호',
+      m: function (W, H) {
+        var g = geo(W, H);
+        var a = topBar(W, '방울 표식을 눌러 되감기').concat(boards(g, { mcls: 'x', mcells: [7, 8, 14, 20, 21, 27] }), side(g, 'hintUsed'));
+        a.push(R(12, g.chipsY, 336, 52, '다른 칸 3개 · 2번째 방울부터 달라짐 (× 넘침 ○ 빠짐 △ 다른 색)', 'info'));
+        return a;
+      },
+      d: function () { return dTop('불일치 · 방울 표식을 눌러 되감기').concat(dBoards({ mcls: 'x', mcells: [7, 8, 14, 20, 21, 27] }), dSide('hintUsed'), [R(520, 530, 600, 128, '다른 칸 3개 · 2번째 방울부터 달라짐\n× = 넘침 · ○ = 빠짐 · △ = 다른 색', 'info')]); } },
+
+    { id: 'S03-d', name: '판 · 근거 보기 표시', note: '목표판 근거 칸 1개 노란 테두리 + 옆 칸 설명. 다음 낙하·되감기까지',
+      m: function (W, H) { var g = geo(W, H); return topBar(W, '근거 칸 = 목표판 노란 테두리').concat(boards(g, { tcls: 'h' }), side(g, 'hint'), chips(g, [0, 1, 2])); },
+      d: function () { return dTop('근거 칸 = 목표판 노란 테두리').concat(dBoards({ tcls: 'h' }), dSide('hint'), dChips([0, 1, 2])); } },
+
+    { id: 'S03-alt-B', name: '대안 B · 겹쳐 보기 (비권장)', note: '목표를 내 판 위에 반투명 겹침(누르는 동안). 4중 분리 중 위치 분리 소실 → B2 미달',
+      m: function (W, H) { var g = geo(W, H); var a = topBar(W, '목 12-10 · 6×6'); a.push(R(12, 60, 336, 44, '목표 겹쳐 보기 (누르는 동안)', 'tap')); a.push(R(12, 112, 336, 336, '', 'mine', { n: 6, cells: [7, 8, 14], cell: 53 })); a.push(R(12, 456, 336, 40, '목표 = 내 판 위 반투명 점선', 'info')); return a.concat(chips(g, [0])); },
+      d: function () { return dTop('대안 B (데스크톱 = 안A 와 같음)').concat(dBoards(), dSide(), dChips([0])); } },
+
+    { id: 'S03-alt-C', name: '대안 C · 탭 전환 (비권장)', note: '목표/내 판 탭 교대 → 동시 판독 불가, 왕복 탭 증가',
+      m: function (W, H) { var g = geo(W, H); var a = topBar(W, '목 12-10 · 6×6'); a.push(R(12, 60, 166, 44, '⚑ 목표', 'tap')); a.push(R(182, 60, 166, 44, '✎ 내 판 (선택)', 'tapP')); a.push(R(12, 112, 336, 336, '', 'mine', { n: 6, cells: [7, 8, 14], cell: 53 })); return a.concat(chips(g, [0])); },
+      d: function () { return dTop('대안 C (데스크톱 = 안A 와 같음)').concat(dBoards(), dSide(), dChips([0])); } },
+
+    { id: 'S04', name: '목표판 크게 (시트)', note: '목표판 탭 또는 버튼 → 한 열 확대 (6×6 칸 53). 내 판 입력 잠금, 닫기 = 탭/Esc',
+      m: function (W, H) { return [R(0, 0, W, H, '', 'dim'), R(0, 56, W, H - 56, '', 'sheet', { layer: 1 }), R(12, 64, 280, 40, '⚑ 목표 크게 (내 판 입력 잠김)', 'label'), R(304, 64, 44, 44, '닫기', 'tap', { layer: 1 }), R(12, 116, 336, 336, '', 'tgt', { n: 6, cells: [0, 3, 7, 8, 14, 20, 21, 27] }), R(12, 460, 336, 44, '목표판을 다시 누르면 닫힘', 'info')]; },
+      d: function () { return [R(0, 0, 1280, 800, '', 'dim'), R(380, 80, 520, 600, '', 'card', { layer: 1 }), R(400, 96, 380, 40, '⚑ 목표 크게', 'label'), R(812, 92, 72, 48, '닫기 Esc', 'tap', { layer: 1 }), R(415, 150, 450, 450, '', 'tgt', { n: 6, cells: [0, 3, 7, 8, 14, 20, 21, 27] })]; } },
+
+    { id: 'S05', name: '클리어 (재번짐 → 결과 시트)', note: '재번짐 1.22초 뒤 시트. 다음 판 = 하단 12px 고정 (≤ 759px). 다음 판 누름 = 광고 휴식점 ①',
+      m: function (W, H) {
+        var g = geo(W, H), y = H - 232;
+        var a = topBar(W, '성공 · 목 12-10').concat(boards(g, { mcells: [0, 3, 7, 8, 14, 20, 21, 27] }));
+        a.push(R(0, y, W, 232, '', 'sheet', { layer: 1 }));
+        a.push(R(12, y + 8, 220, 36, '★★☆  연속 4일 (+1)', 'info'));
+        a.push(R(304, y + 4, 44, 44, '판 보기', 'tap', { layer: 1 }));
+        a.push(R(12, y + 48, 336, 20, '되감기 1번 → 별 2개 (0번 = 별 3개)', 'info'));
+        a.push(R(12, y + 70, 336, 20, '열쇠 방울: 2번째 빨강', 'info'));
+        a.push(R(12, y + 92, 336, 20, '2등급 · 여분 0개 쓰면 1등급', 'info'));
+        a.push(R(12, H - 120, 162, 44, '결과 공유', 'tap', { layer: 1 }));
+        a.push(R(186, H - 120, 162, 44, '덧칠 다시 보기', 'tap', { layer: 1 }));
+        a.push(fixedNext(W, H));
+        return a;
+      },
+      d: function () { return dTop('성공 · 목 12-10', {}).concat(dBoards({ mcells: [0, 3, 7, 8, 14, 20, 21, 27] }), [R(160, 410, 282, 48, '★★☆  연속 4일 (+1)', 'info'), R(160, 462, 282, 64, '되감기 1번 → 별 2개\n열쇠 방울: 2번째 빨강\n2등급 · 여분 0개 = 1등급', 'info'), R(160, 534, 136, 48, '결과 공유 S', 'tap'), R(306, 534, 136, 48, '다시 보기', 'tap'), R(160, 594, 282, 56, '다음 판 ▶  N', 'tapP')]); } },
+
+    { id: 'S06', name: '실패 (여분 0 불일치 / 포기 뒤)', note: '다른 칸 n개 + 갈린 지점. 재도전 = 하단 고정, 광고 0 (같은 판)',
+      m: function (W, H) {
+        var g = geo(W, H), y = H - 184;
+        var a = topBar(W, '실패 · 목 12-10').concat(boards(g, { mcls: 'x', mcells: [7, 8, 14, 20, 21, 27] }));
+        a.push(R(0, y, W, 184, '', 'sheet', { layer: 1 }));
+        a.push(R(12, y + 8, 336, 44, '여분 잉크 없음 · 다른 칸 3개 · 2번째 방울부터 달라짐', 'info'));
+        a.push(R(12, H - 120, 162, 44, '정답 보기', 'tap', { layer: 1 }));
+        a.push(R(186, H - 120, 162, 44, '지도로', 'tap', { layer: 1 }));
+        a.push(R(12, H - 64, 336, 52, '재도전 (여분 3)', 'fixed', { layer: 2 }));
+        return a;
+      },
+      d: function () { return dTop('실패 · 목 12-10').concat(dBoards({ mcls: 'x', mcells: [7, 8, 14, 20, 21, 27] }), [R(160, 410, 282, 80, '여분 잉크 없음\n다른 칸 3개 · 2번째 방울부터 달라짐', 'info'), R(160, 500, 136, 48, '정답 보기 A', 'tap'), R(306, 500, 136, 48, '지도로 M', 'tap'), R(160, 560, 282, 56, '재도전  R', 'tapP')]); } },
+
+    { id: 'S07', name: '재생 (정답 보기 · 덧칠 다시 보기 · 직전 시도)', note: '한 방울씩 재생 (500ms → 800ms 간격). 입력 = 건너뛰기만',
+      m: function (W, H) { var g = geo(W, H); return topBar(W, '정답 순서 재생 3/6').concat(boards(g, { mcells: [0, 3, 7, 8] }), [R(12, g.chipsY, 214, 52, '재생 3/6 · 정답 열람 기록됨', 'info'), R(238, g.chipsY, 110, 52, '건너뛰기', 'tap')]); },
+      d: function () { return dTop('정답 순서 재생 3/6').concat(dBoards({ mcells: [0, 3, 7, 8] }), [R(520, 602, 400, 56, '재생 3/6 · 정답 열람 기록됨', 'info'), R(932, 602, 188, 56, '건너뛰기 Esc', 'tap')]); } },
+
+    { id: 'S08', name: '포기 확인 (대화상자)', note: '기본 초점 = 계속하기. Esc = 계속하기',
+      m: function (W, H) { var y = Math.round(H / 2 - 100); return [R(0, 0, W, H, '', 'dim'), R(30, y, 300, 200, '', 'card', { layer: 1 }), R(46, y + 16, 268, 100, '포기하면 이 판은 실패로 기록됨. 재도전은 가능', 'info'), R(46, y + 136, 128, 48, '계속하기', 'tapP', { layer: 1 }), R(186, y + 136, 128, 48, '포기 확정', 'tapW', { layer: 1 })]; },
+      d: function () { return [R(0, 0, 1280, 800, '', 'dim'), R(440, 290, 400, 220, '', 'card', { layer: 1 }), R(460, 306, 360, 110, '포기하면 이 판은 실패로 기록됨. 재도전은 가능', 'info'), R(460, 436, 172, 56, '계속하기 Esc', 'tapP', { layer: 1 }), R(648, 436, 172, 56, '포기 확정', 'tapW', { layer: 1 })]; } },
+
+    { id: 'S09', name: '공유 (시트)', note: '회차·기호·별·스트릭 줄 미리보기. 복사 = 클립보드, 실패 시 글 상자 선택',
+      m: function (W, H) { var y = H - 320; return [R(0, 0, W, H, '', 'dim'), R(0, y, W, 320, '', 'sheet', { layer: 1 }), R(12, y + 8, 280, 44, '결과 공유', 'label'), R(304, y + 8, 44, 44, '닫기', 'tap', { layer: 1 }), R(12, y + 60, 336, 132, '공유 줄 미리보기 (형식 = 03 UX 문구 담당)', 'info'), R(12, H - 124, 336, 52, '복사하기', 'tapP', { layer: 1 }), R(12, H - 64, 336, 52, '기기 공유 (지원 기기만)', 'tap', { layer: 1 })]; },
+      d: function () { return [R(0, 0, 1280, 800, '', 'dim'), R(400, 180, 480, 440, '', 'card', { layer: 1 }), R(420, 196, 360, 48, '결과 공유', 'label'), R(796, 196, 64, 48, '닫기', 'tap', { layer: 1 }), R(420, 256, 440, 180, '공유 줄 미리보기', 'info'), R(420, 452, 440, 56, '복사하기  Enter', 'tapP', { layer: 1 }), R(420, 520, 440, 56, '기기 공유 (지원 기기만)', 'tap', { layer: 1 })]; } },
+
+    { id: 'S10', name: '규칙 보기', note: '3줄 규칙 + 번짐 시연(움직임 줄이기 = 정지 2장) + 별·등급 기준 + 요일별 여분',
+      m: function (W, H) { return [R(0, 0, W, H, '', 'sheet', { layer: 1 }), R(12, 8, 280, 44, '규칙', 'label'), R(304, 8, 44, 44, '닫기', 'tap', { layer: 1 }), R(12, 60, 336, 84, '① 색마다 방울 1개 ② 십자로 번짐 ③ 나중 방울이 덮음', 'info'), R(90, 152, 180, 180, '번짐 시연 3×3', 'info'), R(12, 340, 336, 44, '시연 다시 보기', 'tap', { layer: 1 }), R(12, 392, 336, 60, '별: 되감기 0번 ★3 · 1번 ★2 · 2번 이상 ★1', 'info'), R(12, 460, 336, 100, '여분 잉크: 월~목 3 · 금·토 2 · 일 1', 'info'), R(12, H - 64, 336, 52, '알겠어요', 'tapP', { layer: 1 })]; },
+      d: function () { return [R(320, 80, 640, 680, '', 'card', { layer: 1 }), R(340, 96, 520, 48, '규칙', 'label'), R(876, 96, 64, 48, '닫기', 'tap', { layer: 1 }), R(340, 156, 600, 96, '① 색마다 방울 1개 ② 십자로 번짐 ③ 나중 방울이 덮음', 'info'), R(340, 264, 240, 240, '번짐 시연 3×3', 'info'), R(600, 264, 340, 112, '별: 되감기 0번 ★3 · 1번 ★2 · 2번 이상 ★1', 'info'), R(600, 392, 340, 112, '여분 잉크: 월~목 3 · 금·토 2 · 일 1', 'info'), R(340, 520, 240, 56, '시연 다시 보기', 'tap', { layer: 1 }), R(340, 680, 600, 56, '알겠어요  Esc', 'tapP', { layer: 1 })]; } },
+
+    { id: 'S11', name: '설정', note: '소리·움직임·목표판 기본 크게·글자 단축키·언어·기록 지우기. 동의 항목 0',
+      m: function (W, H) {
+        var a = [R(0, 0, W, H, '', 'sheet', { layer: 1 }), R(12, 8, 44, 44, '◀ 뒤로', 'tap', { layer: 1 }), R(64, 8, 284, 44, '설정', 'label')];
+        var rows = ['소리: 켬 ⇄ 끔', '움직임 줄이기: 기기 설정 따름', '목표판 기본 크게: 끔', '글자 단축키: 켬', '언어: 한국어 / English', '기록 지우기…'];
+        for (var i = 0; i < rows.length; i++) a.push(R(12, 64 + i * 60, 336, 52, rows[i], i === 5 ? 'tapW' : 'tap', { layer: 1 }));
+        a.push(R(12, 428, 336, 56, '기록 = 이 기기에만 저장 · 분석 도구 없음 · 동의 화면 없음', 'info'));
+        a.push(R(12, 492, 336, 44, '만든 사람·라이선스', 'tap', { layer: 1 }));
+        return a;
+      },
+      d: function () {
+        var a = [R(320, 80, 640, 680, '', 'card', { layer: 1 }), R(340, 96, 120, 48, '◀ 뒤로 Esc', 'tap', { layer: 1 }), R(476, 96, 464, 48, '설정', 'label')];
+        var rows = ['소리: 켬 ⇄ 끔', '움직임 줄이기: 기기 설정 따름', '목표판 기본 크게: 끔 (좁은 화면만)', '글자 단축키: 켬', '언어: 한국어 / English', '기록 지우기…'];
+        for (var i = 0; i < rows.length; i++) a.push(R(340, 160 + i * 64, 600, 56, rows[i], i === 5 ? 'tapW' : 'tap', { layer: 1 }));
+        a.push(R(340, 548, 600, 56, '기록 = 이 기기에만 저장 · 분석 도구 없음 · 동의 화면 없음', 'info'));
+        a.push(R(340, 616, 600, 48, '만든 사람·라이선스', 'tap', { layer: 1 }));
+        return a;
+      } },
+
+    { id: 'S12', name: '기록 지우기 확인 (대화상자)', note: '되돌릴 수 없음 명시. 기본 초점 = 취소',
+      m: function (W, H) { var y = Math.round(H / 2 - 110); return [R(0, 0, W, H, '', 'dim'), R(30, y, 300, 220, '', 'card', { layer: 1 }), R(46, y + 16, 268, 120, '스트릭·별·판 기록을 이 기기에서 지움. 되돌릴 수 없음', 'info'), R(46, y + 156, 128, 48, '취소', 'tapP', { layer: 1 }), R(186, y + 156, 128, 48, '지우기', 'tapW', { layer: 1 })]; },
+      d: function () { return [R(0, 0, 1280, 800, '', 'dim'), R(440, 280, 400, 240, '', 'card', { layer: 1 }), R(460, 296, 360, 120, '스트릭·별·판 기록을 이 기기에서 지움. 되돌릴 수 없음', 'info'), R(460, 444, 172, 56, '취소 Esc', 'tapP', { layer: 1 }), R(648, 444, 172, 56, '지우기', 'tapW', { layer: 1 })]; } },
+
+    { id: 'S13', name: '연쇄 번짐 방식 · 판 (대조군)', note: '진입 = 주소 ?arm=chain → S00 → S13 직행 (지도·입문·스트릭 0, ◀ 지도 0). 빈 칸 1탭 = 미리보기, 확정 막대로 실행 (G18)',
+      m: function (W, H) {
+        var a = topBar(W, '연쇄 번짐 방식 · 목 12-10', { back: false });
+        a.push(R(12, 60, 336, 28, '목표: 칸 14개 이상 · 시도 ●●○', 'info'));
+        a.push(R(12, 92, 336, 24, '알 기호: ◆ 십자 · ≈ 가로 · ▮ 세로', 'info'));
+        a.push(R(12, 124, 336, 336, '', 'mine', { n: 6, cells: [4, 9, 15, 22, 30], cell: 53 }));
+        a.push(R(12, 468, 336, 52, '직전 시도: 9칸 (흔적 유지, G17)', 'info'));
+        a.push(R(12, H - 64, 214, 52, '여기서 번지기 (확정)', 'fixed', { layer: 2 }));
+        a.push(R(238, H - 64, 110, 52, '취소', 'tap', { layer: 2 }));
+        return a;
+      },
+      d: function () { return dTop('연쇄 번짐 방식 · 목 12-10', { back: false }).concat([R(160, 112, 282, 80, '목표: 칸 14개 이상\n시도 ●●○', 'info'), R(160, 200, 282, 96, '알 기호: ◆ 십자 · ≈ 가로 · ▮ 세로', 'info'), R(160, 304, 282, 80, '직전 시도: 9칸 (흔적 유지)', 'info'), R(520, 112, 402, 402, '', 'mine', { n: 6, cells: [4, 9, 15, 22, 30], cell: 64 }), R(520, 530, 260, 56, '여기서 번지기  Enter', 'tapP'), R(792, 530, 160, 56, '취소  Esc', 'tap')]); } },
+
+    { id: 'S14', name: '연쇄 번짐 방식 · 결과 (대조군)', note: '연쇄 수 카운트업 뒤 1초 지연 시트 (G16·G19). 시도 표시 유지 (G15). 별 = 시도 기준(별도 저장), 스트릭 0, ◀ 지도 0. 다음 판 = 광고 휴식점 ①',
+      m: function (W, H) { var y = H - 232; return topBar(W, '성공 · 연쇄 ×4', { back: false }).concat([R(12, 124, 336, 336, '', 'mine', { n: 6, cells: [4, 9, 10, 15, 16, 21, 22, 30], cell: 53 }), R(0, y, W, 232, '', 'sheet', { layer: 1 }), R(12, y + 8, 220, 36, '★★☆  2번째 시도 성공', 'info'), R(304, y + 4, 44, 44, '판 보기', 'tap', { layer: 1 }), R(12, y + 48, 336, 44, '시도 ●●○ 중 2번째 성공 · 칸 16개', 'info'), R(12, H - 120, 336, 44, '결과 공유', 'tap', { layer: 1 }), fixedNext(W, H)]); },
+      d: function () { return dTop('성공 · 연쇄 ×4', { back: false }).concat([R(520, 112, 402, 402, '', 'mine', { n: 6, cells: [4, 9, 10, 15, 16, 21, 22, 30], cell: 64 }), R(160, 112, 282, 48, '★★☆  2번째 시도 성공', 'info'), R(160, 168, 282, 64, '시도 ●●○ 중 2번째 성공 · 칸 16개', 'info'), R(160, 244, 282, 48, '결과 공유 S', 'tap'), R(160, 304, 282, 56, '다음 판 ▶  N', 'tapP')]); } },
+
+    { id: 'S15', name: '광고 휴식 (포털 SDK)', note: '게임: 일시정지·소리 정지·입력 차단(inert). 광고 화면은 포털이 그림, 자체 타이머·문구 0',
+      m: function (W, H) { return [R(0, 0, W, H, '', 'dim'), R(12, 120, 336, 320, '포털 SDK 광고 영역 (게임이 그리지 않음)', 'ad', { layer: 3 }), R(12, 460, 336, 60, '게임 상태: 정지 · 소리 0 · 입력 차단 · 초점 보관', 'info')]; },
+      d: function () { return [R(0, 0, 1280, 800, '', 'dim'), R(280, 120, 720, 440, '포털 SDK 광고 영역 (게임이 그리지 않음)', 'ad', { layer: 3 }), R(280, 580, 720, 60, '게임 상태: 정지 · 소리 0 · 입력 차단 · 초점 보관', 'info')]; } },
+
+    { id: 'S16', name: '오류 전면 (판 묶음 로드 실패)', note: '원인 + 해결 문구. 다시 불러오기 1개',
+      m: function (W, H) { return [R(30, H * 0.28, 300, 44, '판 묶음을 불러오지 못함', 'label'), R(30, H * 0.28 + 52, 300, 72, '파일이 일부만 받아짐. 다시 불러오기를 누르거나 페이지를 새로 고침', 'info'), R(60, H * 0.28 + 140, 240, 52, '다시 불러오기', 'tapP')]; },
+      d: function () { return [R(440, 260, 400, 48, '판 묶음을 불러오지 못함', 'label'), R(440, 316, 400, 80, '파일이 일부만 받아짐. 다시 불러오기를 누르거나 페이지를 새로 고침', 'info'), R(520, 416, 240, 56, '다시 불러오기  Enter', 'tapP')]; } }
+  ];
+
+  // ---------- 그리기 ----------
+  var SIZES = { m640: { W: 360, H: 640, f: 'm', s: 1 }, m740: { W: 360, H: 740, f: 'm', s: 1 }, d: { W: 1280, H: 800, f: 'd', s: 0.5 } };
+  function drawRect(r) {
+    var el = document.createElement('div');
+    el.className = 'r k-' + r.k + (r.cls && r.k === 'tab' ? ' ' + r.cls : '');
+    el.style.left = r.x + 'px'; el.style.top = r.y + 'px'; el.style.width = r.w + 'px'; el.style.height = r.h + 'px';
+    if (r.k === 'tgt' || r.k === 'mine') {
+      el.style.gridTemplateColumns = 'repeat(' + r.n + ', 1fr)';
+      for (var i = 0; i < r.n * r.n; i++) {
+        var c = document.createElement('i');
+        if (r.cells && r.cells.indexOf(i) >= 0) {
+          c.className = 'c';
+          if (r.cls === 'h' && i === 3) c.className += ' h';
+          if (r.cls === 'g' && r.cells.indexOf(i) >= 1) c.className += ' g';
+          if (r.cls === 'x' && (i === 20 || i === 21)) c.className += ' x';
+        }
+        el.appendChild(c);
+      }
+    } else {
+      el.textContent = r.t;
+      el.style.whiteSpace = 'pre-line';
+      if (r.k === 'chip' && r.cls === 'used') { el.className = 'r k-chipU'; }
+    }
+    return el;
+  }
+  function check(rects, W, H) {
+    var issues = [], taps = rects.filter(function (r) { return TAPS[r.k]; });
+    taps.forEach(function (r) { if (r.w < 44 || r.h < 44) issues.push('작음 ' + r.t + ' ' + r.w + '×' + r.h); });
+    rects.forEach(function (r) { if (r.x < 0 || r.y < 0 || r.x + r.w > W + 0.5 || r.y + r.h > H + 0.5) issues.push('틀 밖 ' + (r.t || r.k)); });
+    for (var i = 0; i < taps.length; i++) for (var j = i + 1; j < taps.length; j++) {
+      var a = taps[i], b = taps[j];
+      if (a.layer !== b.layer) continue;
+      if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) issues.push('겹침 ' + a.t + ' / ' + b.t);
+    }
+    var minTap = taps.reduce(function (m, r) { return Math.min(m, r.w, r.h); }, Infinity);
+    return { issues: issues, taps: taps.length, minTap: taps.length ? minTap : '-' };
+  }
+  var results = [];
+  function render(sel) {
+    var main = document.getElementById('frames'); main.innerHTML = '';
+    var keys = sel === 'all' ? ['m640', 'm740', 'd'] : [sel];
+    SCREENS.forEach(function (s) {
+      keys.forEach(function (k) {
+        var z = SIZES[k], rects = s[z.f](z.W, z.H);
+        var fig = document.createElement('figure'); fig.className = 'fr';
+        fig.innerHTML = '<figcaption>' + s.id + ' ' + s.name + ' · ' + z.W + '×' + z.H + '<small>' + s.note + '</small></figcaption>';
+        var hold = document.createElement('div'); hold.className = 'holder';
+        hold.style.width = (z.W * z.s) + 'px'; hold.style.height = (z.H * z.s) + 'px';
+        var scr = document.createElement('div'); scr.className = 'screen';
+        scr.style.width = z.W + 'px'; scr.style.height = z.H + 'px'; scr.style.transform = 'scale(' + z.s + ')';
+        scr.setAttribute('role', 'img'); scr.setAttribute('aria-label', s.id + ' ' + s.name + ' 와이어프레임 ' + z.W + '×' + z.H);
+        rects.forEach(function (r) { scr.appendChild(drawRect(r)); });
+        var tag = document.createElement('div'); tag.className = 'idtag'; tag.textContent = s.id; scr.appendChild(tag);
+        hold.appendChild(scr); fig.appendChild(hold); main.appendChild(fig);
+      });
+    });
+  }
+  function runChecks() {
+    var tb = '<tr><th>화면 ID</th><th>크기</th><th>터치 요소 수</th><th>최소 변(px)</th><th>결과</th></tr>', bad = 0, n = 0;
+    SCREENS.forEach(function (s) {
+      ['m640', 'm740', 'd'].forEach(function (k) {
+        var z = SIZES[k], c = check(s[z.f](z.W, z.H), z.W, z.H); n++;
+        if (c.issues.length) bad++;
+        results.push({ id: s.id, size: z.W + 'x' + z.H, taps: c.taps, minTap: c.minTap, issues: c.issues });
+        tb += '<tr><td>' + s.id + '</td><td>' + z.W + '×' + z.H + '</td><td>' + c.taps + '</td><td>' + c.minTap + '</td><td>' +
+          (c.issues.length ? '<span class="bad">✗ ' + c.issues.join('; ') + '</span>' : '<span class="ok">✓ 통과</span>') + '</td></tr>';
+      });
+    });
+    document.getElementById('chk').innerHTML = tb;
+    var msg = '틀 ' + n + '개 검사 · 문제 있는 틀 ' + bad + '개';
+    document.getElementById('summary').textContent = msg;
+    console.log('[wireframe-check] ' + msg);
+    window.__wf = { screens: SCREENS.map(function (s) { return s.id; }), results: results, geo360x640: geo(360, 640), geo360x740: geo(360, 740) };
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-size]'), function (b) {
+    b.addEventListener('click', function () {
+      Array.prototype.forEach.call(document.querySelectorAll('[data-size]'), function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      render(b.getAttribute('data-size'));
+    });
+  });
+  render('m640'); runChecks();
+})();
+</script>
+</body>
+</html>

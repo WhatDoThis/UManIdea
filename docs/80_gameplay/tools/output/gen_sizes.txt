@@ -1,0 +1,6 @@
+# 실행: (boards 폴더에서) 각 파일을 gzip.compress(바이트, 9) 로 압축한 크기
+daily_2027.json 원본 110036 바이트 | gzip 9 17475 바이트
+daily_2028.json 원본 110347 바이트 | gzip 9 17554 바이트
+campaign_v1.json 원본 17241 바이트 | gzip 9 3216 바이트
+fog_e7b.json 원본 16394 바이트 | gzip 9 1915 바이트
+sample_readable.json 원본 25162 바이트 | gzip 9 3344 바이트

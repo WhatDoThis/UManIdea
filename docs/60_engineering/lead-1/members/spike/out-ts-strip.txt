@@ -1,0 +1,7 @@
+# ts-strip  node v24.11.1
+stripTypeScriptTypes 존재: true
+TS 원본 850 B → 타입 제거 850 B (gzip 515 → 468 B)
+타입 제거 후 남은 ':\s*number' 수: 0
+node sample-cross.ts 직접 실행 출력: BB.BRR.R.
+(node:2920) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)

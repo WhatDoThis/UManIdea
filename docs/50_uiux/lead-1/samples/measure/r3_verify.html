@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>검수 3회차 정정 자동 검증 (UI/UX 5부서)</title>
+<!--
+  용도: single-screen-flow.html 정정분(D-2·D-29·D-30·D-41·D-44·D-46·D-47·Q6) 을 같은 출처 iframe 으로 열어 동작·치수 검사
+  실행: 로컬 정적 서버 (samples/ 폴더, 127.0.0.1) → headless 브라우저 --dump-dom 으로 <pre id="out"> JSON 수집
+  외부 요청 0. 상태 조작 = 시안의 시험 창구 window.__proto 만 사용
+-->
+<style>iframe { border: 0; display: block; } pre { font: 12px/1.4 monospace; white-space: pre-wrap; }</style>
+</head>
+<body>
+<pre id="out">RUNNING</pre>
+<script>
+(async function () {
+  var OUT = {}, out = document.getElementById('out');
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function frame(src, w, h) {
+    return new Promise(function (res) {
+      var f = document.createElement('iframe'); f.width = w; f.height = h; f.src = src;
+      f.onload = function () { setTimeout(function () { res(f); }, 400); };
+      document.body.appendChild(f);
+    });
+  }
+  function cellW(d, sel) { var c = d.querySelector(sel); return c ? Math.round(c.getBoundingClientRect().width * 10) / 10 : null; }
+  function count(log, name) { return log.filter(function (x) { return x[0] === name; }).length; }
+  async function run(name, fn) { try { OUT[name] = await fn(); } catch (e) { OUT[name] = { error: String(e && e.stack || e) }; } }
+
+  // ---------- 1. 연쇄 세션 (D-44·D-46) ----------
+  await run('chain', async function () {
+    var r = {};
+    var f = await frame('../single-screen-flow.html?arm=chain&fresh=1', 360, 760), w = f.contentWindow, d = w.document, P = w.__proto;
+    var KEY = 'overpaint-single-screen-v2';
+    w.localStorage.setItem(KEY, '{"v":2,"sentinel":"r3"}');
+    var before = w.localStorage.getItem(KEY);
+    r.start = P.state().id;
+    r.cell360x760 = cellW(d, '#mine > *');
+    r.docH360x760 = d.documentElement.scrollHeight;
+    var eggs = [];
+    eggs.push(d.querySelectorAll('#mine .egg').length);
+    // 메뉴 열기 (Esc = 메뉴)
+    d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(200);
+    var menuIds = Array.prototype.map.call(d.querySelectorAll('#L05 button'), function (b) { return b.id || (b.dataset.lv ? 'lv:' + b.dataset.lv : (b.getAttribute('data-close') ? 'close' : '?')); });
+    r.menuButtons = menuIds;
+    r.menuLeak = menuIds.filter(function (x) { return x === 'm-daily' || x === 'm-intro' || /^lv:/.test(x); }).length;
+    var ms = d.getElementById('m-settings'); if (ms) ms.click(); await wait(200);
+    var setIds = Array.prototype.map.call(d.querySelectorAll('#L06 button'), function (b) { return b.id; });
+    r.settingsLeak = setIds.filter(function (x) { return /^s-(reset|corrupt|variantB)/.test(x); }).length;
+    d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(150);
+    d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(150);
+    // 시험 창구로 덧칠 진입 강제 시도 → 차단되어야 함
+    P.openBoard('campaign', 'b1'); P.openIntro(0); P.finishIntro(); await wait(200);
+    r.afterForcedEntry = P.state().kind;
+    // 판 1 = 동결본 1판 (2,2)(3,3) R → 칸 (2,3) 한 번에
+    async function tap(i) { P.tapCell(i); await wait(120); P.tapCell(i); await wait(4000); }
+    await tap(2 * 6 + 3);
+    r.board1won = P.state().chain.won;
+    var nb = d.getElementById('btn-next'); if (nb) nb.click(); await wait(400);
+    r.board2 = P.state().id; eggs.push(d.querySelectorAll('#mine .egg').length);
+    // 판 2 = 동결본 4판: 정답 1칸 탐색 (빈 칸 전수 → 첫 성공), 실패 시도는 시도 수 소모 → 재도전으로 판 재시작
+    var solved = false, tried = 0;
+    for (var i = 0; i < 36 && !solved; i++) {
+      if (d.querySelector('#mine [data-i="' + i + '"] .egg')) continue;
+      if (P.state().chain.lost) { var rb = d.getElementById('btn-retry'); if (rb) rb.click(); await wait(300); }
+      await tap(i); tried++;
+      solved = P.state().chain.won;
+      if (!solved && !P.state().chain.lost) { /* 남은 시도 있음: 다음 칸 */ }
+    }
+    r.board2won = solved; r.board2triesScanned = tried;
+    nb = d.getElementById('btn-next'); if (nb) nb.click(); await wait(400);
+    r.board3 = P.state().id; eggs.push(d.querySelectorAll('#mine .egg').length);
+    // 판 3 = 동결본 6판: 빈 칸 전수 → 첫 완성, 3판 끝 상태 확인
+    var won3 = false;
+    for (var q = 0; q < 36 && !won3; q++) {
+      if (P.state().chain.lost) { var rb3 = d.getElementById('btn-retry'); if (rb3) rb3.click(); await wait(300); }
+      if (d.querySelector('#mine [data-i="' + q + '"] .egg')) continue;
+      await tap(q); won3 = P.state().chain.won;
+    }
+    r.board3won = won3; await wait(1500);
+    r.endNextButton = !!d.getElementById('btn-next'); r.endActText = d.getElementById('act').textContent;
+    d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'n', bubbles: true })); d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'c', bubbles: true })); await wait(1500);
+    r.endState = P.state().id + '/' + P.state().kind + '/' + P.state().ui.block;
+    r.eggsPerBoard = eggs;
+    r.triesMax = (d.querySelector('#chips .dots') || { textContent: '' }).textContent.length;
+    r.sdkLog = P.sdk.log.map(function (x) { return x[0]; });
+    r.commercialBreak = count(P.sdk.log, 'commercialBreak');
+    r.overpaintKeyUnchanged = w.localStorage.getItem(KEY) === before;
+    r.shareButtons = d.querySelectorAll('#btn-share').length;
+    w.localStorage.removeItem(KEY);
+    f.remove();
+    // 다른 폭 칸 크기
+    var f2 = await frame('../single-screen-flow.html?arm=chain&fresh=1', 1280, 800);
+    r.cell1280x800 = cellW(f2.contentDocument, '#mine > *'); f2.remove();
+    var f3 = await frame('../single-screen-flow.html?arm=chain&fresh=1', 360, 640);
+    r.cell360x640 = cellW(f3.contentDocument, '#mine > *'); r.docH360x640 = f3.contentDocument.documentElement.scrollHeight; f3.remove();
+    return r;
+  });
+
+  // ---------- 2. 입문 건너뛰기 L03b (D-30) ----------
+  await run('introSkip', async function () {
+    var r = {}, f = await frame('../single-screen-flow.html?fresh=1', 360, 760), w = f.contentWindow, d = w.document, P = w.__proto;
+    d.getElementById('btn-skip-intro').click(); await wait(200);
+    r.block = P.state().ui.block;
+    r.band = d.getElementById('band').getAttribute('data-layer');
+    r.actOrder = Array.prototype.map.call(d.querySelectorAll('#act button'), function (b) { return b.id; });
+    r.focus = d.activeElement && d.activeElement.id;
+    d.getElementById('btn-sk-no').click(); await wait(200);
+    r.afterNo = P.state().mode + '/' + P.state().ui.block;
+    d.getElementById('btn-skip-intro').click(); await wait(200);
+    d.getElementById('btn-sk-ok').click(); await wait(400);
+    r.afterYes = P.state().mode;
+    f.remove(); return r;
+  });
+
+  // ---------- 3. L10 순서·초점 (D-2), 정답 재생 끝 (D-29), 근거 칸 (D-47), 실패 안내 k = fw (Q6) ----------
+  await run('paint', async function () {
+    var r = {}, f = await frame('../single-screen-flow.html?fresh=1', 360, 760), w = f.contentWindow, d = w.document, P = w.__proto;
+    P.openBoard('campaign', 'b1', { noBig: true }); await wait(300);
+    var A = P.answer(), n = Math.round(Math.sqrt(d.querySelectorAll('#mine > *').length));
+    async function put(a) { var c = d.querySelector('#chips .chip[data-c="' + a[0] + '"]'); if (c) c.click(); await wait(80); P.tapCell((a[1] - 1) * n + (a[2] - 1)); await wait(150); }
+    // 근거 칸 (D-47)
+    var hb = d.getElementById('btn-hint'); if (hb) hb.click(); await wait(200);
+    var hc = d.querySelector('.cell.hint');
+    r.hintCell = !!hc; r.hintAnimation = hc ? w.getComputedStyle(hc).animationName : null; r.hintOutline = hc ? w.getComputedStyle(hc).outlineWidth : null;
+    // 거꾸로 놓기 → 불일치 → k = fw
+    for (var i = A.length - 1; i >= 0; i--) await put(A[i]);
+    await wait(1200);
+    var fi = P.failInfo(), drops = P.state().st.drops;
+    r.phase = P.phase(); r.k = fi && fi.k; r.fw = P.fwOf('b1', drops); r.kEqualsFw = !!fi && fi.k === r.fw;
+    r.l11Text = (d.getElementById('band').textContent || '').slice(0, 120);
+    // 포기 확인 띠
+    d.getElementById('btn-giveup').click(); await wait(250);
+    r.l10Order = Array.prototype.map.call(d.querySelectorAll('#act button'), function (b) { return b.id; });
+    r.l10Focus = d.activeElement && d.activeElement.id;
+    d.getElementById('btn-gu-ok').click(); await wait(400);
+    r.sheet = P.state().ui.sheet;
+    // 정답 보기 → 재생 끝
+    var ab = d.getElementById('btn-answer'); if (ab) ab.click(); await wait(250);
+    var ao = d.getElementById('btn-an-ok'); if (ao) ao.click();
+    await wait(500 + 800 * A.length + 1500);
+    function grid(sel) { return Array.prototype.map.call(d.querySelectorAll(sel + ' > *'), function (c) { return c.style.background || c.style.backgroundColor || ''; }).join('|'); }
+    r.playingAfterEnd = P.state().ui.playing;
+    r.mineEqualsTarget = grid('#mine') === grid('#target');
+    // 재도전 → 판 비움
+    var rt = d.getElementById('btn-retry'); if (rt) rt.click(); await wait(3500);
+    r.afterRetryDrops = P.state().st.drops.length; r.afterRetryMineEqualsTarget = grid('#mine') === grid('#target');
+    f.remove(); return r;
+  });
+
+  // ---------- 4. 로딩 오류 문면 (D-41) ----------
+  await run('loadError', async function () {
+    var f = await frame('../single-screen-flow.html?fresh=1&sim=loaderror', 360, 760), d = f.contentDocument;
+    var r = { text: (d.getElementById('L01-err') || { textContent: '' }).textContent, button: (d.getElementById('L01-retry') || { textContent: '' }).textContent };
+    f.remove(); return r;
+  });
+
+  // ---------- 5. 덧칠 세션 광고 경로 유지 (회귀) ----------
+  await run('paintAdRegression', async function () {
+    var f = await frame('../single-screen-flow.html?fresh=1', 360, 760), w = f.contentWindow, d = w.document, P = w.__proto;
+    P.openBoard('campaign', 'b1', { noBig: true }); await wait(300);
+    var A = P.answer(), n = Math.round(Math.sqrt(d.querySelectorAll('#mine > *').length));
+    for (var i = 0; i < A.length; i++) { var c = d.querySelector('#chips .chip[data-c="' + A[i][0] + '"]'); if (c) c.click(); await wait(80); P.tapCell((A[i][1] - 1) * n + (A[i][2] - 1)); await wait(150); }
+    await wait(5000);
+    var nb = d.getElementById('btn-next'); if (nb) nb.click(); await wait(4000);
+    var r = { sheetBefore: 'L13', commercialBreak: count(P.sdk.log, 'commercialBreak'), id: P.state().id };
+    f.remove(); return r;
+  });
+
+  // ---------- 6. L20 연쇄 결과 시트 기하 (D-10·D-17, 칸 51.8 반영 뒤) ----------
+  await run('L20geom', async function () {
+    var r = {};
+    for (var sz of [[360, 760], [360, 640], [1280, 800]]) {
+      var f = await frame('../single-screen-flow.html?arm=chain&fresh=1', sz[0], sz[1]), w = f.contentWindow, d = w.document, P = w.__proto;
+      for (var k = 0; k < 3; k++) { P.tapCell(0); await wait(120); P.tapCell(0); await wait(3500); }
+      await wait(1000);
+      var sh = d.getElementById('sheet'), mine = d.getElementById('mine').getBoundingClientRect(), sb = sh && !sh.hidden ? sh.getBoundingClientRect() : null;
+      r[sz.join('x')] = { sheet: P.state().ui.sheet, lost: P.state().chain.lost, sheetTop: sb && Math.round(sb.top * 10) / 10, mineTop: Math.round(mine.top * 10) / 10, mineBottom: Math.round(mine.bottom * 10) / 10, overlap: sb && Math.min(sb.right, mine.right) > Math.max(sb.left, mine.left) ? Math.max(0, Math.round((Math.min(sb.bottom, mine.bottom) - Math.max(sb.top, mine.top)) * 10) / 10) : 0 };
+      f.remove();
+    }
+    return r;
+  });
+
+  out.textContent = 'RESULT ' + JSON.stringify(OUT);
+  document.title += ' DONE';
+})();
+</script>
+</body>
+</html>

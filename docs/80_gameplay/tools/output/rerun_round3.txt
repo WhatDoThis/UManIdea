@@ -1,0 +1,36 @@
+# 검수 3회차 반영 재실행 기록 · 2026-12-07 · 8팀 팀장 (Node v24.11.1, Python 3.12.10, i7-1165G7)
+
+## 1. node 테스트
+명령: node --test docs/80_gameplay/prototypes/tests/*.test.js
+신규 overpaint-clear.test.js 구현 전 실행: pass 0 / fail 10 (C1~C10), C11 추가 후 구현 전 fail 1
+구현 후 전체: tests 157 / pass 157 / fail 0 (duration_ms 22,603~23,534)
+
+## 2. gen_boards.py --out <스크래치> (기준 E 없음)
+캠페인 60판: 77.4초 | 2027 데일리 365판: 105.2초 | 2028 데일리 366판: 54.8초 | 합계 237.4초
+boards/*.json sha256 (실행 전 저장 → 실행 후 대조):
+docs/80_gameplay/boards/campaign_v1.json: OK
+docs/80_gameplay/boards/daily_2027.json: OK
+docs/80_gameplay/boards/daily_2028.json: OK
+docs/80_gameplay/boards/fog_e7b.json: OK
+docs/80_gameplay/boards/retest_v1.json: OK
+docs/80_gameplay/boards/sample_readable.json: OK
+tools/output/gen_boards.txt 2행 이후 diff: 0줄 (rc=0)
+
+## 3. gen_boards.py --criterion-e --out tools/output/gen_boards_criterion_e.txt
+기준 E 적용: 월·화·수·목 후보 소거 1회 이상 (steps > K)
+캠페인 60판: 38.7초 | 2027 데일리 365판: 54.5초 | 2028 데일리 366판: 51.3초 | 합계 144.5초
+2027: 기준 B 탈락 1387 | C 탈락 1712 | D 탈락 36 | 사양별 (무작위 일련번호 끝, 사양 통과 후보 수) {'월·화': (4560, 2249), '수·목': (1937, 1044), '금': (1571, 57), '토': (48071, 79), '일': (31348, 71)}
+2028: 기준 B 탈락 1648 | C 탈락 1728 | D 탈락 147 | 사양별 (무작위 일련번호 끝, 사양 통과 후보 수) {'월·화': (5951, 2951), '수·목': (1293, 722), '금': (1793, 59), '토': (48109, 90), '일': (28638, 67)}
+2027 검산: 기준 B 위반 0 | 기준 C 위반 0
+2028 검산: 기준 B 위반 0 | 기준 C 위반 0
+묶음 = boards/criterion_e/ (campaign_v1 17,241 / daily_2027 110,286 / daily_2028 110,576 / sample_readable 25,187 바이트)
+실행 뒤 기존 boards/*.json sha256:
+docs/80_gameplay/boards/campaign_v1.json: OK
+docs/80_gameplay/boards/daily_2027.json: OK
+docs/80_gameplay/boards/daily_2028.json: OK
+docs/80_gameplay/boards/fog_e7b.json: OK
+docs/80_gameplay/boards/retest_v1.json: OK
+docs/80_gameplay/boards/sample_readable.json: OK
+
+## 4. sim_power.py (검수자3 덮어씀 대조)
+재생성 35줄 ↔ tools/output/sim_power.txt diff 0

@@ -1,0 +1,7 @@
+명령: node docs/60_engineering/lead-2/spike/lead_render-contract.js (작업 폴더 C:\Project\UmanIdea, 원본 수정 0, 부서장 재실행 2026-12-08)
+원본 sha256 앞 16자: f83c21796bb3897a
+node v24.11.1
+boards=365 viewport=360x640 commands_total=16479
+idempotent_fail=0 hit_checks=30807 hit_fail=0 overflow_cells=0 min_cell_px=56
+view_dom_engine_refs=0 view_src_bytes=1385 view_gzip9_bytes=670
+total_ms=23.9

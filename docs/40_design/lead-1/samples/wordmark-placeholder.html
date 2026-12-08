@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>이름 없는 워드마크 자리표시 견본</title>
+<!--
+  목적: 디자인 부서 팀장 1 / m5. 게임 이름 확정 전 쓰는 이름 없는 워드마크 자리표시
+  변형 수: 3안 (W1 겹친 방울 엠블럼 + 가로 글자 = 추천 / W2 판 맞춤 틀 / W3 정사각 엠블럼 단독)
+  사용 토큰: --paper --surface --fg --fg-soft --on-ink --plate --ink-r --ink-b --ink-y --focus (m2 tokens.html 값 승계)
+  규칙: 글자 = 단색·정위치 (다색 어긋남 금지). 오버프린트(겹침·어긋남) = 엠블럼·틀에만
+  이름 교체: 아래 스크립트 GAME_NAME 한 줄 또는 화면 입력칸. 모든 <text class="wm-name"> 가 함께 바뀌고 폭에 맞게 줄어듦
+  외부 요청 0, 시스템 글꼴 스택만, 자작 SVG 만
+  검수 1회차 반영 (2026-12-08, 부서장): W1·W3 엠블럼 겹침부 혼색 제거 (윗색 빨강 불투명 + 먹 2px 경계), W2 틀 어긋남 = 판 밖 장식이라 유지
+-->
+<style>
+  :root {
+    --paper: #f4efe4; --surface: #fffdf8; --fg: #1d1b18; --fg-soft: #5e574b; --on-ink: #fbf7ee; --plate: #1d1b18;
+    --ink-r: #ff3d6e; --ink-b: #4a86ff; --ink-y: #fff04a; --focus: #1f64d8;
+    --font-sans: system-ui, -apple-system, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--fg); font: 16px/1.6 var(--font-sans); }
+  main { max-width: 960px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 26px; line-height: 1.3; margin: 0 0 6px; }
+  h2 { font-size: 20px; margin: 32px 0 8px; padding-top: 12px; border-top: 2px solid var(--fg); }
+  .lead, .soft { color: var(--fg-soft); }
+  .lead { margin: 0 0 12px; max-width: 40em; }
+  .ctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: var(--surface); border: 1px solid #cfc6b4; padding: 10px; border-radius: 6px; }
+  .ctl input { min-height: 44px; font: inherit; padding: 0 10px; border: 2px solid var(--fg); border-radius: 8px; width: 14em; max-width: 100%; background: #fff; color: var(--fg); }
+  .ctl button { min-height: 44px; padding: 0 12px; font: inherit; font-size: 15px; border: 2px solid var(--fg); border-radius: 8px; background: var(--surface); color: var(--fg); cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .rec { display: inline-block; margin-left: 6px; padding: 0 8px; border: 2px solid #1f6f43; color: #1f6f43; border-radius: 999px; font-size: 13px; font-weight: 700; }
+  .stage { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+  .stage > div { border-radius: 6px; padding: 18px 12px; display: flex; align-items: center; justify-content: center; min-height: 150px; }
+  .on-paper { background: var(--surface); border: 1px solid #cfc6b4; }
+  .on-plate { background: var(--plate); }
+  .stage svg { width: 100%; max-width: 380px; height: auto; display: block; }
+  .sq { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+  .sq svg { display: block; }
+  .wm-name { font-family: var(--font-sans); font-weight: 800; }
+  .op { mix-blend-mode: multiply; }
+  .on-plate .op { mix-blend-mode: screen; }
+  .on-plate .ink-txt { fill: var(--on-ink); }
+  .on-plate .reg { stroke: var(--on-ink); }
+  .ink-txt { fill: var(--fg); }
+  .reg { stroke: var(--fg); fill: none; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; background: var(--surface); }
+  th, td { border: 1px solid #cfc6b4; padding: 6px 8px; text-align: left; }
+  th { background: #ebe4d4; }
+  code { font-size: 14px; }
+  .scroll { overflow-x: auto; }
+  @media (max-width: 600px) { .stage { grid-template-columns: 1fr; } h1 { font-size: 22px; } main { padding: 14px 12px 40px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>이름 없는 워드마크 자리표시</h1>
+  <p class="lead">이름이 정해지기 전에 쓰는 자리표시 3안. 글자는 늘 한 색, 겹친 잉크는 엠블럼과 틀에만 씁니다.</p>
+
+  <div class="ctl">
+    <label for="nm">이름 넣어 보기</label>
+    <input id="nm" type="text" maxlength="16" value="[게임 이름]" autocomplete="off">
+    <button type="button" id="reset">자리표시로 되돌리기</button>
+    <span class="soft" id="len"></span>
+  </div>
+
+  <h2>W1 겹친 방울 엠블럼 + 가로 글자 <span class="rec">추천</span></h2>
+  <p class="soft">두 방울(파랑 → 빨강 판)이 어긋나 겹치고, 나중 판(빨강)이 겹친 자리를 덮음 (혼색 없음). 맞춤표 + 는 판 맞춤의 표시.</p>
+  <div class="stage">
+    <div class="on-paper"><svg viewBox="0 0 400 120" role="img" aria-label="W1 밝은 바탕" data-wm="w1"></svg></div>
+    <div class="on-plate"><svg viewBox="0 0 400 120" role="img" aria-label="W1 먹판 바탕" data-wm="w1"></svg></div>
+  </div>
+
+  <h2>W2 판 맞춤 틀</h2>
+  <p class="soft">교정지 틀이 두 판으로 어긋나 찍힘. 글자는 틀 안 정위치 단색.</p>
+  <div class="stage">
+    <div class="on-paper"><svg viewBox="0 0 400 140" role="img" aria-label="W2 밝은 바탕" data-wm="w2"></svg></div>
+    <div class="on-plate"><svg viewBox="0 0 400 140" role="img" aria-label="W2 먹판 바탕" data-wm="w2"></svg></div>
+  </div>
+
+  <h2>W3 정사각 엠블럼 단독 (앱 아이콘·포털 썸네일 자리)</h2>
+  <p class="soft">글자 없음. 48 · 96 · 192px.</p>
+  <div class="stage">
+    <div class="on-paper sq" id="sqL"></div>
+    <div class="on-plate sq" id="sqD"></div>
+  </div>
+
+  <h2>이름 교체 방법</h2>
+  <div class="scroll"><table>
+    <tr><th>순서</th><th>할 일</th><th>위치</th></tr>
+    <tr><td>1</td><td>법률 확인 끝난 이름 1개 받기</td><td>3팀 결정 4·16 갱신</td></tr>
+    <tr><td>2</td><td><code>GAME_NAME</code> 한 줄을 새 이름으로 바꾸기</td><td>이 파일 스크립트 첫 줄</td></tr>
+    <tr><td>3</td><td>파일 열어 글자 폭 자동 맞춤 확인 (16자 상한)</td><td>W1·W2 전부 함께 바뀜</td></tr>
+    <tr><td>4</td><td>단독 SVG 가 필요하면 <code>&lt;text class="wm-name"&gt;</code> 안 글자만 교체</td><td>SVG 복사본</td></tr>
+  </table></div>
+</main>
+<script>
+(function () {
+  'use strict';
+  var GAME_NAME = '[게임 이름]';   // ← 이름 확정 시 이 한 줄만 바꿈
+  var PH = GAME_NAME;
+  // 방울: 중심 (cx, cy), 높이 h 기준 자작 경로
+  function drop(cx, cy, h) {
+    var w = h * 0.62, top = cy - h / 2, r = w / 2, by = cy + h / 2 - r;
+    return 'M' + cx + ' ' + top + 'C' + (cx - w * 0.15) + ' ' + (top + h * 0.22) + ' ' + (cx - r) + ' ' + (by - r * 0.55) + ' ' + (cx - r) + ' ' + by +
+      'a' + r + ' ' + r + ' 0 0 0 ' + w + ' 0C' + (cx + r) + ' ' + (by - r * 0.55) + ' ' + (cx + w * 0.15) + ' ' + (top + h * 0.22) + ' ' + cx + ' ' + top + 'Z';
+  }
+  function reg(x, y, s) { return '<g class="reg" stroke-width="' + (s / 8) + '"><circle cx="' + x + '" cy="' + y + '" r="' + (s * 0.32) + '"/><path d="M' + (x - s / 2) + ' ' + y + 'h' + s + 'M' + x + ' ' + (y - s / 2) + 'v' + s + '"/></g>'; }
+  function emblem(cx, cy, h) {
+    var dx = h * 0.2;
+    // 검수 1회차 Q6 패스 수정 (후속 #2): 겹침부 = 윗색(R) 불투명, 혼색(multiply) 제거 → "혼합 없음·나중 잉크가 덮음" 규칙과 일치
+    return '<path fill="var(--ink-b)" d="' + drop(cx - dx, cy + h * 0.03, h) + '"/>' +
+           '<path fill="var(--ink-r)" stroke="var(--plate)" stroke-width="' + (h / 42).toFixed(2) + '" d="' + drop(cx + dx, cy - h * 0.03, h) + '"/>' +
+           reg(cx + h * 0.55, cy - h * 0.45, h * 0.22);
+  }
+  function w1() {
+    return emblem(62, 60, 84) + '<text class="wm-name ink-txt" x="122" y="74" font-size="40" data-max="262">' + '</text>' +
+      '<rect x="122" y="86" width="64" height="5" fill="var(--ink-y)" class="op"/>';
+  }
+  function w2() {
+    var f = function (dx, dy, col) {
+      return '<g class="op" fill="none" stroke="' + col + '" stroke-width="4" transform="translate(' + dx + ' ' + dy + ')">' +
+        '<rect x="30" y="22" width="340" height="96" rx="4"/></g>';
+    };
+    var crop = '<g class="reg" stroke-width="2"><path d="M14 22h10M30 6v10M386 22h-10M370 6v10M14 118h10M30 134v-10M386 118h-10M370 134v-10"/></g>';
+    return f(-3, 2, 'var(--ink-b)') + f(3, -2, 'var(--ink-r)') + crop +
+      '<text class="wm-name ink-txt" x="200" y="84" font-size="40" text-anchor="middle" data-max="300"></text>';
+  }
+  function w3(size) {
+    return '<svg viewBox="0 0 100 100" width="' + size + '" height="' + size + '" role="img" aria-label="W3 ' + size + 'px">' +
+      '<rect x="0" y="0" width="100" height="100" rx="22" fill="var(--surface)" stroke="#cfc6b4" stroke-width="1"/>' + emblem(48, 54, 62) + '</svg>';
+  }
+  function fit() {
+    Array.prototype.forEach.call(document.querySelectorAll('text.wm-name'), function (t) {
+      t.textContent = GAME_NAME; t.setAttribute('font-size', '40'); t.removeAttribute('textLength'); t.removeAttribute('lengthAdjust');
+      var max = +t.getAttribute('data-max'), w = t.getComputedTextLength();
+      if (w > max) { var fs = Math.max(20, Math.floor(40 * max / w)); t.setAttribute('font-size', fs); if (t.getComputedTextLength() > max) { t.setAttribute('textLength', max); t.setAttribute('lengthAdjust', 'spacingAndGlyphs'); } }
+    });
+    document.getElementById('len').textContent = GAME_NAME.length + '자';
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('svg[data-wm]'), function (s) { s.innerHTML = s.getAttribute('data-wm') === 'w1' ? w1() : w2(); });
+  document.getElementById('sqL').innerHTML = w3(48) + w3(96) + w3(192);
+  document.getElementById('sqD').innerHTML = w3(48) + w3(96) + w3(192);
+  var inp = document.getElementById('nm');
+  inp.addEventListener('input', function () { GAME_NAME = inp.value || PH; fit(); });
+  document.getElementById('reset').addEventListener('click', function () { inp.value = PH; GAME_NAME = PH; fit(); });
+  fit();
+})();
+</script>
+</body>
+</html>

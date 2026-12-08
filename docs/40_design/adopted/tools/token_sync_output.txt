@@ -1,0 +1,32 @@
+# 토큰 동기화 대조 (검수 3회차) 2026-12-08T03:20:33.495Z
+기준 = lead-1/design-tokens.md 9장 css 블록 / 대상 = lead-1/samples/tokens.html <style> 첫 :root + 움직임 줄이기 :root
+
+## :root
+9장 변수 수: 88 / tokens.html 변수 수: 88
+9장에만 (누락): 0
+tokens.html 에만 (초과): 0
+값 불일치: 0
+판정: 일치
+
+## prefers-reduced-motion :root
+9장 변수 수: 14 / tokens.html 변수 수: 14
+9장에만 (누락): 0
+tokens.html 에만 (초과): 0
+값 불일치: 0
+판정: 일치
+
+## 병합 토큰 (9장 주석 하단 목록) 존재·값
+--misreg 9장=1px tokens=1px
+--band 9장=6% tokens=6%
+--band-shade 9장=16% tokens=16%
+--font-num 9장=var(--font-sans) tokens=var(--font-sans)
+--focus-w 9장=3px tokens=3px
+--focus-gap 9장=3px tokens=3px
+--audio-offset 9장=0ms tokens=0ms
+--dur-land 9장=180ms tokens=180ms
+--clear-snap 9장=320ms tokens=320ms
+--clear-star-step 9장=140ms tokens=140ms
+--clear-star 9장=160ms tokens=160ms
+--clear-ripple-lag 9장=25ms tokens=25ms
+※ 9장 258행 표기 "13종 (… addendum 5종 6변수 …)" ↔ 실측 병합 변수 12개 (:root 76 → 88). 차이 1 = 문서 셈 방식 [미확인] → 팀장 확인 필요
+※ .num 규칙 (9장 블록 끝) tokens.html 존재: true

@@ -1,0 +1,142 @@
+# 검수 3회차 정정 자동 검증 결과 (r3_verify.html)
+
+- 대상 시안: single-screen-flow.html sha256 앞 12자 = 40eca4996fd9 (정정 전 129d622c7f15, 중간 판 2bceea3fbfcb·c2f885b7302b·42e301dfbde0 = 같은 날 문구 키 정리 전 판, 폐기)
+- 실행: 2026-12-08, Edge 158 headless + DevTools 프로토콜 (`cdp_run.mjs`, node 24 내장 WebSocket, 설치 0), 정적 서버 python http.server 127.0.0.1:8797
+- 재실행: samples/ 에서 `python -m http.server 8797 --bind 127.0.0.1` → msedge --headless=new --remote-debugging-port=9333 → `node measure/cdp_run.mjs 9333 http://127.0.0.1:8797/measure/r3_verify.html <출력>`
+- 콘솔 메시지(console.*·예외): 0건
+- 판정 기준: 01_grafts M1 시험 #1~#4b·#8·#9, _index 0.2 D-2·D-29·D-30·D-41·D-44·D-46·D-47, M11 #19
+- 한계: 탭 = 스크립트 입력 (사람 조작 아님), 연쇄 3판 완성은 자동 탐색으로 정답 칸을 찾은 결과 / L20geom overlap = 가로·세로 겹침 함께 계산 / 배치 실측 24상태(r2)는 이 실행에서 재측정하지 않음
+
+## 원자료 (JSON)
+
+{
+ "chain": {
+  "start": "chain1",
+  "cell360x760": 51.8,
+  "docH360x760": 760,
+  "menuButtons": [
+   "close",
+   "m-settings",
+   "m-rules",
+   "close"
+  ],
+  "menuLeak": 0,
+  "settingsLeak": 0,
+  "afterForcedEntry": "chain",
+  "board1won": true,
+  "board2": "chain2",
+  "board2won": true,
+  "board2triesScanned": 15,
+  "board3": "chain3",
+  "board3won": true,
+  "endNextButton": false,
+  "endActText": "준비된 3판을 모두 마쳤어요",
+  "endState": "chain3/chain/null",
+  "eggsPerBoard": [
+   2,
+   4,
+   6
+  ],
+  "triesMax": 3,
+  "sdkLog": [
+   "gameplayStart",
+   "gameplayStop",
+   "gameplayStart",
+   "gameplayStop",
+   "gameplayStart",
+   "gameplayStop",
+   "gameplayStart",
+   "gameplayStop",
+   "gameplayStart",
+   "gameplayStop",
+   "gameplayStart",
+   "gameplayStop",
+   "gameplayStart",
+   "gameplayStop",
+   "gameplayStart",
+   "gameplayStop",
+   "gameplayStart",
+   "gameplayStop",
+   "gameplayStart",
+   "gameplayStop",
+   "gameplayStart",
+   "gameplayStop",
+   "gameplayStart",
+   "gameplayStop",
+   "gameplayStart",
+   "gameplayStop"
+  ],
+  "commercialBreak": 0,
+  "overpaintKeyUnchanged": true,
+  "shareButtons": 0,
+  "cell1280x800": 68.5,
+  "cell360x640": 51.8,
+  "docH360x640": 727
+ },
+ "introSkip": {
+  "block": "L03b",
+  "band": "L03b",
+  "actOrder": [
+   "btn-sk-no",
+   "btn-sk-ok"
+  ],
+  "focus": "btn-sk-no",
+  "afterNo": "intro/null",
+  "afterYes": "daily"
+ },
+ "paint": {
+  "hintCell": true,
+  "hintAnimation": "none",
+  "hintOutline": "4px",
+  "phase": "불일치 표시",
+  "k": 1,
+  "fw": 1,
+  "kEqualsFw": true,
+  "l11Text": "다른 칸 5개 × 0칸 · ○ 0칸 · △ 5칸1번째 방울이나 그 앞에서 갈렸어요",
+  "l10Order": [
+   "btn-gu-no",
+   "btn-gu-ok"
+  ],
+  "l10Focus": "btn-gu-no",
+  "sheet": "L12",
+  "playingAfterEnd": false,
+  "mineEqualsTarget": true,
+  "afterRetryDrops": 0,
+  "afterRetryMineEqualsTarget": false
+ },
+ "loadError": {
+  "text": "불러오기 오류게임을 불러오지 못했어요. 연결을 확인하고 다시 시도하세요다시 시도",
+  "button": "다시 시도"
+ },
+ "paintAdRegression": {
+  "sheetBefore": "L13",
+  "commercialBreak": 1,
+  "id": "b2"
+ },
+ "L20geom": {
+  "360x760": {
+   "sheet": "L20",
+   "lost": true,
+   "sheetTop": 578,
+   "mineTop": 274,
+   "mineBottom": 610,
+   "overlap": 32
+  },
+  "360x640": {
+   "sheet": "L20",
+   "lost": true,
+   "sheetTop": 458,
+   "mineTop": 274,
+   "mineBottom": 610,
+   "overlap": 108
+  },
+  "1280x800": {
+   "sheet": "L20",
+   "lost": true,
+   "sheetTop": 68,
+   "mineTop": 92,
+   "mineBottom": 528,
+   "overlap": 0
+  }
+ }
+}

@@ -1,0 +1,21 @@
+test_bundles (__main__.BundleCheck.test_bundles) ... ok
+test_random_vs_team1 (__main__.CrossCheckRandom.test_random_vs_team1)
+사양 6종 x 250판: 위치 유일 여부, 순서 추론 필요 색 수, 깊이 1 귀류 풀림이 1팀 구현과 일치 ... ok
+test_replicate_survey_seed (__main__.CrossCheckRandom.test_replicate_survey_seed)
+1팀 board_check.py survey(시드 20261204, 7사양 x 6,000판)의 위치 유일 수·분포를 그대로 재현 ... ok
+test_ex5 (__main__.Example.test_ex5) ... ok
+test_ex6_unique_and_R_stages (__main__.Example.test_ex6_unique_and_R_stages) ... ok
+test_fixed26_matches_team1 (__main__.Fixed26.test_fixed26_matches_team1) ... ok
+test_fog_matches_bruteforce (__main__.Fog.test_fog_matches_bruteforce)
+안개 판의 '전체 결과판 유일' 판정을 순수 전수(모든 칸 조합 x 모든 순서)와 대조. 3x3·3, 40개 마스크 ... ok
+test_fog_ok_and_bad (__main__.Fog.test_fog_ok_and_bad) ... ok
+test_depth2_board_rejected (__main__.Rejects.test_depth2_board_rejected)
+깊이 2 이상이 필요한 판: 무추측 불통과 + 가정 후 전파(solve_depth2)로는 풀림. ... skipped '깊이 2 사례 미발견'
+test_non_unique_rejected (__main__.Rejects.test_non_unique_rejected) ... ok
+test_other_shapes_vs_bruteforce (__main__.Shapes.test_other_shapes_vs_bruteforce)
+십자 외 모양(cross2, block3)에서 위치 유일 판정을 순수 전수(칸 순열 x 순서)와 대조. 4x4·3, 모양당 40판 ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 8.903s
+
+OK (skipped=1)

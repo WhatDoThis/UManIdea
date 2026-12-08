@@ -1,0 +1,18 @@
+import { launch, connect, evalJs, setView, nav, shot } from './cdp.mjs';
+const D = 'C:/Project/UmanIdea/docs/40_design/adopted/';
+const URL = 'file:///' + D + 'samples/character-options.svg';
+const { proc, ws } = await launch(9338); const c = await connect(ws);
+await c.send('Page.enable'); await c.send('Runtime.enable');
+let errs = []; c.on(d => { if (d.method === 'Runtime.exceptionThrown') errs.push(1); });
+const geo = `(function(){var s=document.documentElement;var g=s.querySelector('rect.panel').getBoundingClientRect();var t=s.querySelectorAll('text')[1].getBoundingClientRect();var b=s.getBoundingClientRect();return {w:b.width,h:b.height,ctm:s.getScreenCTM().a,ctmE:s.getScreenCTM().e,ctmF:s.getScreenCTM().f,captionPx:+t.height.toFixed(1)}})()`;
+await setView(c, 360, 225, 2, false); await nav(c, URL);
+const r360 = await evalJs(c, geo);
+await shot(c, D + 'captures/character-options_360.jpg');
+await setView(c, 1280, 800, 1, false); await nav(c, URL);
+const r = await evalJs(c, geo);
+await shot(c, D + 'captures/character-options_1280.jpg');
+const k = r.ctm, ox = r.ctmE, oy = r.ctmF;
+const P = [['1-no-character', 24, 80, 440, 230], ['2-min-face', 496, 80, 440, 230], ['3-dropper', 24, 334, 440, 242], ['4-rejected', 496, 334, 440, 242]];
+for (const [n, x, y, w, h] of P) await shot(c, D + 'captures/character-options_1280_panel' + n + '.jpg', { clip: { x: ox + x * k, y: oy + y * k, width: w * k, height: h * k, scale: 1.5 } });
+console.log(JSON.stringify({ r360, r, errs: errs.length }));
+c.close(); proc.kill();

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>배치 측정용 골격 (덧칠 순서+, screen-spec 3장)</title>
+<!-- 목적: screen-spec.md 3장 배치 수치 실측. 변형 ?n=5|6, ?rule=v1|v2 (T2 규칙, 기본 v2), ?st=play|sheet
+     이력: 2026-12-08 M2 작성 (임시 작업 폴더) → 2026-12-08 검수 1회차 Q5 반영 = samples/measure/ 로 이동 + T2 v2 규칙 추가 (부서장)
+     T2 v2 (높이 < 760): 목표판 164, 내 판 라벨 = 판 테두리 위 탭(높이 0), 행동 띠 = 칩 줄 아래 문서 흐름(고정 해제), 결과 문구 = 행동 띠 안 1줄,
+                        시트 = 칩 줄 자리만 교체(top >= 내 판 bottom + 8), 보조 버튼 줄 = 행동 띠 아래 (스크롤 허용 대상)
+     외부 요청 0 -->
+<style>
+:root { --ink:#1d1b18; --paper:#f4efe4; --blank:#ece5d4; --soft:#6b6457; --focus:#1d1b18; --key:#ffd54a; }
+* { box-sizing:border-box; }
+html,body { margin:0; min-height:100%; background:var(--paper); color:var(--ink); font:16px/1.5 system-ui,"Malgun Gothic",sans-serif; }
+button { font:inherit; color:inherit; min-height:44px; min-width:44px; border:2px solid var(--ink); background:#fff; border-radius:10px; }
+button:focus-visible, .cell:focus-visible { outline:3px solid var(--focus); outline-offset:2px; box-shadow:0 0 0 2px #fff; }
+#app { position:relative; height:100%; padding:8px 12px 0; }
+/* 모바일 세로 (폭 < 760) */
+.top { display:grid; grid-template-columns:44px 1fr 44px; gap:8px; height:44px; }
+.row1 { display:grid; grid-template-columns:var(--tw) 1fr; gap:8px; margin-top:6px; height:var(--tw); }
+.lab { height:20px; font-size:13px; font-weight:700; line-height:20px; }
+.side .lab { height:auto; min-height:20px; line-height:16px; }   /* 검수 2회차: M5 라벨 "◀ 목표판 · 이 무늬를 만드세요" 2줄 허용 (144px 열 1줄 초과) */
+.board { display:grid; gap:var(--g); padding:5px; border-radius:10px; aspect-ratio:1; }
+#target { width:var(--tw); grid-template-columns:repeat(var(--n),1fr); padding:4px; background:var(--paper); border:2px dashed var(--soft); --g:2px; }
+#mine { width:var(--mw); margin:4px auto 0; grid-template-columns:repeat(var(--n),1fr); background:var(--ink); border:0; --g:3px; }
+#target .cell { background:var(--blank); }
+#mine .cell { background:var(--blank); border-radius:3px; }
+.side { display:flex; flex-direction:column; gap:6px; }
+.side .btns { margin-top:auto; display:grid; grid-template-columns:1fr; gap:6px; }
+.chips { display:flex; gap:8px; justify-content:center; margin-top:8px; height:48px; }
+.chip { width:48px; height:48px; border-radius:50%; padding:0; }
+#fb { margin-top:8px; height:52px; border:2px solid var(--ink); border-radius:10px; background:#fff; padding:4px 10px; font-size:14px; }
+#act { position:fixed; left:12px; right:12px; bottom:12px; height:52px; display:flex; gap:8px; }
+#act button { flex:1; min-height:52px; }
+#mine-wrap { margin-top:8px; }
+.t2 #fb { display:none; } /* T2: 결과 띠 문구를 행동 띠 안 1줄로 합침 */
+/* T2 v2 (검수 1회차 Q5): 행동 띠 고정 해제 → 칩 줄 아래 문서 흐름 */
+.t2.v2 #act { position:static; margin-top:8px; height:52px; }
+.t2.v2 .row1 { margin-top:6px; }
+.t2.v2 #mine-wrap { position:relative; margin-top:6px; }
+.t2.v2 #mine-wrap .lab { position:absolute; left:50%; transform:translateX(-50%); top:-9px; height:18px; line-height:16px; font-size:12px; padding:0 8px; background:var(--paper); border:1px solid var(--ink); border-radius:9px; z-index:1; white-space:nowrap; }
+.t2.v2 #mine { margin-top:0; }
+#sheet { display:none; border:2px solid var(--ink); border-radius:10px; background:#fff; padding:4px 10px; font-size:14px; }
+.st-sheet #sheet { display:block; }
+.st-sheet .chips { display:none; }
+.t2.v2.st-sheet #sheet { margin-top:8px; height:48px; }
+#more { display:none; margin-top:8px; gap:8px; }
+.st-sheet #more { display:flex; } #more button { flex:1; }
+/* 데스크톱 가로 (폭 >= 760 그리고 가로형) */
+@media (min-aspect-ratio:1001/1000) {
+  #app { display:grid; grid-template-columns:var(--tw) var(--mw) var(--rw); grid-template-rows:auto 1fr; column-gap:var(--cg); justify-content:center; padding:var(--pt) 16px 0; }
+  .top { grid-column:1 / 4; margin-bottom:12px; }
+  .row1 { display:block; height:auto; margin:0; }
+  .row1 .side { margin-top:12px; }
+  #mine-wrap { margin:0; } #mine { margin:4px 0 0; }
+  .short #mine-wrap .lab { display:none; } .short #mine { margin:0; } .short .top { margin-bottom:8px; }
+  .short .row1 .side { margin-top:8px; } .short .side .lab, .short #spare { display:none; } .short .side .btns { grid-template-columns:1fr 1fr; margin-top:8px; }
+  .short #fb { min-height:52px; height:52px; font-size:12px; line-height:1.3; padding:4px 8px; } .short .chips { gap:8px; }
+  .right { display:flex; flex-direction:column; gap:12px; }
+  .chips { display:grid; grid-template-columns:repeat(2,48px); gap:12px; height:auto; justify-content:start; margin:0; }
+  #fb { margin:0; height:auto; min-height:72px; }
+  #act { position:static; height:auto; flex-direction:column; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top"><button aria-label="메뉴">≡</button><button>판 1 · 월요일</button><button aria-label="규칙">?</button></div>
+  <div class="row1">
+    <div><div id="target" class="board" role="img" aria-label="목표판"></div></div>
+    <div class="side"><div class="lab">◀ 목표판 · 이 무늬를 만드세요</div><div id="spare">여분 잉크 2</div><div class="btns"><button>근거 보기</button><button>포기</button></div></div>
+  </div>
+  <div id="mine-wrap"><div class="lab">내 판 ▼ 여기에 떨어뜨리기</div><div id="mine" class="board"></div></div>
+  <div class="right">
+    <div class="chips" id="chips"></div>
+    <div id="sheet">실패 · 다른 칸 3 · 2번째 방울이나 그 앞</div>
+    <div id="fb">불일치 · 다른 칸 3 · 2번째 방울부터 달라짐</div>
+    <div id="act"><button id="next">다음 판</button></div>
+    <div id="more"><button>정답 보기</button><button>직전 시도 보기</button></div>
+  </div>
+</div>
+<pre id="out" style="position:fixed;left:0;top:0;margin:0;font-size:10px;background:#fff;opacity:.9;display:none"></pre>
+<script>
+var q = new URLSearchParams(location.search), n = +(q.get('n') || 6), RULE = q.get('rule') || 'v2', ST = q.get('st') || 'play';
+if (ST === 'sheet') document.documentElement.classList.add('st-sheet');
+var W = innerWidth, H = innerHeight, desk = W > H, short = desk && H < 420;
+var r = document.documentElement.style;
+if (!desk) {
+  // 모바일 식: 목표판 184 고정, 내 판 = min(폭 - 24, 높이 - 464, 460)
+  // T1: 목표판 184, 내 판 = min(폭 - 24, 높이 - 464, 460)
+  // T2 v1 (원안): 내 판 = min(폭 - 24, 높이 - 402, 460), 하한 289, 행동 띠 고정 → 360x640 에서 칩 줄 가림 (검수 1회차 Q5)
+  // T2 v2 (확정): 목표판 164, 내 판 = max(289, min(폭 - 24, 높이 - 351, 460)). 351 = 위 228 (8+44+6+164+6) + 아래 123 (8+48+8+52+7)
+  var t2 = H < 760; if (t2) { document.documentElement.classList.add('t2'); if (RULE === 'v2') document.documentElement.classList.add('v2'); }
+  r.setProperty('--tw', (t2 && RULE === 'v2' ? 164 : 184) + 'px');
+  var mwv = !t2 ? Math.min(W - 24, H - 464, 460) : RULE === 'v2' ? Math.max(289, Math.min(W - 24, H - 351, 460)) : Math.max(289, Math.min(W - 24, H - 402, 460));
+  r.setProperty('--mw', mwv + 'px');
+} else {
+  // 데스크톱 식: 내 판 = min(높이 - 상단 76 - 하단 24, 칸 76 상한), 목표판 = 0.62 x 내 판 (상한 300)
+  var cap = n * 76 + (n - 1) * 3 + 10;
+  var pt = H >= 700 ? 12 : 8, topH = pt + 44 + 12;
+  var mw = short ? Math.min(H - (pt + 44 + 8) - 8, cap) : Math.min(H - topH - 4 - 20 - 16, cap);
+  if (short) { document.documentElement.classList.add('short'); }
+  var tw = Math.min(300, Math.round(mw * 0.62));
+  var rw = Math.max(120, Math.min(280, W - 32 - tw - mw - 48));
+  var cg = Math.min(32, Math.floor((W - 32 - tw - mw - rw) / 2));
+  r.setProperty('--mw', mw + 'px'); r.setProperty('--tw', tw + 'px'); r.setProperty('--rw', rw + 'px');
+  r.setProperty('--cg', cg + 'px'); r.setProperty('--pt', pt + 'px');
+}
+r.setProperty('--n', n);
+function fill(id) { var h = ''; for (var i = 0; i < n * n; i++) h += '<div class="cell"' + (id === 'mine' ? ' tabindex="' + (i ? -1 : 0) + '"' : '') + '></div>'; document.getElementById(id).innerHTML = h; }
+fill('target'); fill('mine');
+if (short) { var side = document.querySelector('.row1 .side'); side.insertBefore(document.getElementById('fb'), side.querySelector('.btns')); }
+var ch = ''; for (var k = 0; k < n; k++) ch += '<button class="chip" aria-label="칩 ' + (k + 1) + '">' + (k + 1) + '</button>'; document.getElementById('chips').innerHTML = ch;
+function box(el) { var b = el.getBoundingClientRect(); return { top: +b.top.toFixed(1), bottom: +b.bottom.toFixed(1), left: +b.left.toFixed(1), right: +b.right.toFixed(1), w: +b.width.toFixed(1), h: +b.height.toFixed(1) }; }
+window.measure = function () {
+  var $ = function (s) { return document.querySelector(s); };
+  var all = Array.from(document.querySelectorAll('button')).map(function (b) { var x = b.getBoundingClientRect(); return Math.min(x.width, x.height); });
+  return { vw: innerWidth, vh: innerHeight, desk: desk, n: n, scrollH: document.documentElement.scrollHeight, scrollW: document.documentElement.scrollWidth,
+    target: box($('#target')), targetCell: box($('#target .cell')).w, mine: box($('#mine')), mineCell: box($('#mine .cell')).w,
+    chips: ST === 'sheet' ? null : box($('#chips')), sheet: ST === 'sheet' ? box($('#sheet')) : null, fb: box($('#fb')), next: box($('#next')), actPos: getComputedStyle($('#act')).position, rule: t2 ? RULE : 'T1/T3',
+    minButton: Math.min.apply(null, all.filter(function (v) { return v > 0; })) };
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,126 @@
+{
+ "date": "2026-12-08T03:19:25.145Z",
+ "tool": "land.mjs (검수 3회차)",
+ "cond": "360×900 배율 2 mobile, 시연 6방울 5×5",
+ "tokens": {
+  "aHz": 196,
+  "aDrop": 1.6,
+  "aGain": 0.22,
+  "aMs": 90,
+  "bHz": 1400,
+  "bGain": 0.3,
+  "bMs": 60,
+  "offset": 0
+ },
+ "runs": [
+  {
+   "label": "낙하 180 · 착지음 A",
+   "n": 6,
+   "alt": "A",
+   "fallMs": "180",
+   "toneMinusLand": "0~0",
+   "landSeenLag": "1.4~2.4",
+   "hz": "392,196,246.9,220,329.6,293.7",
+   "toneMs": "90",
+   "gain": "0.22",
+   "acState": "running"
+  },
+  {
+   "label": "낙하 180 · 착지음 B",
+   "n": 6,
+   "alt": "B",
+   "fallMs": "180",
+   "toneMinusLand": "0~0",
+   "landSeenLag": "0.8~9.9",
+   "hz": "1400,1400,1400,1400,1400,1400",
+   "toneMs": "60",
+   "gain": "0.3",
+   "acState": "running"
+  },
+  {
+   "label": "낙하 180 · 소리 끔",
+   "n": 6,
+   "alt": "끔",
+   "fallMs": "180",
+   "toneMinusLand": "음 없음",
+   "landSeenLag": "1.2~11.5",
+   "hz": "-,-,-,-,-,-",
+   "toneMs": "-",
+   "gain": "-",
+   "acState": "-"
+  },
+  {
+   "label": "낙하 260 · 착지음 A",
+   "n": 6,
+   "alt": "A",
+   "fallMs": "260",
+   "toneMinusLand": "0~0",
+   "landSeenLag": "5.2~8.7",
+   "hz": "392,196,246.9,220,329.6,293.7",
+   "toneMs": "90",
+   "gain": "0.22",
+   "acState": "running"
+  },
+  {
+   "label": "낙하 260 · 착지음 B",
+   "n": 6,
+   "alt": "B",
+   "fallMs": "260",
+   "toneMinusLand": "0~0",
+   "landSeenLag": "4.2~4.9",
+   "hz": "1400,1400,1400,1400,1400,1400",
+   "toneMs": "60",
+   "gain": "0.3",
+   "acState": "running"
+  },
+  {
+   "label": "낙하 260 · 소리 끔",
+   "n": 6,
+   "alt": "끔",
+   "fallMs": "260",
+   "toneMinusLand": "음 없음",
+   "landSeenLag": "4.3~13.5",
+   "hz": "-,-,-,-,-,-",
+   "toneMs": "-",
+   "gain": "-",
+   "acState": "-"
+  },
+  {
+   "label": "움직임 줄이기 (OS 에뮬레이션) · 착지음 A",
+   "n": 6,
+   "alt": "A",
+   "fallMs": "0",
+   "toneMinusLand": "0~0",
+   "landSeenLag": "0~0",
+   "hz": "392,196,246.9,220,329.6,293.7",
+   "toneMs": "90",
+   "gain": "0.22",
+   "acState": "running"
+  }
+ ],
+ "testBefore": {
+  "pixel": {
+   "5": "25/25",
+   "6": "36/36"
+  },
+  "spreadPass": true
+ },
+ "rmChecked": true,
+ "testFall260": {
+  "pixel": {
+   "5": "25/25",
+   "6": "36/36"
+  },
+  "spreadPass": true
+ },
+ "testAfter": {
+  "pixel": {
+   "5": "25/25",
+   "6": "36/36"
+  },
+  "spreadPass": true
+ },
+ "defaultFall": "180ms",
+ "errs": [],
+ "ext": []
+}

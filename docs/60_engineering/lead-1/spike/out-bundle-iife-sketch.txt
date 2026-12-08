@@ -1,0 +1,8 @@
+node v24.11.1
+결합 순서: rules → main → types | 오류 0 | 결합 바이트 963
+실행 결과 paint(2, R@0,0) = "RRR." (기대 "RRR." = 2×2 칸 중 십자 3칸)
+판정: PASS / 같은 최상위 이름 n 2개 → 모듈 IIFE 범위 분리로 충돌 0
+금지 문법 시험: 오류 2 → a: export default / b: default import
+순환 의존 시험: 순환 의존: p → q → p
+(node:10928) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)

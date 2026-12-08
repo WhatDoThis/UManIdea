@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>종이·잉크 절차적 배경 견본 (덧칠 순서+, 팀장 2 m4)</title>
+<!--
+  목적: '덧칠 순서+' 게임 화면 뒤 절차적 종이·잉크 배경 견본 (촉감 장난감 방향: 평면 색면, 둥근 얼룩, 질감 최소, 판 가독성 우선)
+        판·글자 모형을 배경 위에 겹쳐 실제 픽셀로 대비비를 계산해 화면에 표시
+  변형 수: 3안 (A 매끈한 종이 + 옅은 큰 잉크 얼룩 = 권장 / B 평면 색면 + 굵은 점 패턴 / C 평면 종이만 = 대조 기준)
+           x 파라미터 4개 (시드, 잉크 얼룩 양, 질감 세기, 얼룩 농도) + 대비 보호 켜기/끄기
+  사용 토큰: 동결 프로토타입 overpaint-order-e00-712770.html :root 그대로 (--ink --paper --blank --line --soft --warn --ok)
+            + 6색 --c-R --c-B --c-Y --c-G --c-P --c-O (같은 파일 COLOR hex). m1 토큰 확정 시 :root 만 교체
+  알고리즘: mulberry32 시드 난수 + 시드 연동 값 노이즈(직접 구현). 얼룩 = 노이즈로 가장자리를 흔든 원형 다각형을 단색(흰 바탕 #fff 와 잉크색 혼합)으로 채움,
+           나중 얼룩이 앞 얼룩을 덮음(게임 규칙 '나중 색이 덮음'과 같은 거동). 질감 = 픽셀 밝기 ±(세기 x 5%) 노이즈
+  대비 계산: WCAG 2.x 상대 휘도 식 (출처 주소는 보고서에 기재). 외부 요청 0, 시스템 글꼴, 1회 렌더 후 루프 없음
+-->
+<style>
+  :root {
+    --ink: #1a1c24; --paper: #e8ecf1; --blank: #f8f9fb; --line: #d5dce5; --soft: #4a5263;
+    --warn: #b3261e; --ok: #1f6f43;
+    --c-R: #b8322a; --c-B: #2450b8; --c-Y: #f7cf2a; --c-G: #11866a; --c-P: #d06fd0; --c-O: #e86a1c;
+    --r-ui: 12px; --stroke: 2px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--paper); color: var(--ink);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 12px 12px 40px; }
+  h1 { font-size: 24px; line-height: 1.3; margin: 4px 0 4px; }
+  h2 { font-size: 19px; line-height: 1.35; margin: 28px 0 8px; }
+  p { margin: 0 0 8px; max-width: 40em; }
+  .lead { color: var(--soft); }
+  button, input, select { font: inherit; color: inherit; }
+  button { min-height: 44px; min-width: 44px; padding: 4px 12px; border: var(--stroke) solid var(--ink); border-radius: var(--r-ui);
+    background: #fff; cursor: pointer; }
+  button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  :focus-visible { outline: 3px solid var(--c-B); outline-offset: 2px; }
+
+  .controls { display: grid; gap: 12px; grid-template-columns: 1fr; background: #fff; border: var(--stroke) solid var(--ink);
+    border-radius: 16px; padding: 12px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .row label { font-weight: 700; }
+  #seed { width: 8.5em; min-height: 44px; border: var(--stroke) solid var(--ink); border-radius: var(--r-ui); padding: 4px 10px; background: var(--paper); }
+  .slider { display: grid; grid-template-columns: 9.5em 1fr 3.2em; gap: 8px; align-items: center; }
+  .slider input[type=range] { width: 100%; min-height: 44px; accent-color: var(--ink); }
+  .slider output { text-align: right; font-variant-numeric: tabular-nums; }
+  .check { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+  .check input { width: 22px; height: 22px; accent-color: var(--ink); }
+  .note { font-size: 14px; color: var(--soft); }
+  @media (min-width: 760px) { .controls { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 420px) { .slider { grid-template-columns: 1fr 3.2em; } .slider label { grid-column: 1 / -1; } }
+
+  .previews { display: grid; gap: 16px; grid-template-columns: 1fr; margin-top: 16px; }
+  @media (min-width: 760px) { .previews { grid-template-columns: repeat(3, 1fr); } }
+  figure { margin: 0; }
+  figcaption { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+  figcaption b { font-size: 17px; }
+  .tag { font-size: 14px; border: var(--stroke) solid var(--ink); border-radius: 999px; padding: 0 10px; background: #fff; white-space: nowrap; }
+  .tag.rec { background: var(--ink); color: var(--paper); }
+
+  /* 배경 위 모형: 논리 좌표 360 x 600, 1 논리px = --u */
+  .stage { position: relative; container-type: inline-size; width: 100%; max-width: 420px; aspect-ratio: 360 / 600;
+    border: var(--stroke) solid var(--ink); border-radius: 18px; overflow: hidden; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .mock { position: absolute; inset: 0; --u: calc(100cqw / 360); pointer-events: none; }
+  .mock .t1 { position: absolute; left: calc(24 * var(--u)); top: calc(22 * var(--u)); font-size: calc(22 * var(--u)); font-weight: 800; line-height: 1.3; }
+  .mock .t2 { position: absolute; left: calc(24 * var(--u)); top: calc(54 * var(--u)); font-size: calc(14 * var(--u)); color: var(--soft); line-height: 1.5; }
+  .mock .board { position: absolute; left: calc(40 * var(--u)); top: calc(100 * var(--u)); width: calc(280 * var(--u)); height: calc(280 * var(--u));
+    background: var(--paper); border: calc(3 * var(--u)) solid var(--ink); border-radius: calc(18 * var(--u)); padding: calc(10 * var(--u));
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: calc(6 * var(--u)); }
+  .mock .board i { background: var(--blank); border-radius: calc(10 * var(--u)); }
+  .mock .board i.c { box-shadow: inset 0 0 0 calc(2 * var(--u)) var(--ink); }
+  .mock .t3 { position: absolute; left: calc(24 * var(--u)); right: calc(24 * var(--u)); top: calc(400 * var(--u)); font-size: calc(16 * var(--u)); line-height: 1.5; }
+  .mock .t4 { position: absolute; left: calc(24 * var(--u)); right: calc(24 * var(--u)); top: calc(452 * var(--u)); font-size: calc(14 * var(--u)); color: var(--soft); line-height: 1.5; }
+  .mock .chips { position: absolute; left: calc(24 * var(--u)); top: calc(510 * var(--u)); display: flex; gap: calc(10 * var(--u)); }
+  .mock .chips i { width: calc(48 * var(--u)); height: calc(48 * var(--u)); border-radius: calc(14 * var(--u)); border: calc(3 * var(--u)) solid var(--ink); }
+  .stage.nomock .mock { display: none; }
+
+  .res { margin: 8px 0 0; padding: 0; list-style: none; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .res li { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--line); padding: 3px 0; }
+  .pass::before { content: "통과 "; font-weight: 800; color: var(--ok); }
+  .fail::before { content: "미달 "; font-weight: 800; color: var(--warn); }
+  .figbtns { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+
+  .tablewrap { overflow-x: auto; max-width: 100%; }
+  table { border-collapse: collapse; font-size: 15px; min-width: 300px; }
+  th, td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: var(--blank); }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<main>
+  <h1>종이·잉크 배경 견본</h1>
+  <p class="lead">권장 = A안 (매끈한 종이 + 옅은 큰 잉크 얼룩). 판 모형을 겹친 상태에서 실제 픽셀로 글자 대비를 잽니다.</p>
+
+  <section class="controls" aria-label="배경 조절">
+    <div>
+      <div class="row">
+        <label for="seed">시드</label>
+        <input id="seed" type="number" inputmode="numeric" min="0" max="4294967295" value="712">
+        <button id="prev" type="button" aria-label="이전 시드">◀</button>
+        <button id="next" type="button" aria-label="다음 시드">▶</button>
+        <button id="rand" type="button">무작위</button>
+      </div>
+      <div class="row" style="margin-top:8px" id="recs" aria-label="권장 시드">
+        <span class="note">권장 시드</span>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button id="reset" type="button">초기화</button>
+        <button id="regen" type="button">다시 생성</button>
+        <button id="mocktog" type="button" aria-pressed="true">판 모형 겹치기</button>
+      </div>
+    </div>
+    <div>
+      <div class="slider"><label for="amount">잉크 얼룩 양</label><input id="amount" type="range" min="0" max="10" step="1"><output for="amount" id="amount-o"></output></div>
+      <div class="slider"><label for="tex">질감 세기</label><input id="tex" type="range" min="0" max="100" step="5"><output for="tex" id="tex-o"></output></div>
+      <div class="slider"><label for="tint">얼룩 농도</label><input id="tint" type="range" min="0" max="100" step="5"><output for="tint" id="tint-o"></output></div>
+      <label class="check"><input id="guard" type="checkbox" checked> 대비 보호 (보조 글자 4.5:1 미만이 되는 농도를 자동 제한)</label>
+      <p class="note" id="guardnote"></p>
+    </div>
+  </section>
+
+  <div class="previews">
+    <figure>
+      <figcaption><b>A안 옅은 큰 얼룩</b><span class="tag rec">권장</span></figcaption>
+      <div class="stage" id="st-A"><canvas aria-label="A안 배경: 매끈한 종이 위 옅은 큰 잉크 얼룩"></canvas><div class="mock"></div></div>
+      <ul class="res" id="res-A"></ul>
+      <div class="figbtns"><button type="button" data-save="A">A안 PNG 저장</button></div>
+    </figure>
+    <figure>
+      <figcaption><b>B안 굵은 점 패턴</b><span class="tag">대안</span></figcaption>
+      <div class="stage" id="st-B"><canvas aria-label="B안 배경: 평면 색면 위 굵은 점 패턴"></canvas><div class="mock"></div></div>
+      <ul class="res" id="res-B"></ul>
+      <div class="figbtns"><button type="button" data-save="B">B안 PNG 저장</button></div>
+    </figure>
+    <figure>
+      <figcaption><b>C안 평면 종이</b><span class="tag">대조 기준</span></figcaption>
+      <div class="stage" id="st-C"><canvas aria-label="C안 배경: 평면 종이와 질감만"></canvas><div class="mock"></div></div>
+      <ul class="res" id="res-C"></ul>
+      <div class="figbtns"><button type="button" data-save="C">C안 PNG 저장</button></div>
+    </figure>
+  </div>
+
+  <h2>대비 계산 (판 모형 겹친 상태, 실제 픽셀 기준)</h2>
+  <p class="note">계산식 = WCAG 2.x 상대 휘도 (L1 + 0.05) / (L2 + 0.05). 글자 영역 최저 = 모형 글자 상자 안 가장 어두운 배경 픽셀, 화면 전체 최저 = 어디에 글자를 놓아도 되는지.</p>
+  <div class="tablewrap"><table id="ctab">
+    <thead><tr><th>안</th><th>본문 --ink 글자 영역</th><th>보조 --soft 글자 영역</th><th>보조 --soft 화면 전체</th><th>판 테두리 --ink</th><th>판정</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+
+  <h2>세 안 비교</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>기준</th><th>A 옅은 큰 얼룩</th><th>B 굵은 점 패턴</th><th>C 평면 종이</th></tr></thead>
+    <tbody>
+      <tr><td>촉감 장난감 방향</td><td>둥근 평면 얼룩, 단색 채움</td><td>굵은 둥근 점, 단색</td><td>무늬 없음</td></tr>
+      <tr><td>판 주목도</td><td>얼룩이 판 밖 가장자리에 몰림</td><td>점 반복이 판 칸 격자와 경쟁</td><td>가장 높음</td></tr>
+      <tr><td>게임 주제 연결</td><td>얼룩이 앞 얼룩을 덮음 = 덧칠 규칙</td><td>약함 (무늬)</td><td>없음</td></tr>
+      <tr><td>보조 글자 대비</td><td>대비 보호로 4.5 이상</td><td>대비 보호로 4.5 이상</td><td>항상 4.5 이상</td></tr>
+      <tr><td>판마다 변화</td><td>시드 = 판 번호로 판마다 다른 얼룩</td><td>점 크기 흐름만 바뀜</td><td>없음</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">권장 사유: A안은 판 밖에만 색이 생겨 판 가독성을 유지하면서 판마다 다른 첫인상을 줌. B안은 칸 격자와 점 격자가 겹쳐 보여 판 읽기를 방해할 위험.</p>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  // ---------- 토큰 읽기 ----------
+  var css = getComputedStyle(document.documentElement);
+  function tok(n) { return css.getPropertyValue(n).trim(); }
+  function hex(h) { h = h.replace('#', ''); return [0, 2, 4].map(function (i) { return parseInt(h.substr(i, 2), 16); }); }
+  var T = { ink: hex(tok('--ink')), paper: hex(tok('--paper')), blank: hex(tok('--blank')), line: hex(tok('--line')), soft: hex(tok('--soft')), white: [255, 255, 255] };
+  var INKS = ['R', 'B', 'Y', 'G', 'P', 'O'].map(function (k) { return { k: k, rgb: hex(tok('--c-' + k)) }; });
+
+  // ---------- 대비 (WCAG 2.x) ----------
+  function lin(v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+  function lum(c) { return 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]); }
+  function crL(a, b) { return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); }
+  function cr(a, b) { return crL(lum(a), lum(b)); }
+  function mix(a, b, t) { return [0, 1, 2].map(function (i) { return Math.round(a[i] + (b[i] - a[i]) * t); }); }
+  function scale(c, f) { return c.map(function (v) { return Math.max(0, Math.min(255, Math.round(v * f))); }); }
+  function rgbs(c) { return 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')'; }
+
+  // ---------- 시드 난수 + 값 노이즈 ----------
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function makeNoise(rnd) {
+    var p = new Uint8Array(512), v = new Float32Array(256), i;
+    for (i = 0; i < 256; i++) { p[i] = i; v[i] = rnd(); }
+    for (i = 255; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), s = p[i]; p[i] = p[j]; p[j] = s; }
+    for (i = 0; i < 256; i++) p[i + 256] = p[i];
+    function at(x, y) { return v[p[(x & 255) + p[y & 255]]]; }
+    function sm(t) { return t * t * (3 - 2 * t); }
+    return function (x, y) {
+      var xi = Math.floor(x), yi = Math.floor(y), xf = sm(x - xi), yf = sm(y - yi);
+      var a = at(xi, yi), b = at(xi + 1, yi), c = at(xi, yi + 1), d = at(xi + 1, yi + 1);
+      return (a + (b - a) * xf) + ((c + (d - c) * xf) - (a + (b - a) * xf)) * yf;   // 0..1
+    };
+  }
+
+  // ---------- 파라미터 (기본값 1곳) ----------
+  var DEFAULTS = { seed: 712, amount: 5, tex: 0, tint: 60, guard: true };
+  var P = JSON.parse(JSON.stringify(DEFAULTS));
+  var REC_SEEDS = [712, 2026, 41, 9183];
+  var W = 360, H = 600;
+  var SAFE = { x: 34, y: 94, w: 292, h: 292 };   // 판 영역(+6) : 얼룩 중심 배치 금지
+
+  function texAmp() { return P.tex / 100 * 0.05; }
+  function tintReq() { return 0.04 + 0.26 * P.tint / 100; }
+  // 대비 보호: 질감이 가장 어둡게 만든 경우에도 --soft 대비 >= 4.6 (여유 0.1)
+  function tintMax(rgb) {
+    var lo = 0, hi = 0.6, f = 1 - texAmp();
+    for (var n = 0; n < 24; n++) { var m = (lo + hi) / 2; if (cr(T.soft, scale(mix(T.white, rgb, m), f)) >= 4.6) lo = m; else hi = m; }
+    return lo;
+  }
+  function tintFor(rgb) { var t = tintReq(); return P.guard ? Math.min(t, tintMax(rgb)) : t; }
+
+  // ---------- 그리기 ----------
+  function blobPath(ctx, rnd, noise, cx, cy, r) {
+    var N = 72, ox = rnd() * 200, oy = rnd() * 200, k = 1.4;
+    ctx.beginPath();
+    for (var i = 0; i <= N; i++) {
+      var a = i / N * Math.PI * 2;
+      var n = noise(ox + Math.cos(a) * k, oy + Math.sin(a) * k) - 0.5;
+      var rr = r * (1 + 0.32 * n);
+      var x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+  }
+  function inSafe(x, y, pad) { return x > SAFE.x - pad && x < SAFE.x + SAFE.w + pad && y > SAFE.y - pad && y < SAFE.y + SAFE.h + pad; }
+
+  function drawA(ctx, rnd, noise) {
+    ctx.fillStyle = rgbs(T.paper); ctx.fillRect(0, 0, W, H);
+    var last = -1;
+    for (var b = 0; b < P.amount; b++) {
+      var r = 46 + rnd() * 70, cx, cy, tries = 0;
+      do { cx = -20 + rnd() * (W + 40); cy = -20 + rnd() * (H + 40); tries++; } while (inSafe(cx, cy, r * 0.35) && tries < 40);
+      var ci; do { ci = Math.floor(rnd() * 6); } while (ci === last); last = ci;
+      ctx.fillStyle = rgbs(mix(T.white, INKS[ci].rgb, tintFor(INKS[ci].rgb)));
+      blobPath(ctx, rnd, noise, cx, cy, r); ctx.fill();
+      var drops = 2 + Math.floor(rnd() * 3);             // 튄 방울: 둥근 원 2~4개
+      for (var d = 0; d < drops; d++) {
+        var a = rnd() * Math.PI * 2, dist = r * (1.15 + rnd() * 0.5), dr = 4 + rnd() * 9;
+        var dx = cx + Math.cos(a) * dist, dy = cy + Math.sin(a) * dist;
+        if (inSafe(dx, dy, 2)) continue;
+        ctx.beginPath(); ctx.arc(dx, dy, dr, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  }
+  function drawB(ctx, rnd, noise) {
+    ctx.fillStyle = rgbs(T.paper); ctx.fillRect(0, 0, W, H);
+    var sp = 22, maxR = 2 + P.amount * 0.75, base = mix(T.paper, T.line, P.guard ? Math.min(0.75, tintMaxLine()) : 0.75);
+    var ox = rnd() * 50, oy = rnd() * 50, hx = rnd() * 50, hy = rnd() * 50;
+    var hue = INKS[Math.floor(rnd() * 6)];
+    var hueC = mix(T.white, hue.rgb, tintFor(hue.rgb));
+    for (var row = 0, y = sp / 2; y < H + sp; row++, y += sp * 0.866) {
+      for (var x = (row % 2 ? sp / 2 : 0); x < W + sp; x += sp) {
+        var n = noise(ox + x / 120, oy + y / 120);
+        var s = Math.max(0, Math.min(1, (n - 0.32) / 0.45));
+        var r = maxR * s * s * (3 - 2 * s);
+        if (r < 0.8) continue;
+        ctx.fillStyle = rgbs(noise(hx + x / 90, hy + y / 90) > 0.62 ? hueC : base);
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  }
+  function tintMaxLine() {
+    var lo = 0, hi = 1, f = 1 - texAmp();
+    for (var n = 0; n < 24; n++) { var m = (lo + hi) / 2; if (cr(T.soft, scale(mix(T.paper, T.line, m), f)) >= 4.6) lo = m; else hi = m; }
+    return lo;
+  }
+  function drawC(ctx) { ctx.fillStyle = rgbs(T.paper); ctx.fillRect(0, 0, W, H); }
+
+  function applyTexture(ctx, cw, ch, dpr, noise) {
+    var amp = texAmp(); if (amp <= 0) return;
+    var img = ctx.getImageData(0, 0, cw, ch), d = img.data, ix = 0;
+    for (var y = 0; y < ch; y++) {
+      for (var x = 0; x < cw; x++, ix += 4) {
+        var lx = x / dpr, ly = y / dpr;
+        var n = 0.65 * noise(lx / 1.6, ly / 1.6) + 0.35 * noise(100 + lx / 38, 100 + ly / 38); // 섬유 + 얼룩덜룩
+        var f = 1 + (n * 2 - 1) * amp;
+        d[ix] = d[ix] * f; d[ix + 1] = d[ix + 1] * f; d[ix + 2] = d[ix + 2] * f;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+
+  var SALT = { A: 0xA11CE, B: 0xB0B, C: 0xC0FFEE };
+  var DRAW = { A: drawA, B: drawB, C: drawC };
+
+  function renderOne(id) {
+    var st = document.getElementById('st-' + id), cv = st.querySelector('canvas');
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    var ctx = cv.getContext('2d', { willReadFrequently: true });
+    var rnd = mulberry32((P.seed ^ SALT[id]) >>> 0), noise = makeNoise(rnd);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    DRAW[id](ctx, rnd, noise);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    applyTexture(ctx, cv.width, cv.height, dpr, noise);
+    return measure(id, cv, ctx, dpr);
+  }
+
+  // 영역 안 가장 어두운 픽셀 휘도
+  function minLum(ctx, x, y, w, h) {
+    x = Math.max(0, Math.floor(x)); y = Math.max(0, Math.floor(y)); w = Math.max(1, Math.floor(w)); h = Math.max(1, Math.floor(h));
+    var d = ctx.getImageData(x, y, w, h).data, m = 2, cache = {};
+    for (var i = 0; i < d.length; i += 4) {
+      var key = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2];
+      if (cache[key]) continue; cache[key] = 1;
+      var L = lum([d[i], d[i + 1], d[i + 2]]); if (L < m) m = L;
+    }
+    return m;
+  }
+  function box(dpr, l, t, w, h) { return [l * dpr, t * dpr, w * dpr, h * dpr]; }
+  function measure(id, cv, ctx, dpr) {
+    var Li = lum(T.ink), Ls = lum(T.soft);
+    // 모형 글자 상자 (논리 좌표, .mock 배치와 동일)
+    var tInk = [box(dpr, 24, 22, 312, 30), box(dpr, 24, 400, 312, 48)];
+    var tSoft = [box(dpr, 24, 54, 312, 22), box(dpr, 24, 452, 312, 44)];
+    var lInk = Math.min.apply(null, tInk.map(function (b) { return minLum(ctx, b[0], b[1], b[2], b[3]); }));
+    var lSoft = Math.min.apply(null, tSoft.map(function (b) { return minLum(ctx, b[0], b[1], b[2], b[3]); }));
+    var lAll = minLum(ctx, 0, 0, cv.width, cv.height);
+    var ring = [box(dpr, 36, 96, 288, 4), box(dpr, 36, 380, 288, 4), box(dpr, 36, 96, 4, 288), box(dpr, 320, 96, 4, 288)];
+    var lRing = Math.min.apply(null, ring.map(function (b) { return minLum(ctx, b[0], b[1], b[2], b[3]); }));
+    return { id: id, ink: crL(Li, lInk), soft: crL(Ls, lSoft), softAll: crL(Ls, lAll), ring: crL(Li, lRing) };
+  }
+
+  // ---------- 모형 ----------
+  var MOCK = '<div class="t1">7번째 판</div><div class="t2">방울 4개, 여분 잉크 1개</div>' +
+    '<div class="board">' + (function () {
+      var cells = { 6: 'B', 7: 'B', 8: 'Y', 11: 'B', 12: 'Y', 13: 'Y', 16: 'P', 17: 'Y', 18: 'O' }, h = '';
+      for (var i = 0; i < 25; i++) h += cells[i] ? '<i class="c" style="background:var(--c-' + cells[i] + ')"></i>' : '<i></i>';
+      return h;
+    })() + '</div>' +
+    '<div class="t3">칩을 고른 뒤 칸을 눌러 떨어뜨립니다</div>' +
+    '<div class="t4">나중에 떨어진 색이 앞 색을 덮습니다</div>' +
+    '<div class="chips"><i style="background:var(--c-B)"></i><i style="background:var(--c-Y)"></i><i style="background:var(--c-P)"></i><i style="background:var(--c-O)"></i></div>';
+  ['A', 'B', 'C'].forEach(function (id) { document.querySelector('#st-' + id + ' .mock').innerHTML = MOCK; });
+
+  // ---------- UI ----------
+  var $ = function (id) { return document.getElementById(id); };
+  function f2(x) { return x.toFixed(2); }
+  function li(label, v, min) { return '<li><span>' + label + '</span><span class="' + (v >= min ? 'pass' : 'fail') + '">' + f2(v) + ' : 1</span></li>'; }
+  function syncInputs() {
+    $('seed').value = P.seed; $('amount').value = P.amount; $('tex').value = P.tex; $('tint').value = P.tint; $('guard').checked = P.guard;
+    $('amount-o').textContent = P.amount; $('tex-o').textContent = P.tex; $('tint-o').textContent = P.tint;
+    [].forEach.call(document.querySelectorAll('#recs button'), function (b) { b.setAttribute('aria-pressed', String(+b.dataset.seed === P.seed)); });
+  }
+  function render() {
+    syncInputs();
+    var rows = '', results = ['A', 'B', 'C'].map(renderOne);
+    results.forEach(function (r) {
+      $('res-' + r.id).innerHTML = li('본문 --ink', r.ink, 4.5) + li('보조 --soft 글자 영역', r.soft, 4.5) + li('보조 --soft 화면 전체', r.softAll, 4.5) + li('판 테두리', r.ring, 3);
+      var ok = r.ink >= 4.5 && r.soft >= 4.5 && r.ring >= 3;
+      rows += '<tr><td>' + r.id + '</td><td class="num">' + f2(r.ink) + '</td><td class="num">' + f2(r.soft) + '</td><td class="num">' + f2(r.softAll) +
+        '</td><td class="num">' + f2(r.ring) + '</td><td>' + (ok ? '통과' : '미달') + '</td></tr>';
+    });
+    $('ctab').querySelector('tbody').innerHTML = rows;
+    var req = tintReq(), caps = INKS.map(function (c) { return c.k + ' ' + Math.round(Math.min(req, tintMax(c.rgb)) * 100) + '%'; });
+    $('guardnote').textContent = '요청 농도 ' + Math.round(req * 100) + '% / 색별 적용 농도: ' + (P.guard ? caps.join(', ') : '제한 없음') + ' / 질감 진폭 ±' + (texAmp() * 100).toFixed(1) + '%';
+    window.__bgResults = results;
+  }
+
+  REC_SEEDS.forEach(function (s) {
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = s; b.dataset.seed = s;
+    b.addEventListener('click', function () { P.seed = s; render(); }); $('recs').appendChild(b);
+  });
+  $('seed').addEventListener('change', function () { var v = parseInt(this.value, 10); P.seed = isNaN(v) ? 0 : Math.max(0, Math.min(4294967295, v)); render(); });
+  $('prev').addEventListener('click', function () { P.seed = Math.max(0, P.seed - 1); render(); });
+  $('next').addEventListener('click', function () { P.seed = P.seed + 1; render(); });
+  $('rand').addEventListener('click', function () { P.seed = Math.floor(Math.random() * 100000); render(); }); // 시드 선택에만 사용, 그리기는 시드 난수
+  $('reset').addEventListener('click', function () { P = JSON.parse(JSON.stringify(DEFAULTS)); render(); });
+  $('regen').addEventListener('click', render);
+  ['amount', 'tex', 'tint'].forEach(function (k) { $(k).addEventListener('input', function () { P[k] = +this.value; render(); }); });
+  $('guard').addEventListener('change', function () { P.guard = this.checked; render(); });
+  $('mocktog').addEventListener('click', function () {
+    var on = this.getAttribute('aria-pressed') !== 'true'; this.setAttribute('aria-pressed', String(on));
+    [].forEach.call(document.querySelectorAll('.stage'), function (s) { s.classList.toggle('nomock', !on); });
+  });
+  [].forEach.call(document.querySelectorAll('[data-save]'), function (b) {
+    b.addEventListener('click', function () {
+      var cv = document.querySelector('#st-' + b.dataset.save + ' canvas'), a = document.createElement('a');
+      a.download = 'paper-ink-' + b.dataset.save + '-seed' + P.seed + '.png'; a.href = cv.toDataURL('image/png'); a.click();
+    });
+  });
+  render();
+})();
+</script>
+</body>
+</html>
