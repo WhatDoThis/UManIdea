@@ -1,0 +1,490 @@
+{
+  "date": "2026-12-08T11:18:03.123Z",
+  "isGit": true,
+  "teams": [
+    {
+      "id": "HR",
+      "name": "인사팀",
+      "phase": "staff",
+      "status": "active",
+      "scores": {
+        "1": 5,
+        "2": 5,
+        "3": 5,
+        "4": 5,
+        "5": 5,
+        "6": 5,
+        "7": 5,
+        "8": 5
+      },
+      "total": 100,
+      "rounds": 2,
+      "failed": [],
+      "readBlocks": 0,
+      "writes": 12
+    },
+    {
+      "id": "QA",
+      "name": "검수팀",
+      "phase": "staff",
+      "status": "active",
+      "scores": {
+        "1": 5,
+        "2": 5,
+        "3": 5,
+        "4": 5,
+        "5": 5,
+        "6": 5,
+        "7": 5,
+        "8": 5
+      },
+      "total": 100,
+      "rounds": 0,
+      "failed": [],
+      "readBlocks": 3,
+      "writes": 7
+    },
+    {
+      "id": "1",
+      "name": "아이디어 구체화팀",
+      "phase": "pre",
+      "status": "active",
+      "scores": {
+        "1": 5,
+        "2": 5,
+        "3": 5,
+        "4": 5,
+        "5": 5,
+        "6": 5,
+        "7": 5,
+        "8": 5
+      },
+      "total": 100,
+      "rounds": 8,
+      "failed": [],
+      "readBlocks": 1,
+      "writes": 0
+    },
+    {
+      "id": "2",
+      "name": "사업성 검토팀",
+      "phase": "pre",
+      "status": "active",
+      "scores": {
+        "1": 5,
+        "2": 5,
+        "3": 5,
+        "4": 5,
+        "5": 5,
+        "6": 5,
+        "7": 5,
+        "8": 5
+      },
+      "total": 100,
+      "rounds": 4,
+      "failed": [],
+      "readBlocks": 0,
+      "writes": 0
+    },
+    {
+      "id": "3",
+      "name": "법률 검토팀",
+      "phase": "pre",
+      "status": "active",
+      "scores": {
+        "1": 5,
+        "2": 5,
+        "3": 5,
+        "4": 5,
+        "5": 5,
+        "6": 5,
+        "7": 5,
+        "8": 5
+      },
+      "total": 100,
+      "rounds": 4,
+      "failed": [],
+      "readBlocks": 5,
+      "writes": 0
+    },
+    {
+      "id": "8",
+      "name": "게임 시스템 레벨팀",
+      "phase": "pre",
+      "status": "active",
+      "scores": {
+        "1": 5,
+        "2": 5,
+        "3": 5,
+        "4": 5,
+        "5": 5,
+        "6": 5,
+        "7": 5,
+        "8": 5
+      },
+      "total": 100,
+      "rounds": 4,
+      "failed": [],
+      "readBlocks": 2,
+      "writes": 0
+    },
+    {
+      "id": "9",
+      "name": "사업 전략팀",
+      "phase": "pre",
+      "status": "active",
+      "scores": {
+        "1": 5,
+        "2": 5,
+        "3": 5,
+        "4": 5,
+        "5": 5,
+        "6": 5,
+        "7": 5,
+        "8": 5
+      },
+      "total": 100,
+      "rounds": 4,
+      "failed": [],
+      "readBlocks": 1,
+      "writes": 0
+    },
+    {
+      "id": "10",
+      "name": "플레이테스트 대행팀",
+      "phase": "pre",
+      "status": "active",
+      "scores": {
+        "1": 5,
+        "2": 5,
+        "3": 5,
+        "4": 5,
+        "5": 5,
+        "6": 5,
+        "7": 5,
+        "8": 5
+      },
+      "total": 100,
+      "rounds": 4,
+      "failed": [],
+      "readBlocks": 5,
+      "writes": 0
+    },
+    {
+      "id": "4",
+      "name": "디자인 부서",
+      "phase": "pre",
+      "status": "active",
+      "scores": {
+        "1": 5,
+        "2": 5,
+        "3": 5,
+        "4": 5,
+        "5": 5,
+        "6": 5,
+        "7": 5,
+        "8": 5
+      },
+      "total": 100,
+      "rounds": 3,
+      "failed": [],
+      "readBlocks": 10,
+      "writes": 0
+    },
+    {
+      "id": "5",
+      "name": "UI/UX 부서",
+      "phase": "pre",
+      "status": "active",
+      "scores": {
+        "1": 5,
+        "2": 5,
+        "3": 5,
+        "4": 5,
+        "5": 5,
+        "6": 5,
+        "7": 5,
+        "8": 5
+      },
+      "total": 100,
+      "rounds": 3,
+      "failed": [],
+      "readBlocks": 12,
+      "writes": 0
+    },
+    {
+      "id": "6",
+      "name": "설계 부서",
+      "phase": "pre",
+      "status": "active",
+      "scores": {
+        "1": 5,
+        "2": 5,
+        "3": 5,
+        "4": 5,
+        "5": 5,
+        "6": 5,
+        "7": 5,
+        "8": 5
+      },
+      "total": 100,
+      "rounds": 3,
+      "failed": [],
+      "readBlocks": 6,
+      "writes": 0
+    },
+    {
+      "id": "7",
+      "name": "PRD ADR 문서팀",
+      "phase": "pre",
+      "status": "active",
+      "scores": {
+        "1": 5,
+        "2": 5,
+        "3": 5,
+        "4": 5,
+        "5": 5,
+        "6": 5,
+        "7": 5,
+        "8": 5
+      },
+      "total": 100,
+      "rounds": 1,
+      "failed": [],
+      "readBlocks": 0,
+      "writes": 3
+    },
+    {
+      "id": "21",
+      "name": "개발 계획팀",
+      "phase": "build",
+      "status": "standby",
+      "scores": {
+        "1": 5,
+        "2": 5,
+        "3": null,
+        "4": 5,
+        "5": 5,
+        "6": 5,
+        "7": 5,
+        "8": 5
+      },
+      "total": 100,
+      "rounds": 0,
+      "failed": [],
+      "readBlocks": 0,
+      "writes": 0
+    },
+    {
+      "id": "22",
+      "name": "코어 엔진팀",
+      "phase": "build",
+      "status": "standby",
+      "scores": {
+        "1": 5,
+        "2": 5,
+        "3": null,
+        "4": 5,
+        "5": 5,
+        "6": 5,
+        "7": 5,
+        "8": 5
+      },
+      "total": 100,
+      "rounds": 0,
+      "failed": [],
+      "readBlocks": 0,
+      "writes": 0
+    },
+    {
+      "id": "23",
+      "name": "클라이언트팀",
+      "phase": "build",
+      "status": "standby",
+      "scores": {
+        "1": 5,
+        "2": 5,
+        "3": null,
+        "4": 5,
+        "5": 5,
+        "6": 5,
+        "7": 5,
+        "8": 5
+      },
+      "total": 100,
+      "rounds": 0,
+      "failed": [],
+      "readBlocks": 0,
+      "writes": 0
+    },
+    {
+      "id": "24",
+      "name": "빌드 포털팀",
+      "phase": "build",
+      "status": "standby",
+      "scores": {
+        "1": 5,
+        "2": 5,
+        "3": null,
+        "4": 5,
+        "5": 5,
+        "6": 5,
+        "7": 5,
+        "8": 5
+      },
+      "total": 100,
+      "rounds": 0,
+      "failed": [],
+      "readBlocks": 0,
+      "writes": 0
+    },
+    {
+      "id": "25",
+      "name": "테스트 리뷰팀",
+      "phase": "build",
+      "status": "standby",
+      "scores": {
+        "1": 5,
+        "2": 5,
+        "3": null,
+        "4": 5,
+        "5": 5,
+        "6": 5,
+        "7": 5,
+        "8": 5
+      },
+      "total": 100,
+      "rounds": 0,
+      "failed": [],
+      "readBlocks": 0,
+      "writes": 0
+    },
+    {
+      "id": "31",
+      "name": "릴리스팀",
+      "phase": "post",
+      "status": "standby",
+      "scores": {
+        "1": 5,
+        "2": 5,
+        "3": null,
+        "4": 5,
+        "5": 5,
+        "6": 5,
+        "7": 5,
+        "8": 5
+      },
+      "total": 100,
+      "rounds": 0,
+      "failed": [],
+      "readBlocks": 0,
+      "writes": 0
+    },
+    {
+      "id": "32",
+      "name": "운영팀",
+      "phase": "post",
+      "status": "standby",
+      "scores": {
+        "1": 5,
+        "2": 5,
+        "3": null,
+        "4": 5,
+        "5": 5,
+        "6": 5,
+        "7": 5,
+        "8": 5
+      },
+      "total": 100,
+      "rounds": 0,
+      "failed": [],
+      "readBlocks": 0,
+      "writes": 0
+    },
+    {
+      "id": "33",
+      "name": "성장 분석팀",
+      "phase": "post",
+      "status": "standby",
+      "scores": {
+        "1": 5,
+        "2": 5,
+        "3": null,
+        "4": 5,
+        "5": 5,
+        "6": 5,
+        "7": 5,
+        "8": 5
+      },
+      "total": 100,
+      "rounds": 0,
+      "failed": [],
+      "readBlocks": 0,
+      "writes": 0
+    }
+  ],
+  "itemAvg": [
+    {
+      "id": 1,
+      "name": "기본 지시",
+      "tier": "필수",
+      "avg": 5
+    },
+    {
+      "id": 2,
+      "name": "지식 최적화",
+      "tier": "고급",
+      "avg": 5
+    },
+    {
+      "id": 3,
+      "name": "기억 유지",
+      "tier": "확장",
+      "avg": 5
+    },
+    {
+      "id": 4,
+      "name": "작업 수행",
+      "tier": "필수",
+      "avg": 5
+    },
+    {
+      "id": 5,
+      "name": "품질 검증",
+      "tier": "필수",
+      "avg": 5
+    },
+    {
+      "id": 6,
+      "name": "복구 장치",
+      "tier": "확장",
+      "avg": 5
+    },
+    {
+      "id": 7,
+      "name": "보안 통제",
+      "tier": "고급",
+      "avg": 5
+    },
+    {
+      "id": 8,
+      "name": "최종 결재",
+      "tier": "필수",
+      "avg": 5
+    }
+  ],
+  "failedCounts": {},
+  "runtime": {
+    "readBlocks": 60,
+    "protectBlocks": 37,
+    "activity": 79,
+    "dispatch": {
+      "qa-review-lead": 3,
+      "qa-reviewer-fact": 2,
+      "qa-reviewer-completeness": 2,
+      "qa-reviewer-feasibility": 2,
+      "qa-reviewer-player": 2,
+      "qa-reviewer-risk": 2
+    }
+  }
+}
