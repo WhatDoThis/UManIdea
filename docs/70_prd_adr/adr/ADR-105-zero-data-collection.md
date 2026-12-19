@@ -7,7 +7,7 @@
 | 대상 독자 | 구현팀, 검수팀, 메인 |
 | 정본 범위 | 이 결정의 맥락, 대안, 되돌림 조건. 결정 원문 = [결정 기록](../../00_foundation/commander-decisions.md) |
 | 관련 문서 | [ADR 색인](README.md), [PRD](../PRD.md) |
-| 최종 수정일 | 2026-12-08 |
+| 최종 수정일 | 2026-12-09 |
 
 | 결정 정보 | 내용 |
 |---|---|
@@ -15,6 +15,7 @@
 | 결정일 | 2026-12-08 |
 | 결정 ID | D13-3 (02-7), 기준값 6장 (관련 D2, D12-4, D13-2, D14-3/MR-08, [기준값 7.3](../../00_foundation/baseline-values.md)) |
 | 한계 | 범위 = 게임 자체 코드. 포털 SDK 가 처리하는 데이터는 별개이며 [미확인]. 법률자문 아님 |
+| 인용 문서 상태 | 인용한 4, 5, 6부서 문서 = 검수 미통과 (3회 상한) + 정정 1회, 조건부 인계 (D14) |
 
 ## 한눈에 보기
 
@@ -74,7 +75,7 @@
 | 4 | 3팀 조건 ② (처리방침 1탭 링크) ↔ mock·일부 포털은 주소 문구 표시 → 3팀 확인 대기 | [6부서 보완본 2.1](../../60_engineering/adopted/architecture-addendum.md) |
 | 5 | EEA·영국 = 광고 로드 전 동의 필요. 포털이 동의를 받는지 [미확인] (PRV-03 차단급) | [3팀 02 결론 2](../../30_legal/02_privacy-and-consumer.md), [3팀 05 2.3](../../30_legal/05_web-portal-and-similarity.md) |
 | 6 | 광고 사업자 이전 = 국외 제3자 제공 해당 여부 보류 (PRV-04, 6점) | [3팀 04 0.3](../../30_legal/04_risk-register.md) |
-| 7 | 거절 분기의 CG 어댑터 = 진행 저장을 `SDK.data` 로 보내는 제안 → "저장 = localStorage" 와 불일치 | [6부서 본문 7.2](../../60_engineering/lead-1/architecture.md), [ADR-004 4장](../../60_engineering/lead-1/adr/ADR-004-portal-sdk-abstraction.md) |
+| 7 | 거절 분기의 CG 어댑터 = 진행 저장을 `SDK.data` 로 보내는 제안 → "저장 = localStorage" 와 불일치 ([DX-51](../open-issues.md)) | [6부서 본문 7.2](../../60_engineering/lead-1/architecture.md), [ADR-004 4장](../../60_engineering/lead-1/adr/ADR-004-portal-sdk-abstraction.md) |
 | 8 | 조문 열람 = 팀원 수준, 확신도 중~하 | [3팀 02 결론 7](../../30_legal/02_privacy-and-consumer.md) |
 
 ## 6. 되돌림 조건
@@ -120,3 +121,5 @@
 | 버전 | 일자 | 내용 |
 |---|---|---|
 | 0.1 | 2026-12-08 | 7팀 통합 1회차: 팀원 초안을 팀장이 통합, 검수 전 |
+| 0.2 | 2026-12-08 | 검수 1회차 반영: 결정 정보에 인용 문서 상태 추가 |
+| 0.4 | 2026-12-09 | 검수 3회차 반영: 5장 #7 에 DX-51 링크 |

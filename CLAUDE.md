@@ -40,7 +40,7 @@
 | 구현 중 | `docs/71_build/` | 21 개발 계획팀 |
 | 구현 중 | `src/core/`, `src/game/` | 22 코어 엔진팀 |
 | 구현 중 | `src/ports/` 의 `render`, `input`, `audio`, `clock`, `save`, 그리고 `src/shell/`, `src/main*` | 23 클라이언트팀 |
-| 구현 중 | `tools/`, `scripts/`, `src/ports/portal/` | 24 빌드 포털팀 |
+| 구현 중 | `tools/`, `scripts/`, `src/ports/portal/`, `src/packs/`, `package.json`, `dist*/`, `release/` | 24 빌드 포털팀 |
 | 구현 중 | `tests/`, `docs/71_build/test/`, `docs/71_build/review/` | 25 테스트 리뷰팀 |
 | 구현 후 | `docs/72_release/` | 31 릴리스팀 |
 | 구현 후 | `docs/73_liveops/ops/` | 32 운영팀 |

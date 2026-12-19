@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "updated": "2026-12-08",
+  "updated": "2026-12-09",
   "note": "팀 목록의 정본. 번호: 1~10 구현 전, 21~25 구현 중, 31~33 구현 후 (11은 종결된 문서 정합팀이 썼던 번호라 재사용 안 함). 인사팀이 관리. status: active(가동) | standby(편성 완료, 미가동) | retired(폐지). phase: staff(직속) | pre(구현 전) | build(구현 중) | post(구현 후)",
   "harnessItems": [
     { "id": 1, "name": "기본 지시", "tier": "필수" },
@@ -41,13 +41,13 @@
 
     { "id": "A1", "name": "문서 정합팀 (구 11팀)", "phase": "pre", "status": "retired", "folders": [], "rules": "", "makers": [], "checkers": [], "skills": [], "review": ["alignment"], "mode": "임시 팀, 2026-12-08 종결 (메인 결정 D11, D12)" },
 
-    { "id": "21", "name": "개발 계획팀", "phase": "build", "status": "standby", "folders": ["docs/71_build"], "rules": "team-21-build-plan.md",
+    { "id": "21", "name": "개발 계획팀", "phase": "build", "status": "active", "folders": ["docs/71_build"], "rules": "team-21-build-plan.md",
       "makers": ["team-lead", "spec-planner"], "checkers": ["qa-review-lead"], "skills": ["build-phase-workflow", "team-lead-operations"], "review": ["build-plan"], "mode": "단계 F 직렬 선두" },
     { "id": "22", "name": "코어 엔진팀", "phase": "build", "status": "standby", "folders": ["src/core", "src/game"], "rules": "team-22-core-engine.md",
       "makers": ["team-lead", "implementer"], "checkers": ["code-reviewer", "qa-review-lead"], "skills": ["build-phase-workflow", "team-lead-operations"], "review": ["build-core"], "mode": "단계 H 병렬" },
     { "id": "23", "name": "클라이언트팀", "phase": "build", "status": "standby", "folders": ["src/ports/render", "src/ports/input", "src/ports/audio", "src/ports/clock", "src/ports/save", "src/shell", "src/main"], "rules": "team-23-client.md",
       "makers": ["team-lead", "implementer", "design-member"], "checkers": ["code-reviewer", "qa-review-lead"], "skills": ["build-phase-workflow", "frontend-design", "team-lead-operations"], "review": ["build-client"], "mode": "단계 H 병렬" },
-    { "id": "24", "name": "빌드 포털팀", "phase": "build", "status": "standby", "folders": ["tools", "scripts", "src/ports/portal"], "rules": "team-24-build-portal.md",
+    { "id": "24", "name": "빌드 포털팀", "phase": "build", "status": "standby", "folders": ["tools", "scripts", "src/ports/portal", "src/packs", "package.json", "dist", "dist-g3", "dist-chain", "release"], "rules": "team-24-build-portal.md",
       "makers": ["team-lead", "implementer"], "checkers": ["code-reviewer", "qa-review-lead"], "skills": ["build-phase-workflow", "team-lead-operations"], "review": ["build-portal"], "mode": "단계 H 병렬" },
     { "id": "25", "name": "테스트 리뷰팀", "phase": "build", "status": "standby", "folders": ["tests", "docs/71_build/test", "docs/71_build/review"], "rules": "team-25-test-review.md",
       "makers": ["team-lead", "test-engineer", "code-reviewer"], "checkers": ["qa-review-lead"], "skills": ["build-phase-workflow", "team-lead-operations"], "review": ["build-test"], "mode": "단계 G 직렬, 단계 I 직렬" },

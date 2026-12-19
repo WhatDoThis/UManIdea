@@ -7,7 +7,7 @@
 | 대상 독자 | 사용자(소유자), 메인 커맨더, 전 팀장 |
 | 정본 범위 | 보고 관계와 팀별 인원 구성 (팀 목록 자체의 정본은 `.claude/teams.json`) |
 | 관련 문서 | [회사 안내](agent_info.md)<br>[팀 목록](04_team_catalog.md) |
-| 최종 수정일 | 2026-12-08 |
+| 최종 수정일 | 2026-12-09 |
 
 ## 한눈에 보기
 
@@ -89,12 +89,13 @@ flowchart LR
 | 21 | 개발 계획팀 | 팀장 1, 명세 담당 2 이상 | `docs/71_build/` | `team-lead`<br>`spec-planner` |
 | 22 | 코어 엔진팀 | 팀장 1, 구현 담당 2 이상 | `src/core/`<br>`src/game/` | `team-lead`<br>`implementer` |
 | 23 | 클라이언트팀 | 팀장 1, 구현 담당 2 이상, 디자인 팀원 1 | `src/ports/` 의 render, input, audio, clock, save<br>`src/shell/`<br>`src/main*` | `team-lead`<br>`implementer`<br>`design-member` |
-| 24 | 빌드 포털팀 | 팀장 1, 구현 담당 2 이상 | `tools/`<br>`scripts/`<br>`src/ports/portal/` | `team-lead`<br>`implementer` |
+| 24 | 빌드 포털팀 | 팀장 1, 구현 담당 2 이상 | `tools/`<br>`scripts/`<br>`src/ports/portal/`<br>`src/packs/`<br>`package.json`<br>`dist*/`<br>`release/` | `team-lead`<br>`implementer` |
 | 25 | 테스트 리뷰팀 | 팀장 1, 테스트 담당 2 이상, 리뷰 담당 2 이상 | `tests/`<br>`docs/71_build/test/`<br>`docs/71_build/review/` | `team-lead`<br>`test-engineer`<br>`code-reviewer` |
 
 - 코드 폴더 이름은 설계 본문 `docs/60_engineering/lead-1/architecture.md` 기준 [확인: 경로 표기 열람]
 - `tests/` 위치는 [미확인], 21팀이 배정표에서 확정
-- 코드 폴더와 `docs/71_build/` 안의 파일은 아직 없음, 가동 전환 때 생성 [확인]
+- 코드 폴더는 아직 없음 (D6 조건 충족 전 생성 금지), `docs/71_build/` 에는 21팀의 `_progress.md` 와 `_checklist.md` 만 있음 [확인: 2026-12-09]
+- 상태: 21팀 가동, 22~25팀 미가동
 
 ## 5. 구현 후 본부 (신설 3팀)
 
@@ -133,3 +134,6 @@ flowchart LR
 |---|---|---|
 | 1.0 | 2026-12-08 | 최초 작성 (기존 조직도는 운영 규정에서 이 문서로 이동) |
 | 1.1 | 2026-12-08 | 검수 1회차 반영: 신설 팀 번호 21~25와 31~33, 23팀과 24팀 폴더 경계, 흐름도 분리 |
+| 1.2 | 2026-12-09 | 21팀 시작 기록 생성 반영 |
+| 1.3 | 2026-12-09 | 21팀 가동과 체크리스트 반영 |
+| 1.4 | 2026-12-09 | 24팀이 맡는 곳 4개 추가 (D22-4) |

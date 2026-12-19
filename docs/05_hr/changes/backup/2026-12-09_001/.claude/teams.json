@@ -1,0 +1,62 @@
+{
+  "version": "1.0",
+  "updated": "2026-12-08",
+  "note": "팀 목록의 정본. 번호: 1~10 구현 전, 21~25 구현 중, 31~33 구현 후 (11은 종결된 문서 정합팀이 썼던 번호라 재사용 안 함). 인사팀이 관리. status: active(가동) | standby(편성 완료, 미가동) | retired(폐지). phase: staff(직속) | pre(구현 전) | build(구현 중) | post(구현 후)",
+  "harnessItems": [
+    { "id": 1, "name": "기본 지시", "tier": "필수" },
+    { "id": 2, "name": "지식 최적화", "tier": "고급" },
+    { "id": 3, "name": "기억 유지", "tier": "확장" },
+    { "id": 4, "name": "작업 수행", "tier": "필수" },
+    { "id": 5, "name": "품질 검증", "tier": "필수" },
+    { "id": 6, "name": "복구 장치", "tier": "확장" },
+    { "id": 7, "name": "보안 통제", "tier": "고급" },
+    { "id": 8, "name": "최종 결재", "tier": "필수" }
+  ],
+  "teams": [
+    { "id": "HR", "name": "인사팀", "phase": "staff", "status": "active", "folders": ["docs/05_hr", "docs/01_agent_info"], "rules": "team-hr.md",
+      "makers": ["hr-lead", "hr-harness-engineer", "hr-monitor-analyst"], "checkers": ["qa-review-lead"], "skills": ["hr-harness-management", "structured-doc-writing-standard"], "review": ["hr"], "mode": "변경은 직렬, 점검은 병렬" },
+    { "id": "QA", "name": "검수팀", "phase": "staff", "status": "active", "folders": ["docs/90_review"], "rules": "team-qa-review.md",
+      "makers": ["qa-reviewer-fact", "qa-reviewer-completeness", "qa-reviewer-feasibility", "qa-reviewer-player", "qa-reviewer-risk"], "checkers": ["qa-review-lead"], "skills": ["qa-consensus-review"], "review": [], "selfReview": true, "mode": "검수자 5인 병렬, 취합 직렬" },
+
+    { "id": "1", "name": "아이디어 구체화팀", "phase": "pre", "status": "active", "folders": ["docs/10_idea"], "rules": "team-1-idea.md",
+      "makers": ["team-lead", "team-member"], "checkers": ["qa-review-lead"], "skills": ["team-lead-operations", "structured-doc-writing-standard"], "review": ["idea", "idea-fun"], "mode": "단계 A 단독" },
+    { "id": "2", "name": "사업성 검토팀", "phase": "pre", "status": "active", "folders": ["docs/20_business"], "rules": "team-2-business.md",
+      "makers": ["team-lead", "team-member"], "checkers": ["qa-review-lead"], "skills": ["team-lead-operations", "structured-doc-writing-standard"], "review": ["business"], "mode": "단계 B 병렬, 출시 전 재확인" },
+    { "id": "3", "name": "법률 검토팀", "phase": "pre", "status": "active", "folders": ["docs/30_legal"], "rules": "team-3-legal.md",
+      "makers": ["team-lead", "team-member"], "checkers": ["qa-review-lead"], "skills": ["team-lead-operations", "structured-doc-writing-standard"], "review": ["legal"], "mode": "단계 B 병렬, 출시 전 재확인" },
+    { "id": "8", "name": "게임 시스템 레벨팀", "phase": "pre", "status": "active", "folders": ["docs/80_gameplay"], "rules": "team-8-gameplay.md",
+      "makers": ["team-lead", "team-member"], "checkers": ["qa-review-lead"], "skills": ["team-lead-operations", "structured-doc-writing-standard"], "review": ["gameplay"], "mode": "단계 B 병렬" },
+    { "id": "9", "name": "사업 전략팀", "phase": "pre", "status": "active", "folders": ["docs/85_strategy"], "rules": "team-9-strategy.md",
+      "makers": ["team-lead", "team-member"], "checkers": ["qa-review-lead"], "skills": ["team-lead-operations", "structured-doc-writing-standard"], "review": ["strategy"], "mode": "단계 C, 10팀과 선후 없음, 끝난 뒤 메인 결정 직렬" },
+    { "id": "10", "name": "플레이테스트 대행팀", "phase": "pre", "status": "active", "folders": ["docs/86_playtest"], "rules": "team-10-playtest.md",
+      "makers": ["team-lead", "team-member"], "checkers": ["qa-review-lead"], "skills": ["team-lead-operations", "structured-doc-writing-standard"], "review": ["playtest"], "mode": "단계 C, 9팀과 선후 없음, 페르소나별 병렬" },
+    { "id": "4", "name": "디자인 부서", "phase": "pre", "status": "active", "folders": ["docs/40_design"], "rules": "team-4-design.md",
+      "makers": ["department-head", "team-lead", "design-member"], "checkers": ["qa-review-lead"], "skills": ["team-lead-operations", "free-asset-production", "frontend-design", "procedural-art-generation"], "review": ["design"], "mode": "단계 D 병렬, 팀장 2인 병렬" },
+    { "id": "5", "name": "UI/UX 부서", "phase": "pre", "status": "active", "folders": ["docs/50_uiux"], "rules": "team-5-uiux.md",
+      "makers": ["department-head", "team-lead", "design-member"], "checkers": ["qa-review-lead"], "skills": ["team-lead-operations", "free-asset-production", "frontend-design"], "review": ["uiux"], "mode": "단계 D 병렬, 팀장 2인 병렬" },
+    { "id": "6", "name": "설계 부서", "phase": "pre", "status": "active", "folders": ["docs/60_engineering"], "rules": "team-6-engineering.md",
+      "makers": ["department-head", "team-lead", "team-member"], "checkers": ["qa-review-lead"], "skills": ["team-lead-operations", "local-code-mode"], "review": ["engineering"], "mode": "단계 D 병렬, 팀장 3인 병렬" },
+    { "id": "7", "name": "PRD ADR 문서팀", "phase": "pre", "status": "active", "folders": ["docs/70_prd_adr"], "rules": "team-7-prd-adr.md",
+      "makers": ["team-lead", "team-member"], "checkers": ["qa-review-lead"], "skills": ["team-lead-operations", "structured-doc-writing-standard"], "review": ["prd"], "mode": "단계 E 직렬" },
+
+    { "id": "A1", "name": "문서 정합팀 (구 11팀)", "phase": "pre", "status": "retired", "folders": [], "rules": "", "makers": [], "checkers": [], "skills": [], "review": ["alignment"], "mode": "임시 팀, 2026-12-08 종결 (메인 결정 D11, D12)" },
+
+    { "id": "21", "name": "개발 계획팀", "phase": "build", "status": "standby", "folders": ["docs/71_build"], "rules": "team-21-build-plan.md",
+      "makers": ["team-lead", "spec-planner"], "checkers": ["qa-review-lead"], "skills": ["build-phase-workflow", "team-lead-operations"], "review": ["build-plan"], "mode": "단계 F 직렬 선두" },
+    { "id": "22", "name": "코어 엔진팀", "phase": "build", "status": "standby", "folders": ["src/core", "src/game"], "rules": "team-22-core-engine.md",
+      "makers": ["team-lead", "implementer"], "checkers": ["code-reviewer", "qa-review-lead"], "skills": ["build-phase-workflow", "team-lead-operations"], "review": ["build-core"], "mode": "단계 H 병렬" },
+    { "id": "23", "name": "클라이언트팀", "phase": "build", "status": "standby", "folders": ["src/ports/render", "src/ports/input", "src/ports/audio", "src/ports/clock", "src/ports/save", "src/shell", "src/main"], "rules": "team-23-client.md",
+      "makers": ["team-lead", "implementer", "design-member"], "checkers": ["code-reviewer", "qa-review-lead"], "skills": ["build-phase-workflow", "frontend-design", "team-lead-operations"], "review": ["build-client"], "mode": "단계 H 병렬" },
+    { "id": "24", "name": "빌드 포털팀", "phase": "build", "status": "standby", "folders": ["tools", "scripts", "src/ports/portal"], "rules": "team-24-build-portal.md",
+      "makers": ["team-lead", "implementer"], "checkers": ["code-reviewer", "qa-review-lead"], "skills": ["build-phase-workflow", "team-lead-operations"], "review": ["build-portal"], "mode": "단계 H 병렬" },
+    { "id": "25", "name": "테스트 리뷰팀", "phase": "build", "status": "standby", "folders": ["tests", "docs/71_build/test", "docs/71_build/review"], "rules": "team-25-test-review.md",
+      "makers": ["team-lead", "test-engineer", "code-reviewer"], "checkers": ["qa-review-lead"], "skills": ["build-phase-workflow", "team-lead-operations"], "review": ["build-test"], "mode": "단계 G 직렬, 단계 I 직렬" },
+
+    { "id": "31", "name": "릴리스팀", "phase": "post", "status": "standby", "folders": ["docs/72_release"], "rules": "team-31-release.md",
+      "makers": ["team-lead", "release-engineer"], "checkers": ["qa-review-lead"], "skills": ["release-ops-workflow", "team-lead-operations"], "review": ["release"], "mode": "단계 J 직렬 선두" },
+    { "id": "32", "name": "운영팀", "phase": "post", "status": "standby", "folders": ["docs/73_liveops/ops"], "rules": "team-32-ops.md",
+      "makers": ["team-lead", "ops-analyst"], "checkers": ["qa-review-lead"], "skills": ["release-ops-workflow", "team-lead-operations"], "review": ["ops"], "mode": "단계 K 병렬, 상시" },
+    { "id": "33", "name": "성장 분석팀", "phase": "post", "status": "standby", "folders": ["docs/73_liveops/growth"], "rules": "team-33-growth.md",
+      "makers": ["team-lead", "ops-analyst"], "checkers": ["qa-review-lead"], "skills": ["release-ops-workflow", "team-lead-operations"], "review": ["growth"], "mode": "단계 K 병렬, 상시" }
+  ]
+}

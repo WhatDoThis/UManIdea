@@ -1,5 +1,7 @@
 # 05 추적·용어 초안 (팀원 5)
 
+> **이력, 옛 일정**: 이 초안의 날짜와 작업일은 H1 승인 (D20) 전 값. 현행 = [기준값](../../00_foundation/baseline-values.md) v6 과 [PRD](../PRD.md)
+
 > 작성: 2026-12-08, PRD·ADR 문서팀 팀원 5
 > 쓰임: 팀장이 `traceability.md`·`glossary.md` 로 나누어 반영
 > 기준: `docs/00_foundation/baseline-values.md` v4, `docs/00_foundation/commander-decisions.md`, `docs/70_prd_adr/_checklist.md` 9장

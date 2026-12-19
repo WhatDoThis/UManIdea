@@ -1,0 +1,3 @@
+# 동결 자극물: 줄바꿈 자동 변환 금지 (해시 유지)
+docs/10_idea/fun-audit/samples/frozen/*.html -text
+docs/80_gameplay/prototypes/frozen/*.html -text

@@ -8,7 +8,12 @@ __pycache__/
 # 빌드와 의존성 (구현 중 단계부터 사용)
 node_modules/
 dist/
+dist-g3/
+dist-chain/
 
 # 운영체제
 Thumbs.db
 .DS_Store
+
+# 시험 참가자 기록 (번호별 표, 커밋 금지)
+docs/10_idea/fun-audit/e0-0-results/

@@ -3,6 +3,10 @@ paths:
   - "tools/**"
   - "scripts/**"
   - "src/ports/portal/**"
+  - "src/packs/**"
+  - "package.json"
+  - "dist*/**"
+  - "release/**"
 ---
 # 24팀 빌드 포털팀 규칙 (구현 중, 병렬)
 
