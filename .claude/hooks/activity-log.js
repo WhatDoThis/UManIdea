@@ -1,5 +1,6 @@
-// 인사팀 모니터링용 활동 기록 훅 (PreToolUse: Agent / PostToolUse: Write|Edit / SubagentStop)
-// 기록: .claude/hooks/logs/activity.jsonl — 시각·이벤트·에이전트 종류·파일 경로만 (본문·프롬프트 미기록)
+// 인사팀 모니터링용 활동 기록 훅 (PreToolUse: Agent|Task|Skill / PostToolUse: Write|Edit / SubagentStop)
+// 기록: .claude/hooks/logs/activity.jsonl — 시각·이벤트·호출자·에이전트 또는 스킬 이름·파일 경로·agent_id 만 (본문·프롬프트·인자 미기록)
+// agent_id: 하위 에이전트 안에서 일어난 기록만 가짐 → 같은 agent_id 의 쓰기 기록으로 그 에이전트의 팀을 추정 (변경안 2026-12-24_001)
 // 추가: 표준 형식 패키지의 .md 를 쓰면 doc-lint 결과를 되돌려 줌 (차단 아님, 수정 안내)
 // 원칙: 어떤 오류에도 작업을 막지 않음 (항상 exit 0, lint 안내만 exit 2)
 const fs = require('fs'), path = require('path');
@@ -25,7 +26,9 @@ process.stdin.on('end', () => {
   const ti = j.tool_input || {};
   const rec = { t: new Date().toISOString(), ev };
   rec.by = j.agent_type || 'main';
-  if (ev === 'PreToolUse') { rec.kind = 'dispatch'; rec.agent = ti.subagent_type || 'default'; }
+  if (j.agent_id) rec.aid = String(j.agent_id).slice(0, 40);
+  if (ev === 'PreToolUse' && j.tool_name === 'Skill') { rec.kind = 'skill'; rec.skill = String(ti.skill || ti.name || '').slice(0, 80); }
+  else if (ev === 'PreToolUse') { rec.kind = 'dispatch'; rec.agent = ti.subagent_type || 'default'; }
   else if (ev === 'PostToolUse') { rec.kind = 'write'; rec.file = ti.file_path || ''; rec.team = teamOf(rec.file); if (rec.team === 'outside') process.exit(0); }
   else if (ev === 'SubagentStop') { rec.kind = 'stop'; rec.agent = j.agent_type || ''; }
   try { fs.mkdirSync(path.dirname(LOG), { recursive: true }); fs.appendFileSync(LOG, JSON.stringify(rec) + '\n'); } catch {}
