@@ -113,7 +113,7 @@
 | 공통 규칙 | 8종 기본 할당 없음 | `company-harness-baseline.md` 신설 |
 | 훅 | 읽기 차단 1종 | 4종으로 확대 |
 | 팀 목록 | 문서에만 존재 | 등록부 `.claude/teams.json` 신설 |
-| 플러그인 사본 `harness-marketplace/` | 이번 변경 미반영 [확인] | 인사팀 백로그 |
+| 플러그인 사본 `harness-marketplace/` | 이용처 없음 [확인] | 2026-12-24 폐기 (사용자 결정, git 기록으로 복구 가능) |
 
 ## 용어
 
