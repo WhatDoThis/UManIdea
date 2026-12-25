@@ -7,6 +7,7 @@
 // 판정: decide(훅 입력) → 차단 사유 문자열 (통과면 빈 문자열). 시험: .claude/hooks/tests/protect-guard.test.js
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const HARMLESS = /[0-9*]*>&[0-9]+|&>\s*\/dev\/null\b|[0-9*]*>>?\s*(\/dev\/null|\$null|nul)(?=$|[\s|;&)])/gi;
+const MAX_CMD = 20000;   // 셸 명령 길이 상한 (자)
 function decide(j) {
   const i = j.tool_input || {};
   const norm = s => String(s || '').replace(/\\/g, '/').toLowerCase();
@@ -19,10 +20,21 @@ function decide(j) {
   const W = '(?:>>?\\|?|\\btee\\b|writeFileSync|appendFileSync|\\bgit\\s+(?:checkout|restore)\\b|\\bcp\\b|\\bmv\\b|\\brm\\b|\\brmdir\\b|\\bsed\\s+-i|\\bdel\\b|Set-Content|Add-Content|Out-File|Remove-Item|Move-Item|Copy-Item|New-Item|Rename-Item|Clear-Content)';
   const writes = target => new RegExp(W + '[^|;&]*' + target, 'i');
   if (j.tool_name === 'Bash' || j.tool_name === 'PowerShell') {
-    const c = String(i.command || '').replace(HARMLESS, ' ');
+    const raw = String(i.command || '');
+    // 길이 상한: 넘으면 판정 없이 차단 (긴 반복 입력은 판정이 시간 한도를 넘겨 무판정 실행될 수 있음, 처방 보완 2026-12-25)
+    if (raw.length > MAX_CMD) return `명령이 너무 김 (${raw.length}자, 상한 ${MAX_CMD}자). 스크립트 파일로 나눠 실행`;
+    const c = raw.replace(HARMLESS, ' ');
     // 강제 푸시: git 전역 옵션(-C 등) 뒤 push, --force 계열, 묶은 짧은 옵션(-uf), +참조 (변경안 2026-12-25_001)
+    // 명령 구간(| ; & 줄바꿈)마다 낱말 단위로 한 번 훑음 (정규식 역추적으로 긴 입력에서 수십 초 걸리던 문제 수정)
+    const forcePush = c.split(/[|;&\n]/).some(seg => {
+      const t = seg.trim().split(/\s+/);
+      const g = t.findIndex(x => /(^|[\\/])git(\.exe)?$/i.test(x));
+      if (g < 0) return false;
+      const p = t.indexOf('push', g + 1);
+      return p > 0 && t.slice(p + 1).some(x => /^--force(-with-lease|-if-includes)?(=|$)|^-[a-z]*f[a-z]*$|^\+\S/.test(x));
+    });
     const rmRoot = /\brm\s+((?:-{1,2}[a-z-]+\s+)+)["']?(\/|\/[a-zA-Z]\/?|~\/?|\$HOME\/?|[a-zA-Z]:[\\/]?)["']?(\s|$)/.exec(c);
-    if (/\bgit\b[^|;&]*\spush\b[^|;&]*(--force\b|--force-with-lease\b|--force-if-includes\b|\s-[a-z]*f[a-z]*\b|\s\+\S)/.test(c)) why = '강제 푸시 금지';
+    if (forcePush) why = '강제 푸시 금지';
     else if (rmRoot && /(^|\s)(-[a-z]*r|--recursive)/i.test(' ' + rmRoot[1])) why = '루트·홈 재귀 삭제 금지';
     else if (/(Remove-Item|\brm\b|\bdel\b)\s+[^|;&]*-Recurse[^|;&]*\s+["']?([a-zA-Z]:[\\/]?|~|\$HOME|\$env:USERPROFILE)["']?(\s|$)/i.test(c)) why = '루트·홈 재귀 삭제 금지';
     else if (/\b(curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)\b[^|]*\|\s*(sudo\s+)?((ba|z|k)?sh|iex|Invoke-Expression)\b/i.test(c)) why = '내려받아 바로 실행 금지';
