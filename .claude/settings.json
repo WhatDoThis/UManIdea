@@ -14,14 +14,14 @@
           {
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/read-guard.js\"",
-            "timeout": 10
+            "timeout": 60
           }
         ]
       },
       {
         "matcher": "Write|Edit|NotebookEdit|Bash|PowerShell",
         "hooks": [
-          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/protect-guard.js\"", "timeout": 10 }
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/protect-guard.js\"", "timeout": 60 }
         ]
       },
       {

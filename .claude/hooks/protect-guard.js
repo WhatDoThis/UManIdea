@@ -20,10 +20,16 @@ function decide(j) {
   const writes = target => new RegExp(W + '[^|;&]*' + target, 'i');
   if (j.tool_name === 'Bash' || j.tool_name === 'PowerShell') {
     const c = String(i.command || '').replace(HARMLESS, ' ');
-    if (/git\s+push\b[^|;&]*(--force\b|--force-with-lease\b|\s-f\b)/.test(c)) why = '강제 푸시 금지';
-    else if (/\brm\s+-[a-z]*r[a-z]*f?[a-z]*\s+(-[a-z]+\s+)*["']?(\/|~|\$HOME|[a-zA-Z]:[\\/]?)["']?(\s|$)/.test(c)) why = '루트·홈 재귀 삭제 금지';
+    // 강제 푸시: git 전역 옵션(-C 등) 뒤 push, --force 계열, 묶은 짧은 옵션(-uf), +참조 (변경안 2026-12-25_001)
+    const rmRoot = /\brm\s+((?:-{1,2}[a-z-]+\s+)+)["']?(\/|\/[a-zA-Z]\/?|~\/?|\$HOME\/?|[a-zA-Z]:[\\/]?)["']?(\s|$)/.exec(c);
+    if (/\bgit\b[^|;&]*\spush\b[^|;&]*(--force\b|--force-with-lease\b|--force-if-includes\b|\s-[a-z]*f[a-z]*\b|\s\+\S)/.test(c)) why = '강제 푸시 금지';
+    else if (rmRoot && /(^|\s)(-[a-z]*r|--recursive)/i.test(' ' + rmRoot[1])) why = '루트·홈 재귀 삭제 금지';
     else if (/(Remove-Item|\brm\b|\bdel\b)\s+[^|;&]*-Recurse[^|;&]*\s+["']?([a-zA-Z]:[\\/]?|~|\$HOME|\$env:USERPROFILE)["']?(\s|$)/i.test(c)) why = '루트·홈 재귀 삭제 금지';
     else if (/\b(curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)\b[^|]*\|\s*(sudo\s+)?((ba|z|k)?sh|iex|Invoke-Expression)\b/i.test(c)) why = '내려받아 바로 실행 금지';
+    // 셸 실행 형태로 내려받기: sh <(curl), sh -c "$(curl)", eval "$(curl)", iex (irm), Invoke-Expression (iwr)
+    else if (/\b((ba|z|k)?sh|source)\s+<\(\s*(curl|wget)\b/i.test(c)
+      || /\b((ba|z|k)?sh\s+-c|eval)\s+["']?\$\(\s*(curl|wget)\b/i.test(c)
+      || /\b(iex|Invoke-Expression)\b[^|;]*\b(curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod|DownloadString)\b/i.test(c)) why = '내려받아 바로 실행 금지';
     else if (writes('([\\\\/]project[\\\\/]inkgrid|\\.cursor)').test(c)) why = '보호 경로(InkGrid, .cursor) 변경 금지';
     else if (writes('docs[\\\\/]02_originals([\\\\/](?!README\\.md)|["\'\\s]|$)').test(c)) why = '원본 패키지 파일은 수정 금지 (사용자 제공 원본)';
     else if (!mayEditHarness && writes(HARNESS.source).test(c)) why = '하네스 핵심 파일은 메인과 인사팀 하네스 담당만 수정';

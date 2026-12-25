@@ -1,6 +1,7 @@
 ---
 name: qa-review-lead
 description: 검수 팀장. 검수 항목 수립, 5인 의견 취합·판정, 검수자 유효성 검증. 투표 불참.
+tools: Read, Grep, Glob, Write, Edit, Bash
 disallowedTools: Agent
 skills:
   - structured-doc-writing-standard

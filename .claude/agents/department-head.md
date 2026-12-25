@@ -1,6 +1,7 @@
 ---
 name: department-head
 description: 부서장. 복수 팀장 결과를 10항목 이상 기준으로 비교해 더 나은 결과물 채택.
+tools: Read, Grep, Glob, Write, Edit, Bash
 disallowedTools: Agent
 skills:
   - structured-doc-writing-standard
