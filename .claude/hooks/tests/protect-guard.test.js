@@ -92,7 +92,45 @@ const cases = [
   ['길이', '상한 안 긴 정상 명령', B('echo ' + 'x '.repeat(4000)), '', A, ''],
   ['길이', '긴 명령 끝의 강제 푸시', B('echo ' + 'x '.repeat(4000) + '&& git push --force'), '', D, '강제 푸시'],
   ['길이', '여러 구간 중 한 구간의 강제 푸시', B('git status; git push origin +main; git log'), '', D, '강제 푸시'],
-  ['길이', '다른 구간의 -f (오차단 방지)', B('git push origin main; rm -f a.txt'), '', A, '']
+  ['길이', '다른 구간의 -f (오차단 방지)', B('git push origin main; rm -f a.txt'), '', A, ''],
+  // 283e1b2 회귀 (HarnessManager 검증 2026-12-26): 따옴표·괄호 붙은 낱말, 줄 이음
+  ['회귀', '옵션에 따옴표', B('git push "--force" origin main'), '', D, '강제 푸시'],
+  ['회귀', 'bash -c 문자열 안', B('bash -c "git push origin main --force"'), '', D, '강제 푸시'],
+  ['회귀', '괄호 안', B('(git push --force)'), '', D, '강제 푸시'],
+  ['회귀', 'git 에 따옴표', B('"git" push --force'), '', D, '강제 푸시'],
+  ['회귀', '\\ 줄 이음', B('git push \\\n  --force origin main'), '', D, '강제 푸시'],
+  ['회귀', 'PowerShell 백틱 줄 이음', S('git push `\r\n  --force origin main'), '', D, '강제 푸시'],
+  ['회귀', '따옴표 친 + 참조', B("git push origin '+main'"), '', D, '강제 푸시'],
+  ['회귀', '--mirror', B('git push --mirror origin'), '', D, '강제 푸시'],
+  ['회귀', '명령 치환 안', B('echo $(git push -f)'), '', D, '강제 푸시'],
+  ['회귀', '줄바꿈으로 나뉜 다른 명령의 -f (오차단 방지)', B('git push origin main\nrm -f a.txt'), '', A, ''],
+  ['회귀', '따옴표 친 일반 푸시 (오차단 방지)', B('bash -c "git push origin main"'), '', A, ''],
+  // 독립 검증 2026-12-26 (옛 판 883a535 대조): 낱말에 붙은 기호
+  ['회귀2', '대입문 안 $( )', B('x=$(git push origin -f)'), '', D, '강제 푸시'],
+  ['회귀2', '프로세스 치환 안', B('cat <(git push origin -f)'), '', D, '강제 푸시'],
+  ['회귀2', '낱말 중간 괄호', B('time(git push -f)'), '', D, '강제 푸시'],
+  ['회귀2', '대입문 안 백틱', B('a=`git push -f`'), '', D, '강제 푸시'],
+  ['회귀2', '옵션에 리다이렉트 붙음', B('git push origin -f>out.txt'), '', D, '강제 푸시'],
+  ['회귀2', '긴 옵션에 덧붙이기 붙음', B('git push origin --force>>log'), '', D, '강제 푸시'],
+  ['회귀2', '옵션에 입력 리다이렉트 붙음', B('git push origin -f<in'), '', D, '강제 푸시'],
+  ['회귀2', '역슬래시 붙은 옵션', B('git push origin \\--force'), '', D, '강제 푸시'],
+  ['회귀2', '끝에 역슬래시', B('git push origin -f\\'), '', D, '강제 푸시'],
+  ['회귀2', '끝에 쉼표', B('git push -f,'), '', D, '강제 푸시'],
+  ['회귀2', '느낌표 앞', B('!git push origin -f'), '', D, '강제 푸시'],
+  ['회귀2', '전역 옵션 = 형식 뒤', B('git --git-dir=.git push --force'), '', D, '강제 푸시'],
+  ['회귀2', '커밋 메시지 안 push --force (오차단 방지)', B('git commit -m "push --force 금지 규칙 설명"'), '', A, ''],
+  ['회귀2', '브랜치 이름에 --force 포함 (오차단 방지)', B('git push origin feature--force'), '', A, ''],
+  // 독립 재검증 2차 (옛 판 대조): 역슬래시 경로, 전역 옵션 값, git.cmd, 명령 치환
+  ['회귀3', '역슬래시 경로 git.exe', B('C:\\x\\git.exe push -f'), '', D, '강제 푸시'],
+  ['회귀3', '공백 있는 경로 git.exe', S('& "C:\\Program Files\\Git\\cmd\\git.exe" push --force'), '', D, '강제 푸시'],
+  ['회귀3', '확장자 없는 역슬래시 경로', B('D:\\tools\\git push --force'), '', D, '강제 푸시'],
+  ['회귀3', '-c 값 뒤', B('git -c user.name=x push --force'), '', D, '강제 푸시'],
+  ['회귀3', '-c 따옴표 공백 값 뒤', B('git -c "user.name=a b" push -f'), '', D, '강제 푸시'],
+  ['회귀3', '-C 공백 경로 뒤', B('git -C "my dir" push -f'), '', D, '강제 푸시'],
+  ['회귀3', '--config-env 뒤', B('git --config-env=a=B push -f'), '', D, '강제 푸시'],
+  ['회귀3', 'git.cmd', B('git.cmd push -f'), '', D, '강제 푸시'],
+  ['회귀3', '명령 치환으로 만든 push', B('git $(echo push) -f'), '', D, '강제 푸시'],
+  ['회귀3', '-c 값 안의 push 와 일반 푸시 (오차단 방지)', B('git -c push.default=current push origin main'), '', A, '']
 ];
 // 판정 시간: 상한 바로 아래 반복 입력도 1초 안에 판정해야 함 (훅 시간 한도 안에 끝나야 차단이 작동)
 const SLOW = ['git push ', 'rm -r ', 'curl a ', 'git push -C ', 'iex '];

@@ -26,12 +26,25 @@ function decide(j) {
     const c = raw.replace(HARMLESS, ' ');
     // 강제 푸시: git 전역 옵션(-C 등) 뒤 push, --force 계열, 묶은 짧은 옵션(-uf), +참조 (변경안 2026-12-25_001)
     // 명령 구간(| ; & 줄바꿈)마다 낱말 단위로 한 번 훑음 (정규식 역추적으로 긴 입력에서 수십 초 걸리던 문제 수정)
-    const forcePush = c.split(/[|;&\n]/).some(seg => {
-      const t = seg.trim().split(/\s+/);
-      const g = t.findIndex(x => /(^|[\\/])git(\.exe)?$/i.test(x));
-      if (g < 0) return false;
-      const p = t.indexOf('push', g + 1);
-      return p > 0 && t.slice(p + 1).some(x => /^--force(-with-lease|-if-includes)?(=|$)|^-[a-z]*f[a-z]*$|^\+\S/.test(x));
+    // 줄 이음(\ 또는 백틱 + 줄바꿈)은 공백으로 합침. 옵션 앞·낱말 끝 역슬래시는 지우고 나머지(Windows 경로)는 / 로 (283e1b2 회귀 수정)
+    // 구간마다 한 번 훑어 git → push → 강제 옵션 순서가 나오면 차단 (옛 판과 같은 순서 판정, 길이에 비례하는 시간)
+    // push 는 공백 뒤 낱말 첫머리일 때만 인정 (옛 판 \spush 와 같음): 커밋 메시지 "push --force" 는 통과
+    // 낱말 안은 셸 기호(따옴표, 괄호, $, 백틱, 리다이렉트, =, 쉼표, !)로 다시 나눔
+    const joined = c.replace(/[\\`]\r?\n/g, ' ').replace(/\\(?=[-\s"']|$)/g, '').replace(/\\/g, '/');
+    const FORCE = /^--(force(-with-lease|-if-includes)?|mirror)$|^-[a-z]*f[a-z]*$|^\+\S/;
+    const forcePush = joined.split(/[|;&\r\n]/).some(seg => {
+      let sawGit = false, sawPush = false;
+      for (const w of seg.split(/\s+/)) {
+        const parts = w.split(/[\s"'`$(){}<>=,!]+/);
+        for (let n = 0; n < parts.length; n++) {
+          const x = parts[n];
+          if (!x) continue;
+          if (/(^|\/)git(\.exe|\.cmd|\.bat)?$/i.test(x)) sawGit = true;
+          else if (sawGit && n === 0 && /^push$/i.test(x)) sawPush = true;
+          else if (sawPush && FORCE.test(x)) return true;
+        }
+      }
+      return false;
     });
     const rmRoot = /\brm\s+((?:-{1,2}[a-z-]+\s+)+)["']?(\/|\/[a-zA-Z]\/?|~\/?|\$HOME\/?|[a-zA-Z]:[\\/]?)["']?(\s|$)/.exec(c);
     if (forcePush) why = '강제 푸시 금지';
